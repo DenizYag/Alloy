@@ -1,12 +1,14 @@
 package de.studienplaner.model;
 
+import de.studienplaner.service.Sprache;
+
 /**
  * Bearbeitungsstand eines Moduls.
  */
 public enum ModulStatus {
-    OFFEN("Offen"),
-    BESTANDEN("Bestanden"),
-    NICHT_BESTANDEN("Nicht bestanden");
+    OFFEN(Sprache.t("Offen", "Open")),
+    BESTANDEN(Sprache.t("Bestanden", "Passed")),
+    NICHT_BESTANDEN(Sprache.t("Nicht bestanden", "Failed"));
 
     private final String anzeigename;
 

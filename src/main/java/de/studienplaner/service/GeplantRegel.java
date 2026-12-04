@@ -178,8 +178,9 @@ public final class GeplantRegel {
             throw new Bestaetigung(folge);
         }
         if (modul.isVersucheAufgebraucht()) {
-            throw new IllegalArgumentException("Alle " + modul.getMaxVersuche()
-                    + " Versuche sind aufgebraucht. Das Modul ist endgültig nicht bestanden.");
+            throw new IllegalArgumentException(Sprache.t("Alle " + modul.getMaxVersuche()
+                    + " Versuche sind aufgebraucht. Das Modul ist endgültig nicht bestanden.", "All " + modul.getMaxVersuche()
+                    + " attempts are used up. The module is finally failed."));
         }
         alt.setErgebnis(Versuchsergebnis.NICHT_BESTANDEN);
         alt.setNote(null);

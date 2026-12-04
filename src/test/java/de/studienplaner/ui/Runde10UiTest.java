@@ -137,6 +137,34 @@ class Runde10UiTest {
         });
     }
 
+    /** Runde 17: die Level-Karte zeigt Titel, breiten Balken und beide XP-Texte vollständig; die Seite scrollt nicht. */
+    @Test
+    void profilSeiteLevelKarteVollstaendigUndBreit() throws Exception {
+        Long p = beispiel.anlegenMitFinanzen().profilId();
+        imFx(() -> {
+            Studiengang g = studiengaenge.alleProfile().stream().filter(x -> x.getId().equals(p)).findFirst().orElseThrow();
+            g.setProfilbild(de.studienplaner.service.ProfilBild.beispiel()); // mit Bild ist auch „Bild entfernen“ sichtbar
+            ProfilSeite s = new ProfilSeite(studiengaenge, einstellungen, g, x -> { }, () -> { }, x -> false, () -> { }, m -> { },
+                    new de.studienplaner.service.MotivationService.ProfilDaten(java.util.List.of(), de.studienplaner.service.AccountLevel.stand(565)));
+            javafx.scene.Node seite = Formularbausteine.formularSeite(s);
+            SeitenPruefung.pruefeOhneGesamtScroll("Profil mit Level-Karte", seite);
+            javafx.scene.layout.VBox karte = s.levelFuerTest();
+            java.util.List<javafx.scene.control.Label> texte = karte.lookupAll(".label").stream()
+                    .map(javafx.scene.control.Label.class::cast).toList();
+            assertThat(texte).extracting(javafx.scene.control.Label::getText).as("Titel, XP, Rest")
+                    .contains(de.studienplaner.service.MotivationText.level(de.studienplaner.service.AccountLevel.stand(565).level()))
+                    .hasSize(3);
+            for (javafx.scene.control.Label l : texte) {
+                javafx.scene.text.Text mass = new javafx.scene.text.Text(l.getText());
+                mass.setFont(l.getFont());
+                assertThat(l.getWidth()).as("nicht abgeschnitten: " + l.getText()).isGreaterThanOrEqualTo(Math.floor(mass.getLayoutBounds().getWidth()));
+            }
+            assertThat(SeitenPruefung.gekuerzt(karte)).isEmpty();
+            javafx.scene.Node balken = karte.lookup(".progress-bar");
+            assertThat(balken.getLayoutBounds().getWidth()).as("Balken breit").isGreaterThanOrEqualTo(0.8 * karte.getWidth());
+        });
+    }
+
     /** 4.1/4.2: „Profil bearbeiten“ zweispaltig ohne Scrollen; „Bild anpassen“ schneidet zu und gibt das Bild nur mit „Übernehmen“ zurück. */
     @Test
     void profilSeiteZweispaltigUndBildAnpassen() throws Exception {

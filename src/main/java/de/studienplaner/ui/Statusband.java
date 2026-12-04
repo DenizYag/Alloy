@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.MeldungsAblauf;
 import javafx.animation.Animation;
 import javafx.animation.FadeTransition;
@@ -66,7 +68,7 @@ final class Statusband {
         Label schliessen = new Label(Symbole.ENTFERNEN);
         schliessen.getStyleClass().add("meldung-schliessen");
         schliessen.setCursor(Cursor.HAND);
-        schliessen.setTooltip(TooltipFabrik.geteilt("Schließen"));
+        schliessen.setTooltip(TooltipFabrik.geteilt(Sprache.t("Schließen", "Close")));
         schliessen.setOnMouseClicked(event -> schliessen());
 
         AKTION.getStyleClass().add("meldung-aktion");

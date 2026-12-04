@@ -14,7 +14,7 @@ public final class JobKategorieAuswahl {
     /** Der ausklappbare Eintrag in der Auswahl. */
     public static final String GRUPPE = LohnAbgleich.KATEGORIE + " ›";
     /** Altbestand: Kategorie „Job“ ohne Job-Profil. */
-    public static final String OHNE_PROFIL = LohnAbgleich.KATEGORIE + " (ohne Profil)";
+    public static final String OHNE_PROFIL = LohnAbgleich.KATEGORIE + Sprache.t(" (ohne Profil)", " (no profile)");
     /** Filter-Eintrag je Profil: „Job › Beispielcafé“. */
     private static final String FILTER_PRAEFIX = GRUPPE + " ";
 

@@ -20,3 +20,6 @@ studienplaner-*.sql
 
 # Runde 12: gebautes Programm (jpackage, tools/exe-bauen.cmd)
 /Alloy/
+
+# Logdateien
+logs/

@@ -7,6 +7,7 @@ import de.studienplaner.service.ArbeitRechnung;
 import de.studienplaner.service.EinsatzDatum;
 import de.studienplaner.service.FehlerText;
 import de.studienplaner.service.JobService;
+import de.studienplaner.service.Sprache;
 import de.studienplaner.service.StatusRegeln;
 import de.studienplaner.service.JobService.EinsatzDetail;
 import de.studienplaner.service.JobService.JobZeile;
@@ -69,11 +70,12 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
     private record Wahl(Long id, String name, JobZeile job, boolean neu) {
     }
 
-    private static final Wahl NEUE_TAETIGKEIT = new Wahl(null, "＋ Neues Job-Profil anlegen", null, true);
+    private static final Wahl NEUE_TAETIGKEIT = new Wahl(null, Sprache.t("＋ Neues Job-Profil anlegen", "＋ Add new job profile"), null, true);
     private static final List<DayOfWeek> WOCHE = List.of(DayOfWeek.values());
     private static final String SERIEN_GRUND = de.studienplaner.service.SerienBegriffe.gesperrtGrund(de.studienplaner.model.KalenderArt.ARBEIT);
     private static final String WIEDERHOLUNG_GRUND =
-            "Bei einer Wiederholung bestimmen die Wochentage und der Zeitraum die Einsätze.";
+            Sprache.t("Bei einer Wiederholung bestimmen die Wochentage und der Zeitraum die Einsätze.",
+                    "With a repeat, the weekdays and the period set the shifts.");
 
     private final JobService service;
     private final Long studiengangId;
@@ -81,7 +83,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
     private final Runnable beiAbbrechen;
     private final Runnable zuTaetigkeiten;
 
-    private final Label kopf = Formularbausteine.ueberschrift("Einsatz hinzufügen");
+    private final Label kopf = Formularbausteine.ueberschrift(Sprache.t("Einsatz hinzufügen", "Add shift"));
     // Altbestand ohne Job-Profil
     private final MeldungBox warnung = Formularbausteine.meldung();
     private final Hyperlink zuordnen = new Hyperlink(AnsichtText.JOB_PROFIL_ZUORDNEN);
@@ -89,8 +91,8 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
     private final HBox warnLinks = new HBox(12, zuordnen, zuDenTaetigkeiten);
     // Serie: Umfang der Änderung
     private final ToggleGroup umfangGruppe = new ToggleGroup();
-    private final RadioButton nurDieser = new RadioButton("Nur diesen Einsatz");
-    private final RadioButton alleSerie = new RadioButton("Alle Einsätze der Serie");
+    private final RadioButton nurDieser = new RadioButton(Sprache.t("Nur diesen Einsatz", "This shift only"));
+    private final RadioButton alleSerie = new RadioButton(Sprache.t("Alle Einsätze der Serie", "All shifts in the series"));
     private final Label umfangHinweis = Formularbausteine.grauerText("");
     // Felder
     private final ComboBox<Wahl> taetigkeit = new ComboBox<>();
@@ -108,7 +110,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
     private final TextField ort = new TextField();
     private final ComboBox<ArbeitStatus> status = new ComboBox<>();
     private final TextArea kommentar = new TextArea();
-    private final SchalterZelle woechentlich = new SchalterZelle("Wiederholt sich wöchentlich");
+    private final SchalterZelle woechentlich = new SchalterZelle(Sprache.t("Wiederholt sich wöchentlich", "Repeats weekly"));
     private final List<ToggleButton> tage = WOCHE.stream().map(KalenderFormular::tagesKnopf).toList();
     private final DatePicker wiederholtVon = new DatePicker();
     private final DatePicker wiederholtBis = new DatePicker();
@@ -188,12 +190,12 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
             protected void updateItem(Wahl w, boolean leer) {
                 super.updateItem(w, leer);
                 boolean ohne = leer || w == null;
-                setText(ohne ? "Bitte auswählen" : w.name());
+                setText(ohne ? Sprache.t("Bitte auswählen", "Please select") : w.name());
                 setStyle(ohne ? "-fx-font-style: italic; -fx-text-fill: -token-text-grau;" : "");
             }
         });
-        nName.setPromptText("z. B. Nachhilfe");
-        nArbeitgeber.setPromptText("z. B. Praxis Müller"); // Pflicht: kein "optional"
+        nName.setPromptText(Sprache.t("z. B. Nachhilfe", "e.g. Tutoring"));
+        nArbeitgeber.setPromptText(Sprache.t("z. B. Praxis Müller", "e.g. Miller Clinic")); // Pflicht: kein "optional"
         status.setConverter(new StringConverter<>() {
             @Override
             public String toString(ArbeitStatus s) {
@@ -210,34 +212,35 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         KalenderFormular.datumFeldEinrichten(nSeit);
         KalenderFormular.datumFeldEinrichten(wiederholtVon);
         KalenderFormular.datumFeldEinrichten(wiederholtBis);
-        Formularbausteine.optional(wiederholtBis, "Leer = ohne Ende.");
+        Formularbausteine.optional(wiederholtBis, Sprache.t("Leer = ohne Ende.", "Empty = no end."));
         Formularbausteine.uhrzeitFeldEinrichten(beginn, true);
         Formularbausteine.uhrzeitFeldEinrichten(ende, true);
-        Formularbausteine.optional(titel, "Leer = Name des Job-Profils.");
+        Formularbausteine.optional(titel, Sprache.t("Leer = Name des Job-Profils.", "Empty = name of the job profile."));
         Formularbausteine.optional(ort);
-        Formularbausteine.optional(kommentar, "Höchstens 300 Zeichen.");
+        Formularbausteine.optional(kommentar, Sprache.t("Höchstens 300 Zeichen.", "At most 300 characters."));
         kommentar.setPrefRowCount(2);
         kommentar.setWrapText(true);
 
         // ----- Aufbau -----
-        warnung.zeigen(MeldungBox.Typ.WARNUNG, "Keinem Job-Profil zugeordnet.");
+        warnung.zeigen(MeldungBox.Typ.WARNUNG, Sprache.t("Keinem Job-Profil zugeordnet.", "Not assigned to a job profile."));
         VBox warnBox = new VBox(2, warnung, warnLinks);
         sichtbar(warnBox, false);
         nurDieser.setToggleGroup(umfangGruppe);
         alleSerie.setToggleGroup(umfangGruppe);
         umfangBox = new VBox(4, nurDieser, alleSerie, umfangHinweis);
-        taetigkeitBox = feld("Job-Profil", taetigkeit);
-        neueBox = new VBox(8, feld("Name", nName), feld("Arbeitgeber", nArbeitgeber),
-                nVerguetung, feld("Beschäftigt seit", nSeit),
-                Formularbausteine.grauerText("Feste Zeiten und weitere Angaben ergänzt du später im Tab "
-                        + "\"Job-Profile\"."));
+        taetigkeitBox = feld(Sprache.t("Job-Profil", "Job profile"), taetigkeit);
+        neueBox = new VBox(8, feld(Sprache.t("Name", "Name"), nName), feld(Sprache.t("Arbeitgeber", "Employer"), nArbeitgeber),
+                nVerguetung, feld(Sprache.t("Beschäftigt seit", "Employed since"), nSeit),
+                Formularbausteine.grauerText(Sprache.t("Feste Zeiten und weitere Angaben ergänzt du später im Tab "
+                        + "\"Job-Profile\".", "You can add fixed times and more details later in the tab "
+                        + "“Job profiles”.")));
         neueBox.setPadding(new Insets(6, 0, 6, 8));
         neueBox.setStyle("-fx-border-color: -gruppe-aktuell-grund; -fx-border-width: 0 0 0 3;");
-        datumBox = feld("Datum", datum);
-        beginnBox = feld("Beginn", beginn);
-        endeBox = feld("Ende", ende);
-        ortBox = feld("Ort", ort);
-        statusBox = feld("Status", status);
+        datumBox = feld(Sprache.t("Datum", "Date"), datum);
+        beginnBox = feld(Sprache.t("Beginn", "Start"), beginn);
+        endeBox = feld(Sprache.t("Ende", "End"), ende);
+        ortBox = feld(Sprache.t("Ort", "Location"), ort);
+        statusBox = feld(Sprache.t("Status", "Status"), status);
         KalenderFormular.datumFeldEinrichten(fertigAm);
         KalenderFormular.datumFeldEinrichten(abgeschicktAm);
         KalenderFormular.datumFeldEinrichten(erhaltenAm);
@@ -252,18 +255,18 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
                     boolean aus = !leerZelle && tag != null && einsatz != null && tag.isBefore(einsatz);
                     setDisable(aus);
                     setStyle(aus ? "-fx-background-color: -token-hover; -fx-text-fill: -token-text-grau;" : "");
-                    setTooltip(aus ? TooltipFabrik.geteilt("Vor dem Tag des Einsatzes") : null);
+                    setTooltip(aus ? TooltipFabrik.geteilt(Sprache.t("Vor dem Tag des Einsatzes", "Before the day of the shift")) : null);
                 }
             });
         }
-        fertigBox = feld("Fertig am", fertigAm);
-        abgeschicktBox = feld("Abgeschickt am", abgeschicktAm);
-        erhaltenBox = feld("Erhalten am", erhaltenAm);
+        fertigBox = feld(Sprache.t("Fertig am", "Done on"), fertigAm);
+        abgeschicktBox = feld(Sprache.t("Abgeschickt am", "Sent on"), abgeschicktAm);
+        erhaltenBox = feld(Sprache.t("Erhalten am", "Received on"), erhaltenAm);
         statusDatenBox = new VBox(8, new HBox(10, fertigBox, abgeschicktBox), erhaltenBox);
         tageZeile = KalenderFormular.tageZeile(tage);
         wiederholKopf = new VBox(woechentlich);
-        wiederholBox = new VBox(8, feld("Wochentage", tageZeile),
-                new HBox(10, feld("Wiederholt von", wiederholtVon), feld("bis", wiederholtBis)));
+        wiederholBox = new VBox(8, feld(Sprache.t("Wochentage", "Weekdays"), tageZeile),
+                new HBox(10, feld(Sprache.t("Wiederholt von", "Repeats from"), wiederholtVon), feld(Sprache.t("bis", "to"), wiederholtBis)));
         wiederholBox.setPadding(new Insets(0, 0, 0, 8));
 
         // ----- Verhalten -----
@@ -278,7 +281,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
                 nSeitFolgt = false;
             }
         });
-        Formularbausteine.optional(nSeit, "Leer = Datum des ersten Einsatzes.");
+        Formularbausteine.optional(nSeit, Sprache.t("Leer = Datum des ersten Einsatzes.", "Empty = date of the first shift."));
         umfangGruppe.selectedToggleProperty().addListener((o, alt, neu) -> umfangGeaendert(neu));
         woechentlich.selectedProperty().addListener((o, alt, neu) -> wiederholungUmgeschaltet(neu));
         datum.getEditor().textProperty().addListener((o, alt, neu) -> datumGeaendert());
@@ -298,15 +301,15 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         if (mitKopf) {
             inhalt.add(kopf);
         }
-        inhalt.addAll(List.of(warnBox, umfangBox, taetigkeitBox, neueBox, feld("Titel", titel), datumBox,
-                new HBox(10, beginnBox, endeBox), ortBox, statusBox, statusDatenBox, feld("Kommentar", kommentar), wiederholKopf,
+        inhalt.addAll(List.of(warnBox, umfangBox, taetigkeitBox, neueBox, feld(Sprache.t("Titel", "Title"), titel), datumBox,
+                new HBox(10, beginnBox, endeBox), ortBox, statusBox, statusDatenBox, feld(Sprache.t("Kommentar", "Comment"), kommentar), wiederholKopf,
                 wiederholBox, knopfBereich));
         getChildren().addAll(inhalt);
         // Das Warn-Band gehört zu einem Knoten, den sektionenAktualisieren() ein- und ausblendet.
         getProperties().put("warnBox", warnBox);
         // Von-Bis-Paare (VonBisFelder): Beginn/Ende, "Wiederholt von/bis" und die drei Daten der Status.
-        VonBisFelder.zeitPaar(beginn, ende, "Beginn", "Ende", () -> true, true); // P7: Nachtschicht erlaubt
-        VonBisFelder.datumsPaar(wiederholtVon, wiederholtBis, "Wiederholt von", "Wiederholt bis", () -> true);
+        VonBisFelder.zeitPaar(beginn, ende, Sprache.t("Beginn", "Start"), Sprache.t("Ende", "End"), () -> true, true); // P7: Nachtschicht erlaubt
+        VonBisFelder.datumsPaar(wiederholtVon, wiederholtBis, Sprache.t("Wiederholt von", "Repeats from"), Sprache.t("Wiederholt bis", "Repeats until"), () -> true);
         VonBisFelder.statusPaar(fertigAm, abgeschicktAm, erhaltenAm);
         neu(null, service.heute());
     }
@@ -320,7 +323,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
     void neu(Long jobId, LocalDate tag) {
         laedt = true;
         bearbeitet = null;
-        kopf.setText("Einsatz hinzufügen");
+        kopf.setText(Sprache.t("Einsatz hinzufügen", "Add shift"));
         Wahl vorwahl = jobId == null ? (taetigkeit.getItems().size() <= 1 ? NEUE_TAETIGKEIT : null) : wahlFuer(jobId);
         taetigkeit.setValue(vorwahl);
         nName.setText("");
@@ -354,7 +357,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
     void bearbeiten(EinsatzDetail d) {
         laedt = true;
         bearbeitet = d;
-        kopf.setText("Einsatz bearbeiten");
+        kopf.setText(Sprache.t("Einsatz bearbeiten", "Edit shift"));
         taetigkeit.setValue(d.jobId() == null ? null : wahlFuer(d.jobId()));
         nName.setText("");
         nVerguetung.leeren();
@@ -429,8 +432,8 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
     }
 
     private void knoepfeSetzen() {
-        HBox knoepfe = Formularbausteine.formularKnoepfe(bearbeitet == null ? "Speichern" : "Aktualisieren",
-                this::speichern, beiAbbrechen, bearbeitet == null ? null : this::loeschen, "Einsatz löschen", null);
+        HBox knoepfe = Formularbausteine.formularKnoepfe(bearbeitet == null ? Sprache.t("Speichern", "Save") : Sprache.t("Aktualisieren", "Update"),
+                this::speichern, beiAbbrechen, bearbeitet == null ? null : this::loeschen, Sprache.t("Einsatz löschen", "Delete shift"), null);
         speichernKnopf = (Formularbausteine.GrundKnopf) knoepfe.getChildren().get(0);
         knopfBereich.getChildren().setAll(knoepfe);
         freigabeAktualisieren();
@@ -618,8 +621,10 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         sichtbar((VBox) getProperties().get("warnBox"), bearbeitet != null && bearbeitet.jobId() == null);
         sichtbar(umfangBox, serieBearbeiten());
         umfangHinweis.setText(nur
-                ? "Gilt nur für diesen Tag (" + Datumsformat.datum(bearbeitet.datum()) + "). Die Serie bleibt."
-                : "Gilt für alle Einsätze der Serie. Ausnahmen einzelner Tage bleiben erhalten.");
+                ? (Sprache.englisch() ? "Applies to this day only (" + Datumsformat.datum(bearbeitet.datum()) + "). The series stays."
+                        : "Gilt nur für diesen Tag (" + Datumsformat.datum(bearbeitet.datum()) + "). Die Serie bleibt.")
+                : Sprache.t("Gilt für alle Einsätze der Serie. Ausnahmen einzelner Tage bleiben erhalten.",
+                        "Applies to all shifts in the series. Exceptions for single days are kept."));
         sichtbar(neueBox, neueTaetigkeitGewaehlt());
         sichtbar(statusBox, bearbeitet != null);
         statusDatenAnzeigen();
@@ -759,8 +764,9 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         boolean hatTag = nurDieserTag() || (woechentlich.isSelected() ? tage.stream().anyMatch(ToggleButton::isSelected)
                 : tagOderNull() != null);
         String grund = ohneJobProfil() ? EinsatzDatum.gesperrtGrund(false)
-                : hatTag ? null : woechentlich.isSelected() ? "Wähle zuerst mindestens einen Wochentag."
-                : "Wähle zuerst ein Datum.";
+                : hatTag ? null : woechentlich.isSelected()
+                ? Sprache.t("Wähle zuerst mindestens einen Wochentag.", "First choose at least one weekday.")
+                : Sprache.t("Wähle zuerst ein Datum.", "First choose a date.");
         Formularbausteine.sperrGrund(beginnBox, beginn, grund);
         Formularbausteine.sperrGrund(endeBox, ende, grund);
         Formularbausteine.sperrGrund(ortBox, ort, grund);
@@ -919,8 +925,8 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
                     : wahlName(neueTaetigkeit);
             if (bearbeitet == null) {
                 service.einsatzAnlegen(studiengangId, eingabe, neueTaetigkeit);
-                nachSpeichern.accept(neueTaetigkeit != null ? "Job-Profil und Einsatz gespeichert."
-                        : "Einsatz '" + name + "' angelegt.");
+                nachSpeichern.accept(neueTaetigkeit != null ? Sprache.t("Job-Profil und Einsatz gespeichert.", "Job profile and shift saved.")
+                        : Sprache.englisch() ? "Shift '" + name + "' added." : "Einsatz '" + name + "' angelegt.");
                 return true;
             }
             ArbeitStatus gewaehlt = status.getValue();
@@ -936,7 +942,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
                     && (gewaehlt != vorher || !gewDaten.equals(StatusDaten.bereinigen(vorherDaten, vorher)));
             List<String> hinweise = service.einsatzSpeichern(bearbeitet.eintragId(), bearbeitet.ursprung(), umfang(),
                     eingabe, neueTaetigkeit, statusGeaendert ? vorkommen : null, statusGeaendert ? gewaehlt : null, gewDaten);
-            String text = "Einsatz '" + name + "' geändert.";
+            String text = Sprache.englisch() ? "Shift '" + name + "' changed." : "Einsatz '" + name + "' geändert.";
             nachSpeichern.accept(text);
             if (!hinweise.isEmpty()) {
                 Statusband.zeigen(MeldungBox.Typ.HINWEIS, text + " " + String.join(" ", hinweise));
@@ -966,9 +972,9 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
     private String wahlName(NeueTaetigkeit neue) {
         Wahl w = taetigkeit.getValue();
         if (neue != null) {
-            return neue.name() == null ? "Einsatz" : neue.name().strip();
+            return neue.name() == null ? Sprache.t("Einsatz", "Shift") : neue.name().strip();
         }
-        return w == null || w.job() == null ? "Arbeit" : w.name();
+        return w == null || w.job() == null ? Sprache.t("Arbeit", "Work") : w.name();
     }
 
     /** ✕ im Formular: wie das ✕ der Tabelle (bei einer Serie mit der Wahl "Nur diesen Einsatz" / "Ganze Serie"). */

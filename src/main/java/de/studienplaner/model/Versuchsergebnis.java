@@ -1,13 +1,15 @@
 package de.studienplaner.model;
 
+import de.studienplaner.service.Sprache;
+
 /**
  * Ergebnis eines einzelnen Prüfungsversuchs.
  */
 public enum Versuchsergebnis {
     // Eingeplant, aber noch kein Ergebnis.
-    GEPLANT("Geplant"),
-    BESTANDEN("Bestanden"),
-    NICHT_BESTANDEN("Nicht bestanden");
+    GEPLANT(Sprache.t("Geplant", "Planned")),
+    BESTANDEN(Sprache.t("Bestanden", "Passed")),
+    NICHT_BESTANDEN(Sprache.t("Nicht bestanden", "Failed"));
 
     private final String anzeigename;
 

@@ -152,10 +152,10 @@ public final class VonBisAbgleich {
     /** Der Hinweis, was angepasst wurde: "Bis wurde angepasst." bzw. "Abgeschickt am und Erhalten am wurden angepasst." */
     public static String hinweis(java.util.List<String> namen) {
         if (namen.size() == 1) {
-            return namen.get(0) + " wurde angepasst.";
+            return namen.get(0) + Sprache.t(" wurde angepasst.", " was adjusted.");
         }
-        return String.join(", ", namen.subList(0, namen.size() - 1)) + " und " + namen.get(namen.size() - 1)
-                + " wurden angepasst.";
+        return String.join(", ", namen.subList(0, namen.size() - 1)) + Sprache.t(" und ", " and ") + namen.get(namen.size() - 1)
+                + Sprache.t(" wurden angepasst.", " were adjusted.");
     }
 
     /** Die Dauer zwischen zwei Uhrzeiten; null, wenn eine fehlt oder das Ende nicht nach dem Beginn liegt. */

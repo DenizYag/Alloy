@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Studiengang;
@@ -43,52 +45,59 @@ final class PanelInhalte {
     static VBox bereichUebersicht(DeinStudiumDaten d, Runnable neu) {
         VBox box = TrackerRechts.rahmen();
         box.getChildren().add(TrackerRechts.hinweis(!d.hatBereiche()
-                ? "Noch kein Modulbereich angelegt."
-                : "Wähle einen Modulbereich aus, um seine Statistik zu sehen."));
-        box.getChildren().add(abschnittskopf("Dein Studium"));
-        box.getChildren().add(TrackerRechts.zeile("Erreicht", d.erreichtText()));
+                ? Sprache.t("Noch kein Modulbereich angelegt.", "No module area created yet.")
+                : Sprache.t("Wähle einen Modulbereich aus, um seine Statistik zu sehen.", "Choose a module area to see its statistics.")));
+        box.getChildren().add(abschnittskopf(Sprache.t("Dein Studium", "Your studies")));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Erreicht", "Earned"), d.erreichtText()));
         box.getChildren().add(TrackerRechts.balken(d.fortschrittProzent()));
-        box.getChildren().add(TrackerRechts.zeile("Offen", d.offenText(),
-                Leistungseinheit.text("Gesamt-{LP} des Profils minus erreichte {LP}.")));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Offen", "Open"), d.offenText(),
+                Leistungseinheit.text(Sprache.t("Gesamt-{LP} des Profils minus erreichte {LP}.", "Total {LP} of the profile minus {LP} earned."))));
         if (d.hatBereiche()) {
-            box.getChildren().add(TrackerRechts.zeile("Bereiche abgeschlossen", d.abgeschlossenText(),
-                    Leistungseinheit.text("Bereiche, in denen du die nötigen {LP} erreicht hast.")));
+            box.getChildren().add(TrackerRechts.zeile(Sprache.t("Bereiche abgeschlossen", "Areas completed"), d.abgeschlossenText(),
+                    Leistungseinheit.text(Sprache.t("Bereiche, in denen du die nötigen {LP} erreicht hast.", "Areas in which you have earned the required {LP}."))));
         }
-        box.getChildren().add(TrackerRechts.zeile("Gesamtnote", d.gesamtnoteText(),
-                "Nach den Regeln der Gesamtnote (Wertung der Module)."));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Gesamtnote", "Overall grade"), d.gesamtnoteText(),
+                GESAMTNOTE_TIPP));
         // Nur bei Abweichung der nötigen LP von den Gesamt-LP steht ein ruhiger Hinweis; passt alles, entfällt die Zeile.
         if (d.verteilungHinweis() != null) {
             box.getChildren().add(TrackerRechts.hinweis(d.verteilungHinweis()));
         }
-        hinzufuegen(box, "Modulbereich hinzufügen", neu);
+        hinzufuegen(box, BEREICH_HINZUFUEGEN, neu);
         return box;
     }
 
+    private static final String GESAMTNOTE_TIPP = Sprache.t("Nach den Regeln der Gesamtnote (Wertung der Module).",
+            "According to the overall grade rules (weighting of the modules).");
+    private static final String BEREICH_HINZUFUEGEN = Sprache.t("Modulbereich hinzufügen", "Add module area");
+    private static final String MODUL_HINZUFUEGEN = Sprache.t("Modul hinzufügen", "Add module");
+
     static VBox bereich(BereichFortschritt f, Runnable neu) {
         VBox box = TrackerRechts.rahmen();
-        VBox erster = abschnittskopf("Modulbereich");
+        VBox erster = abschnittskopf(Sprache.t("Modulbereich", "Module area"));
         erster.setPadding(new Insets(0, 0, 6, 0));
         box.getChildren().add(erster);
-        box.getChildren().add(TrackerRechts.zeileMitKnoten("Name", BereichsChip.neu(f.name(), f.farbe())));
-        box.getChildren().add(TrackerRechts.zeile("Wertung", PanelTexte.wertungBereich(f.wertung())));
-        box.getChildren().add(abschnittskopf("Fortschritt"));
-        box.getChildren().add(TrackerRechts.zeile("Erreicht", f.erreichtText()));
+        box.getChildren().add(TrackerRechts.zeileMitKnoten(Sprache.t("Name", "Name"), BereichsChip.neu(f.name(), f.farbe())));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Wertung", "Weighting"), PanelTexte.wertungBereich(f.wertung())));
+        box.getChildren().add(abschnittskopf(Sprache.t("Fortschritt", "Progress")));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Erreicht", "Earned"), f.erreichtText()));
         if (f.hatVorgabe()) {
             box.getChildren().add(TrackerRechts.balken(f.fortschrittProzent()));
         }
-        box.getChildren().add(TrackerRechts.zeile("Offen", f.offenText(), Leistungseinheit.text("Nötige {LP} des Bereichs minus erreichte {LP}.")));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Offen", "Open"), f.offenText(),
+                Leistungseinheit.text(Sprache.t("Nötige {LP} des Bereichs minus erreichte {LP}.", "Required {LP} of the area minus {LP} earned."))));
         if (f.statusText() != null) {
-            box.getChildren().add(TrackerRechts.zeile("Status", f.statusText()));
+            box.getChildren().add(TrackerRechts.zeile(Sprache.t("Status", "Status"), f.statusText()));
         }
-        box.getChildren().add(abschnittskopf("Module"));
-        box.getChildren().add(TrackerRechts.zeile("Bestanden", f.bestandenText()));
+        box.getChildren().add(abschnittskopf(Sprache.t("Module", "Modules")));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Bestanden", "Passed"), f.bestandenText()));
         if (f.zurAuswahlText() != null) {
-            box.getChildren().add(TrackerRechts.zeile("Zur Auswahl", f.zurAuswahlText(),
-                    Leistungseinheit.text("Die Module des Bereichs bringen zusammen mehr {LP}, als nötig sind: Du wählst daraus.")));
+            box.getChildren().add(TrackerRechts.zeile(Sprache.t("Zur Auswahl", "To choose from"), f.zurAuswahlText(),
+                    Leistungseinheit.text(Sprache.t("Die Module des Bereichs bringen zusammen mehr {LP}, als nötig sind: Du wählst daraus.",
+                            "Together the area's modules give more {LP} than required: you choose from them."))));
         }
-        box.getChildren().add(TrackerRechts.zeile("Ø-Note", PanelTexte.durchschnitt(f.notenschnitt()),
-                Leistungseinheit.text("Nur Module mit Note, nach {LP} gewichtet.")));
-        hinzufuegen(box, "Modulbereich hinzufügen", neu);
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Ø-Note", "Ø grade"), PanelTexte.durchschnitt(f.notenschnitt()),
+                Leistungseinheit.text(Sprache.t("Nur Module mit Note, nach {LP} gewichtet.", "Only modules with a grade, weighted by {LP}."))));
+        hinzufuegen(box, BEREICH_HINZUFUEGEN, neu);
         return box;
     }
 
@@ -97,19 +106,19 @@ final class PanelInhalte {
     static VBox modulUebersicht(ModulUebersicht u, Runnable neu) {
         VBox box = TrackerRechts.rahmen();
         box.getChildren().add(TrackerRechts.hinweis(u.anzahl() == 0
-                ? "Noch kein Modul angelegt."
-                : "Wähle ein Modul aus, um seine Statistik zu sehen."));
+                ? Sprache.t("Noch kein Modul angelegt.", "No module created yet.")
+                : Sprache.t("Wähle ein Modul aus, um seine Statistik zu sehen.", "Choose a module to see its statistics.")));
         if (u.anzahl() > 0) {
-            VBox kopf = abschnittskopf("Alle Module");
+            VBox kopf = abschnittskopf(Sprache.t("Alle Module", "All modules"));
             box.getChildren().add(kopf);
-            box.getChildren().add(TrackerRechts.zeile("Module", String.valueOf(u.anzahl())));
-            box.getChildren().add(TrackerRechts.zeile(Leistungseinheit.text("{LP} bestanden"), PanelTexte.cp(u.lpBestanden())));
-            box.getChildren().add(TrackerRechts.zeile("Offen", OffeneLp.text(u.lpOffen(), u.gesamtCp()),
-                    Leistungseinheit.text("Gesamt-{LP} des Profils minus erreichte {LP}.")));
-            box.getChildren().add(TrackerRechts.zeile("Gesamtnote bisher", PanelTexte.gesamtnote(u.gesamtnote()),
-                    "Nach den Regeln der Gesamtnote (Wertung der Module)."));
+            box.getChildren().add(TrackerRechts.zeile(Sprache.t("Module", "Modules"), String.valueOf(u.anzahl())));
+            box.getChildren().add(TrackerRechts.zeile(Leistungseinheit.text(Sprache.t("{LP} bestanden", "{LP} passed")), PanelTexte.cp(u.lpBestanden())));
+            box.getChildren().add(TrackerRechts.zeile(Sprache.t("Offen", "Open"), OffeneLp.text(u.lpOffen(), u.gesamtCp()),
+                    Leistungseinheit.text(Sprache.t("Gesamt-{LP} des Profils minus erreichte {LP}.", "Total {LP} of the profile minus {LP} earned."))));
+            box.getChildren().add(TrackerRechts.zeile(Sprache.t("Gesamtnote bisher", "Overall grade so far"), PanelTexte.gesamtnote(u.gesamtnote()),
+                    GESAMTNOTE_TIPP));
         }
-        hinzufuegen(box, "Modul hinzufügen", neu);
+        hinzufuegen(box, MODUL_HINZUFUEGEN, neu);
         return box;
     }
 
@@ -146,26 +155,26 @@ final class PanelInhalte {
     static VBox modul(ModulZeile z, ModulDetail detail, Studiengang studiengang, Runnable neu, Runnable versuche, Runnable material, Runnable planen,
                       String notenbedarf, int notizAnzahl, Runnable notizen) {
         VBox box = TrackerRechts.rahmen();
-        VBox erster = abschnittskopf("Modul");
+        VBox erster = abschnittskopf(Sprache.t("Modul", "Module"));
         erster.setPadding(new Insets(0, 0, 6, 0));
         box.getChildren().add(erster);
-        box.getChildren().add(TrackerRechts.zeile("Modul", z.name()));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Modul", "Module"), z.name()));
         ModulFeldText.Zeile kuerzel = detail == null ? null : ModulFeldText.kuerzelZeile(detail);
         if (kuerzel != null) {
             box.getChildren().add(detailZeile(kuerzel));
         }
-        box.getChildren().add(TrackerRechts.zeileMitKnoten("Bereich", BereichsChip.neu(z.bereichName(), z.bereichFarbe())));
+        box.getChildren().add(TrackerRechts.zeileMitKnoten(Sprache.t("Bereich", "Area"), BereichsChip.neu(z.bereichName(), z.bereichFarbe())));
         box.getChildren().add(TrackerRechts.zeile(Leistungseinheit.name(), PanelTexte.cp(z.creditPoints())));
         // Verbindliche Voraussetzungen als lesbarer Ausdruck ("A und (B oder C)"); ohne Voraussetzungen entfällt die Zeile.
         if (detail != null && !detail.voraussetzungen().istLeer()) {
             box.getChildren().add(TrackerRechts.zeile(VoraussetzungText.PANEL_ZEILE, detail.voraussetzungen().anzeige(),
                     VoraussetzungText.TIPP_PANEL));
         }
-        box.getChildren().add(abschnittskopf("Stand"));
-        box.getChildren().add(TrackerRechts.zeile("Status", z.status().getAnzeigename()));
-        box.getChildren().add(TrackerRechts.zeile("Versuche", PanelTexte.versuche(z.fehlversuche(), z.maxVersuche()),
-                "Fehlversuche von den erlaubten Versuchen."));
-        box.getChildren().add(TrackerRechts.zeile("Note",
+        box.getChildren().add(abschnittskopf(Sprache.t("Stand", "Status quo")));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Status", "Status"), z.status().getAnzeigename()));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Versuche", "Attempts"), PanelTexte.versuche(z.fehlversuche(), z.maxVersuche()),
+                Sprache.t("Fehlversuche von den erlaubten Versuchen.", "Failed attempts out of the allowed attempts.")));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Note", "Grade"),
                 Formularbausteine.leerAlsStrich(Notenformat.anzeige(z.status() == ModulStatus.BESTANDEN, z.note()))));
         if (notenbedarf != null) {
             javafx.scene.control.Label bedarf = new javafx.scene.control.Label(notenbedarf);
@@ -175,9 +184,9 @@ final class PanelInhalte {
             bedarf.setTooltip(TooltipFabrik.geteilt(de.studienplaner.service.PrognoseText.NOTENBEDARF_TIPP));
             box.getChildren().add(bedarf);
         }
-        box.getChildren().add(TrackerRechts.zeile("Semester", semesterText(z, studiengang)));
-        box.getChildren().add(abschnittskopf("Gesamtnote"));
-        box.getChildren().add(TrackerRechts.zeile("Wertung",
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Semester", "Semester"), semesterText(z, studiengang)));
+        box.getChildren().add(abschnittskopf(Sprache.t("Gesamtnote", "Overall grade")));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Wertung", "Weighting"),
                 PanelTexte.wertungModul(z.wertung(), z.wirksameWertung(), z.bereichId() != null)));
         // Block "Aufwand" mit dem Link zur Rechenerklärung direkt darunter, vor den weiteren Angaben (nur bei Modulen mit CP).
         boolean mitAufwand = detail != null && z.creditPoints() > 0;
@@ -200,7 +209,7 @@ final class PanelInhalte {
         if (notizen != null) {
             box.getChildren().add(HilfeLink.aktion(de.studienplaner.service.ProduktivText.notizenLink(notizAnzahl), notizen));
         }
-        hinzufuegen(box, "Modul hinzufügen", neu);
+        hinzufuegen(box, MODUL_HINZUFUEGEN, neu);
         return box;
     }
 
@@ -221,10 +230,10 @@ final class PanelInhalte {
     /** Bestanden: das Semester des bestandenen Versuchs; sonst die eingeplanten Semester; sonst "nicht eingeplant". */
     private static String semesterText(ModulZeile z, Studiengang studiengang) {
         if (z.status() == ModulStatus.BESTANDEN) {
-            return z.bestandenSemester() == null ? "nachgetragen" : z.bestandenSemester() + ".";
+            return z.bestandenSemester() == null ? Sprache.t("nachgetragen", "added later") : z.bestandenSemester() + ".";
         }
         if (z.geplanteSemester().isEmpty()) {
-            return "nicht eingeplant";
+            return Sprache.t("nicht eingeplant", "not planned");
         }
         return String.join(", ", z.geplanteSemester().stream().map(n -> n + ".").toList());
     }
@@ -239,11 +248,11 @@ final class PanelInhalte {
     static VBox profilUebersicht(int anzahl, Runnable neu) {
         VBox box = TrackerRechts.rahmen();
         box.getChildren().add(TrackerRechts.hinweis(anzahl == 0
-                ? "Noch kein Profil angelegt."
-                : "Wähle ein Profil aus, um seine Statistik zu sehen."));
+                ? Sprache.t("Noch kein Profil angelegt.", "No profile created yet.")
+                : Sprache.t("Wähle ein Profil aus, um seine Statistik zu sehen.", "Choose a profile to see its statistics.")));
         if (anzahl > 0) {
-            box.getChildren().add(abschnittskopf("Alle Profile"));
-            box.getChildren().add(TrackerRechts.zeile("Profile", String.valueOf(anzahl)));
+            box.getChildren().add(abschnittskopf(Sprache.t("Alle Profile", "All profiles")));
+            box.getChildren().add(TrackerRechts.zeile(Sprache.t("Profile", "Profiles"), String.valueOf(anzahl)));
         }
         profilKnoepfe(box, neu);
         return box;
@@ -251,16 +260,16 @@ final class PanelInhalte {
 
     static VBox profil(Studiengang p, Statistik s, Runnable neu) {
         VBox box = TrackerRechts.rahmen();
-        VBox erster = abschnittskopf("Profil");
+        VBox erster = abschnittskopf(Sprache.t("Profil", "Profile"));
         erster.setPadding(new Insets(0, 0, 6, 0));
         box.getChildren().add(erster);
-        box.getChildren().add(TrackerRechts.zeile("Studiengang", p.getProfilName()));
-        box.getChildren().add(TrackerRechts.zeile("Semester",
-                p.getAktuellesSemester() + " von " + p.getRegelstudienzeit()));
-        box.getChildren().add(abschnittskopf("Fortschritt"));
-        box.getChildren().add(TrackerRechts.zeile(Leistungseinheit.name(), s.erreichteCp() + " von " + s.gesamtCp()));
-        box.getChildren().add(TrackerRechts.zeile("Fortschritt", Math.round(s.fortschrittProzent()) + " %"));
-        box.getChildren().add(TrackerRechts.zeile("Gesamtnote bisher", PanelTexte.gesamtnote(s.notenschnitt())));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Studiengang", "Degree program"), p.getProfilName()));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Semester", "Semester"),
+                p.getAktuellesSemester() + Sprache.t(" von ", " of ") + p.getRegelstudienzeit()));
+        box.getChildren().add(abschnittskopf(Sprache.t("Fortschritt", "Progress")));
+        box.getChildren().add(TrackerRechts.zeile(Leistungseinheit.name(), s.erreichteCp() + Sprache.t(" von ", " of ") + s.gesamtCp()));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Fortschritt", "Progress"), Math.round(s.fortschrittProzent()) + " %"));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Gesamtnote bisher", "Overall grade so far"),PanelTexte.gesamtnote(s.notenschnitt())));
         profilKnoepfe(box, neu);
         return box;
     }

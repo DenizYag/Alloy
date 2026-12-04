@@ -64,7 +64,8 @@ public final class IcsVorschau {
         /** Der Anzeigename einer gespeicherten Quelle; auch für Serien des Semester-Planers (keine Datei-Quelle). */
         public static String anzeige(String name) {
             Quelle q = von(name);
-            return q != null ? q.anzeige() : KalenderService.QUELLE_SEMESTERPLAN.equals(name) ? "Semesterplan" : "Import";
+            return q != null ? q.anzeige() : KalenderService.QUELLE_SEMESTERPLAN.equals(name)
+                    ? Sprache.t("Semesterplan", "Semester plan") : Sprache.t("Import", "Import");
         }
 
         public static Quelle von(String name) {

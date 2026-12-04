@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.KlausurService;
 import de.studienplaner.service.ModulService;
@@ -13,7 +15,7 @@ import javafx.scene.control.Dialog;
 import javafx.scene.layout.BorderPane;
 
 /**
- * Das Formular "Prüfungsversuch bearbeiten" in einem Fenster (derselbe {@link VersuchFormular} wie im Seitenpanel der Klausurübersicht,
+ * Das Formular Sprache.t("Prüfungsversuch bearbeiten", "Edit exam attempt") in einem Fenster (derselbe {@link VersuchFormular} wie im Seitenpanel der Klausurübersicht,
  * Layout SEITENPANEL, nichts kopiert). Speichern, Abbrechen und Löschen schließen das Fenster; nach Speichern und Löschen läuft
  * {@code danach} (zum Beispiel die Analyse neu rechnen). Ein Fehler beim Öffnen steht als Meldung im Statusband.
  */
@@ -48,7 +50,7 @@ final class VersuchDialog {
     static void zeigen(ModulService modulService, KlausurService klausurService, Studiengang studiengang, Long versuchId, Runnable danach) {
         Dialog<Void> dialog = new Dialog<>();
         Formularbausteine.stylen(dialog.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
-        dialog.setTitle("Prüfungsversuch bearbeiten");
+        dialog.setTitle(Sprache.t("Prüfungsversuch bearbeiten", "Edit exam attempt"));
         VersuchFormular[] formular = new VersuchFormular[1];
         boolean[] geaendert = {false};
         try {

@@ -43,12 +43,12 @@ public final class FristDringlichkeit {
 
         /** "ÜBERFÄLLIG", "⚠ FRIST HEUTE", "FRIST MORGEN", "FRIST IN 3 TAGEN" oder "FRIST" (bei Klausuren "KLAUSUR …"). */
         public String etikett() {
-            String name = klausur ? "KLAUSUR" : "FRIST";
+            String name = klausur ? Sprache.t("KLAUSUR", "EXAM") : Sprache.t("FRIST", "DEADLINE");
             return switch (stufe) {
-                case UEBERFAELLIG -> "ÜBERFÄLLIG";
-                case HEUTE -> "⚠ " + name + " HEUTE";
-                case MORGEN -> name + " MORGEN";
-                case BALD -> name + " IN " + tage + " TAGEN";
+                case UEBERFAELLIG -> Sprache.t("ÜBERFÄLLIG", "OVERDUE");
+                case HEUTE -> "⚠ " + name + Sprache.t(" HEUTE", " TODAY");
+                case MORGEN -> name + Sprache.t(" MORGEN", " TOMORROW");
+                case BALD -> name + Sprache.t(" IN " + tage + " TAGEN", " IN " + tage + " DAYS");
                 case SPAETER -> name;
             };
         }

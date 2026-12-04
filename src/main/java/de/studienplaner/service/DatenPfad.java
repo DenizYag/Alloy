@@ -140,7 +140,7 @@ public final class DatenPfad {
     public static String jdbcUrl(Path datenordner) {
         String pfad = schraegstriche(absolut(datenordner).toString());
         if (pfad.contains(";")) {
-            throw new IllegalArgumentException("Der Datenordner darf kein Semikolon im Pfad haben.");
+            throw new IllegalArgumentException(Sprache.t("Der Datenordner darf kein Semikolon im Pfad haben.", "The data folder path must not contain a semicolon."));
         }
         return URL_VORSATZ + pfad + "/" + DB_NAME + URL_OPTION;
     }

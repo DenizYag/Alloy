@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.DatumsAnzeige;
 import de.studienplaner.service.SemesterDatum;
 import javafx.scene.control.DateCell;
@@ -64,7 +66,7 @@ final class PhasenWahl {
                 SemesterDatum.Pruefungsphase ph = phase.get();
                 boolean ausserhalb = !leer && tag != null && ph != null && !ph.enthaelt(tag);
                 setDisable(ausserhalb);
-                setTooltip(ausserhalb ? TooltipFabrik.geteilt("Außerhalb der Prüfungsphase von " + ort.get() + " (" + ph.kurz() + ")") : null);
+                setTooltip(ausserhalb ? TooltipFabrik.geteilt(Sprache.t("Außerhalb der Prüfungsphase von ", "Outside the exam period of ") + ort.get() + " (" + ph.kurz() + ")") : null);
             }
         }));
         return this;

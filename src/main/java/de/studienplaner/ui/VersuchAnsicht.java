@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.FensterText;
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.Leistungseinheit;
@@ -191,11 +193,11 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
     private void aktualisieren(ModulZeile neu) {
         modul = neu;
         titel.setText(modul.name());
-        String bereich = modul.bereichName() == null ? "kein Bereich" : modul.bereichName();
-        String text = modul.creditPoints() + " " + Leistungseinheit.name() + "   |   Bereich: " + bereich
+        String bereich = modul.bereichName() == null ? Sprache.t("kein Bereich", "no area") : modul.bereichName();
+        String text = modul.creditPoints() + " " + Leistungseinheit.name() + Sprache.t("   |   Bereich: ", "   |   Area: ") + bereich
                 + "   |   Status: " + modul.status().getAnzeigename();
         if (modul.status() == ModulStatus.BESTANDEN) {
-            text += "   |   Note: " + Notenformat.anzeige(true, modul.note());
+            text += Sprache.t("   |   Note: ", "   |   Grade: ") + Notenformat.anzeige(true, modul.note());
         }
         details.setText(text);
         versuchsInfo.setText(versuchsInfoText());
@@ -281,24 +283,30 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
         nachtragenKnopf.setGrund(modulService.nachtragenSperre(modul.id()));
     }
 
+    private String fehlversucheBisher() {
+        return Sprache.englisch() ? ", " + modul.fehlversuche() + " failed so far" : ", bisher " + modul.fehlversuche() + " Fehlversuche";
+    }
+
     /** Text zu den Versuchen, nur aus Werten der ModulZeile (keine eigene Zählung). */
     private String versuchsInfoText() {
         if (modul.status() == ModulStatus.BESTANDEN) {
-            return "Bestanden im " + modul.versuchNummer() + ". Versuch · Note "
+            return (Sprache.englisch() ? "Passed on attempt " + modul.versuchNummer() + " · Grade "
+                    : "Bestanden im " + modul.versuchNummer() + ". Versuch · Note ")
                     + Notenformat.anzeige(true, modul.note())
-                    + ", bisher " + modul.fehlversuche() + " Fehlversuche";
+                    + fehlversucheBisher();
         }
         if (modul.warnstufe() == Warnstufe.AUFGEBRAUCHT) {
-            return modul.versuchText() + ", bisher " + modul.fehlversuche() + " Fehlversuche";
+            return modul.versuchText() + fehlversucheBisher();
         }
-        String text = "Versuch Nr. " + modul.versuchNummer() + " von " + modul.maxVersuche()
-                + ", bisher " + modul.fehlversuche() + " Fehlversuche";
+        String text = (Sprache.englisch() ? "Attempt no. " + modul.versuchNummer() + " of " + modul.maxVersuche()
+                : "Versuch Nr. " + modul.versuchNummer() + " von " + modul.maxVersuche())
+                + fehlversucheBisher();
         if (modul.warnstufe() == Warnstufe.LETZTER_VERSUCH) {
-            text += " (letzter Versuch)";
+            text += Sprache.t(" (letzter Versuch)", " (last attempt)");
         }
         List<Integer> geplant = modul.geplanteSemester();
-        text += geplant.isEmpty() ? ", nicht eingeplant"
-                : ", geplant in " + geplant.stream().map(n -> semesterMitLage(studiengang, n))
+        text += geplant.isEmpty() ? Sprache.t(", nicht eingeplant", ", not scheduled")
+                : Sprache.t(", geplant in ", ", scheduled in ") + geplant.stream().map(n -> semesterMitLage(studiengang, n))
                         .collect(Collectors.joining(", "));
         return text;
     }
@@ -310,23 +318,24 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
         VBox box = new VBox(6);
         box.setPadding(new Insets(10));
         box.setStyle("-fx-font-size: 12px;");
-        VBox ersterKopf = abschnittskopf("Modul");
+        VBox ersterKopf = abschnittskopf(Sprache.t("Modul", "Module"));
         ersterKopf.setPadding(new Insets(0, 0, 6, 0));
         box.getChildren().addAll(ersterKopf, zeile(Leistungseinheit.name() + ": " + modul.creditPoints()),
-                zeile("Bereich: " + (modul.bereichName() == null ? "–" : modul.bereichName())),
-                zeile("Status: " + modul.status().getAnzeigename()));
-        box.getChildren().add(abschnittskopf("Versuche"));
+                zeile(Sprache.t("Bereich: ", "Area: ") + (modul.bereichName() == null ? "–" : modul.bereichName())),
+                zeile(Sprache.t("Status: ", "Status: ") + modul.status().getAnzeigename()));
+        box.getChildren().add(abschnittskopf(Sprache.t("Versuche", "Attempts")));
         box.getChildren().add(zeile(modul.status() == ModulStatus.BESTANDEN
-                ? "Bestanden im " + modul.versuchNummer() + ". Versuch"
-                : "Versuch " + modul.versuchNummer() + " von " + modul.maxVersuche()));
-        box.getChildren().add(zeile("Fehlversuche: " + modul.fehlversuche()));
+                ? (Sprache.englisch() ? "Passed on attempt " + modul.versuchNummer() : "Bestanden im " + modul.versuchNummer() + ". Versuch")
+                : (Sprache.englisch() ? "Attempt " + modul.versuchNummer() + " of " + modul.maxVersuche()
+                : "Versuch " + modul.versuchNummer() + " von " + modul.maxVersuche())));
+        box.getChildren().add(zeile(Sprache.t("Fehlversuche: ", "Failed attempts: ") + modul.fehlversuche()));
         List<Integer> geplant = modul.geplanteSemester();
-        box.getChildren().add(zeile("Geplant in: " + (geplant.isEmpty() ? "–" : geplant.stream()
+        box.getChildren().add(zeile(Sprache.t("Geplant in: ", "Scheduled in: ") + (geplant.isEmpty() ? "–" : geplant.stream()
                 .map(n -> semesterMitLage(studiengang, n)).collect(Collectors.joining(", ")))));
         VersuchZeile naechster = tabelle.getItems().stream()
                 .filter(v -> v.ergebnis() == Versuchsergebnis.GEPLANT && v.datum() != null)
                 .min(Comparator.comparing(VersuchZeile::datum)).orElse(null);
-        box.getChildren().add(zeile("Nächster Termin: " + (naechster == null ? "–"
+        box.getChildren().add(zeile(Sprache.t("Nächster Termin: ", "Next date: ") + (naechster == null ? "–"
                 : Datumsformat.datumMitWochentag(naechster.datum())
                 + (naechster.uhrzeit() == null ? "" : " · " + Datumsformat.uhrzeit(naechster.uhrzeit())))));
         return box;
@@ -353,11 +362,11 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
         tabelle.getColumns().add(Formularbausteine.warnSpalteMitFeld(VersuchZeile::markierungen));
         tabelle.getColumns().add(nummernSpalte("Nr."));
         tabelle.getColumns().add(semesterSpalte());
-        tabelle.getColumns().add(spalte("Termin", v -> Formularbausteine.terminText(v.terminNr())));
+        tabelle.getColumns().add(spalte(Sprache.t("Termin", "Date slot"), v -> Formularbausteine.terminText(v.terminNr())));
         // Wie in allen Tabellen: "✓ 2,0" / "✓ B" / "✗" / "–" (die Note steckt im Ergebnis).
         tabelle.getColumns().add(Formularbausteine.ergebnisSpalte(VersuchZeile::ergebnis, VersuchZeile::note));
         tabelle.getColumns().add(terminSpalte());
-        tabelle.getColumns().add(spalte("Uhrzeit",
+        tabelle.getColumns().add(spalte(Sprache.t("Uhrzeit", "Time"),
                 v -> v.uhrzeit() == null ? "–" : Datumsformat.uhrzeit(v.uhrzeit())));
         TableColumn<VersuchZeile, String> kommentarSpalte = kommentarSpalte();
         tabelle.getColumns().add(kommentarSpalte);
@@ -397,14 +406,14 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
 
     /** "Semester 2 (SoSe)"; ohne Semester "unbekannt" mit erklärendem Tooltip. */
     private TableColumn<VersuchZeile, String> semesterSpalte() {
-        TableColumn<VersuchZeile, String> spalte = spalte("Semester", this::semesterText);
+        TableColumn<VersuchZeile, String> spalte = spalte(Sprache.t("Semester", "Semester"), this::semesterText);
         spalte.setCellFactory(s -> new TableCell<>() {
             @Override
             protected void updateItem(String text, boolean leer) {
                 super.updateItem(text, leer);
                 setText(leer ? null : text);
                 setTooltip(!leer && UNBEKANNT.equals(text)
-                        ? TooltipFabrik.geteilt("Früherer Versuch, das Semester wurde nicht erfasst.") : null);
+                        ? TooltipFabrik.geteilt(Sprache.t("Früherer Versuch, das Semester wurde nicht erfasst.", "Earlier attempt, the semester was not recorded.")) : null);
             }
         });
         return spalte;
@@ -412,7 +421,7 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
 
     /** Spalte "Datum": "12.02.2027" bzw. "–"; der Tooltip zeigt den Ort. */
     private static TableColumn<VersuchZeile, String> terminSpalte() {
-        TableColumn<VersuchZeile, String> spalte = spalte("Datum",
+        TableColumn<VersuchZeile, String> spalte = spalte(Sprache.t("Datum", "Date"),
                 v -> v.datum() == null ? "–" : Datumsformat.datum(v.datum()));
         spalte.setCellFactory(s -> new TableCell<>() {
             @Override
@@ -421,7 +430,7 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
                 setText(leer ? null : text);
                 VersuchZeile v = leer || getIndex() >= getTableView().getItems().size() ? null
                         : getTableView().getItems().get(getIndex());
-                setTooltip(v == null || v.ort() == null ? null : TooltipFabrik.geteilt("Ort: " + v.ort()));
+                setTooltip(v == null || v.ort() == null ? null : TooltipFabrik.geteilt(Sprache.t("Ort: ", "Place: ") + v.ort()));
             }
         });
         return spalte;
@@ -433,7 +442,7 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
 
     /** Spalte "Kommentar": erste Zeile, höchstens KOMMENTAR_KURZ Zeichen mit "…"; der Tooltip zeigt alles. */
     private static TableColumn<VersuchZeile, String> kommentarSpalte() {
-        TableColumn<VersuchZeile, String> spalte = spalte("Kommentar", VersuchZeile::kommentar);
+        TableColumn<VersuchZeile, String> spalte = spalte(Sprache.t("Kommentar", "Comment"), VersuchZeile::kommentar);
         spalte.setCellFactory(s -> new TableCell<>() {
             @Override
             protected void updateItem(String text, boolean leer) {
@@ -536,7 +545,7 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
     private boolean fehlversuchNachtragenSpeichern() {
         try {
             modulService.fehlversuchNachtragen(modul.id(), null, 1, nachtragenKommentar.getText());
-            nachAktion("Fehlversuch nachgetragen.");
+            nachAktion(Sprache.t("Fehlversuch nachgetragen.", "Failed attempt added."));
             return true;
         } catch (IllegalArgumentException e) {
             zeigeMeldung(e.getMessage(), Color.RED);
@@ -607,17 +616,18 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
         eintragen.setOnAction(event -> {
             try {
                 modulService.fehlversuchNachtragen(modul.id(), null, 1, kommentar.getText());
-                nachAktion("Fehlversuch nachgetragen.");
+                nachAktion(Sprache.t("Fehlversuch nachgetragen.", "Failed attempt added."));
             } catch (IllegalArgumentException e) {
                 FehlerKonzept.amFeld(kommentar, e.getMessage(), eintragen);
             }
         });
         Button abbrechenKnopf = new Button(FensterText.ABBRECHEN);
         abbrechenKnopf.setOnAction(event -> abbrechen());
-        VBox box = new VBox(8, ueberschrift("Früheren Fehlversuch eintragen"),
-                Formularbausteine.grauerText("Für einen Versuch aus einem vorherigen Studiengang: Das Semester bleibt "
-                        + "unbekannt, das Ergebnis ist 'Nicht bestanden'."),
-                Formularbausteine.beschriftung("Kommentar"), kommentar, zaehler, new HBox(10, eintragen, abbrechenKnopf));
+        VBox box = new VBox(8, ueberschrift(Sprache.t("Früheren Fehlversuch eintragen", "Add an earlier failed attempt")),
+                Formularbausteine.grauerText(Sprache.t("Für einen Versuch aus einem vorherigen Studiengang: Das Semester bleibt "
+                        + "unbekannt, das Ergebnis ist 'Nicht bestanden'.", "For an attempt from a previous program: the semester stays "
+                        + "unknown, the result is 'Failed'.")),
+                Formularbausteine.beschriftung(Sprache.t("Kommentar", "Comment")), kommentar, zaehler, new HBox(10, eintragen, abbrechenKnopf));
         box.setPadding(new Insets(10));
         nachtragenKommentar = kommentar;
         rechts.zeigeInhalt(box);
@@ -627,7 +637,8 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
 
     /** "Versuch für Semester 3 gelöscht." bzw. ohne Semester "Versuch gelöscht." */
     private String geloeschtText(VersuchZeile versuch) {
-        return versuch.semester() == null ? "Versuch gelöscht."
+        return versuch.semester() == null ? Sprache.t("Versuch gelöscht.", "Attempt deleted.")
+                : Sprache.englisch() ? "Attempt for " + semesterMitLage(studiengang, versuch.semester()) + " deleted."
                 : "Versuch für " + semesterMitLage(studiengang, versuch.semester()) + " gelöscht.";
     }
 

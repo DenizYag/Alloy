@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.LebenRechnung;
 import de.studienplaner.service.LebenService;
@@ -56,8 +58,8 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
         this.dienst = dienst;
         this.profilId = profilId;
         setPadding(new Insets(15));
-        Ablagefeld apple = new Ablagefeld("APPLE HEALTH", LifestyleImporte.APPLE_FORMATE, LifestyleImporte.APPLE_ENDUNGEN,
-                () -> LifestyleImporte.waehlen(this, "Apple-Health-Export wählen", "Apple Health", LifestyleImporte.APPLE_ENDUNGEN).stream().findFirst()
+        Ablagefeld apple = new Ablagefeld("APPLE HEALTH", LifestyleImporte.APPLE_FORMATE, LifestyleImporte.APPLE_ENDUNGEN, // bleibt deutsch: Produktname
+                () -> LifestyleImporte.waehlen(this, Sprache.t("Apple-Health-Export wählen", "Choose Apple Health export"), "Apple Health",LifestyleImporte.APPLE_ENDUNGEN).stream().findFirst()
                         .ifPresent(f -> appleImport(lifestyle, f)), dateien -> appleImport(lifestyle, dateien.get(0)));
         javafx.scene.control.Tooltip.install(apple, TooltipFabrik.neu(LifestyleImporte.APPLE_HILFE));
         appleFeld = apple;
@@ -79,7 +81,7 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
         zeitraum.valueProperty().addListener((o, alt, neu) -> neuLaden());
         Label zeitraumTitel = new Label(AnsichtText.ZEITRAUM);
         zeitraumTitel.setLabelFor(zeitraum);
-        javafx.scene.layout.HBox oben = new javafx.scene.layout.HBox(12, LebenBausteine.kopf("Gewicht", LebenBausteine.keineBeratung()), luecke,
+        javafx.scene.layout.HBox oben = new javafx.scene.layout.HBox(12, LebenBausteine.kopf(Sprache.t("Gewicht", "Weight"),LebenBausteine.keineBeratung()), luecke,
                 zeitraumTitel, zeitraum);
         oben.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         setTop(oben);
@@ -92,7 +94,7 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
     private Node rechts() {
         KalenderFormular.datumFeldEinrichten(datum);
         HeuteDatum.einrichten(datum, dienst::heute);
-        kg.setPromptText("z. B. 72,5");
+        kg.setPromptText(Sprache.t("z. B. 72,5", "e.g. 72.5"));
         kg.textProperty().addListener((o, a, n) -> pruefen());
         datum.valueProperty().addListener((o, a, n) -> pruefen());
         hinweis.getStyleClass().add("plausi-hinweis");
@@ -100,11 +102,11 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
         Formularbausteine.sichtbar(hinweis, false);
         HBox knoepfe = Formularbausteine.formularKnoepfe(this::speichern, this::leeren, null, "", null);
         speichern = Formularbausteine.speichernKnopf(knoepfe);
-        ziel.setText(dienst.zielgewicht(profilId).map(z -> "Zielgewicht " + LebenRechnung.zahl(z, 1) + " kg").orElse("Kein Zielgewicht"));
-        ziel.setTooltip(TooltipFabrik.neu("Festlegen: Einstellungen › Stammdaten › Körper"));
+        ziel.setText(dienst.zielgewicht(profilId).map(z -> Sprache.t("Zielgewicht ", "Target weight ") + LebenRechnung.zahl(z, 1) + " kg").orElse(Sprache.t("Kein Zielgewicht", "No target weight")));
+        ziel.setTooltip(TooltipFabrik.neu(Sprache.t("Festlegen: Einstellungen › Stammdaten › Körper", "Set it in Settings › Personal details › Body")));
         ziel.setWrapText(true);
 
-        TableColumn<GewichtZeile, String> d = Formularbausteine.spalte("Datum", g -> TAG.format(g.datum()));
+        TableColumn<GewichtZeile, String> d = Formularbausteine.spalte(Sprache.t("Datum", "Date"), g -> TAG.format(g.datum()));
         TableColumn<GewichtZeile, String> w = Formularbausteine.spalte("kg", g -> LebenRechnung.zahl(g.kg(), 1));
         tabelle.getColumns().add(d);
         tabelle.getColumns().add(w);
@@ -127,7 +129,7 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
             return z;
         });
         tabelle.setPlaceholder(new Label(AnsichtText.NOCH_KEIN_EINTRAG));
-        VBox box = new VBox(8, Formularbausteine.abschnittskopf("Eintrag"), KalenderFormular.feld("Datum", datum), KalenderFormular.feld("Gewicht (kg)", kg),
+        VBox box = new VBox(8, Formularbausteine.abschnittskopf(Sprache.t("Eintrag", "Entry")), KalenderFormular.feld(Sprache.t("Datum", "Date"), datum), KalenderFormular.feld(Sprache.t("Gewicht (kg)", "Weight (kg)"), kg),
                 hinweis, knoepfe, ziel, tabelle);
         VBox.setVgrow(tabelle, Priority.ALWAYS);
         box.setPrefWidth(LebenBausteine.RECHTS_BREITE);
@@ -149,9 +151,9 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
         String fehler = null;
         Optional<Double> w = wert();
         if (kg.getText() == null || kg.getText().isBlank()) {
-            fehler = "Gib das Gewicht ein.";
+            fehler = Sprache.t("Gib das Gewicht ein.", "Enter the weight.");
         } else if (w.isEmpty()) {
-            fehler = "Das ist keine Zahl.";
+            fehler = Sprache.t("Das ist keine Zahl.", "That is not a number.");
         } else {
             fehler = LebenRechnung.gewichtFehler(w.get()).orElse(null);
         }
@@ -176,7 +178,7 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
             FehlerKonzept.amFeld(kg, falsch.getMessage(), speichern);
             return false;
         }
-        Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Gewicht gespeichert.");
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, Sprache.t("Gewicht gespeichert.", "Weight saved."));
         leeren();
         neuLaden();
         return true;
@@ -200,7 +202,7 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
     }
 
     private void loeschen(GewichtZeile g) {
-        if (Formularbausteine.loeschen(de.studienplaner.service.RueckfrageText.tagLoeschen("Gewicht", TAG.format(g.datum())))) {
+        if (Formularbausteine.loeschen(de.studienplaner.service.RueckfrageText.tagLoeschen(Sprache.t("Gewicht", "Weight"),TAG.format(g.datum())))) {
             dienst.gewichtLoeschen(g.id());
             leeren();
             neuLaden();
@@ -225,25 +227,27 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
         tabelle.setItems(FXCollections.observableArrayList(zeilen));
         links.getChildren().clear();
         if (zeilen.isEmpty()) {
-            links.getChildren().add(LebenBausteine.leer("Trage dein Gewicht ein. Die Seite zeigt dann den Verlauf mit dem Mittel der letzten 7 Tage"
-                    + " und, wenn du willst, dein Zielgewicht.", kg::requestFocus));
+            links.getChildren().add(LebenBausteine.leer(Sprache.t("Trage dein Gewicht ein. Die Seite zeigt dann den Verlauf mit dem Mittel der letzten 7 Tage"
+                    + " und, wenn du willst, dein Zielgewicht.", "Enter your weight. The page then shows the trend with the average of the last 7 days"
+                    + " and, if you like, your target weight."), kg::requestFocus));
             ausgang = stand();
             return;
         }
         List<LebenRechnung.Gewicht> liste = dienst.gewichtListe(profilId);
         LebenRechnung.GewichtStatistik s = LebenRechnung.gewichtStatistik(liste);
         List<String[]> stat = new ArrayList<>();
-        stat.add(new String[] {"Start", LebenRechnung.zahl(s.start(), 1) + " kg"});
-        stat.add(new String[] {"Aktuell", LebenRechnung.zahl(s.aktuell(), 1) + " kg"});
-        stat.add(LebenBausteine.veraenderung("Veränderung 7 Tage", s.veraenderung7(), "kg"));
-        stat.add(LebenBausteine.veraenderung("Veränderung 30 Tage", s.veraenderung30(), "kg"));
+        stat.add(new String[] {Sprache.t("Start", "Start"), LebenRechnung.zahl(s.start(), 1) + " kg"});
+        stat.add(new String[] {Sprache.t("Aktuell", "Current"), LebenRechnung.zahl(s.aktuell(), 1) + " kg"});
+        stat.add(LebenBausteine.veraenderung(Sprache.t("Veränderung 7 Tage", "Change 7 days"), s.veraenderung7(), "kg"));
+        stat.add(LebenBausteine.veraenderung(Sprache.t("Veränderung 30 Tage", "Change 30 days"), s.veraenderung30(), "kg"));
         // Runde 12 (R11-6): nur der gewählte Zeitraum bis heute; das Mittel 7 Tage rechnet weiter mit allen Einträgen
         de.studienplaner.service.GewichtZeitraum z = zeitraum.getValue();
         LocalDate heute = dienst.heute();
         List<LebenRechnung.Gewicht> gezeigt = z.im(liste, heute);
         if (gezeigt.isEmpty()) {
             links.getChildren().addAll(LebenBausteine.statistik(stat),
-                    Formularbausteine.grauerText("Im Zeitraum „" + z.titel() + "“ gibt es keinen Eintrag. Wähle oben einen längeren Zeitraum."));
+                    Formularbausteine.grauerText(Sprache.englisch() ? "There is no entry in the period “" + z.titel() + "”. Choose a longer period above."
+                            : "Im Zeitraum „" + z.titel() + "“ gibt es keinen Eintrag. Wähle oben einen längeren Zeitraum."));
             ausgang = stand();
             return;
         }
@@ -260,10 +264,10 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
             zielLinie.put(heute, ziel);
         });
         Map<String, Map<LocalDate, Double>> linien = new LinkedHashMap<>();
-        linien.put("Gewicht", werte);
-        linien.put("Mittel 7 Tage", mittel);
+        linien.put(Sprache.t("Gewicht", "Weight"), werte);
+        linien.put(Sprache.t("Mittel 7 Tage", "7-day average"), mittel);
         if (zielKg.isPresent()) {
-            linien.put("Ziel", zielLinie);
+            linien.put(Sprache.t("Ziel", "Target"), zielLinie);
         }
         javafx.scene.chart.LineChart<Number, Number> diagramm = LebenBausteine.linien("kg", linien, true, List.of(z.ab(heute), heute));
         diagramm.getStyleClass().add("gewicht-diagramm");

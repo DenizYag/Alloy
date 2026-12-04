@@ -47,6 +47,6 @@ public final class LernplanSemester {
 
     /** "Lernplan S3 WiSe 26/27" */
     public static String standardName(Wahl semester) {
-        return "Lernplan " + semester.text();
+        return Sprache.t("Lernplan ", "Study plan ") + semester.text();
     }
 }

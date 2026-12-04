@@ -55,6 +55,7 @@ public class Studiengang {
     // So bleiben die Daten korrekt, auch wenn man die Enum-Werte später umsortiert.
     // @ColumnDefault: Standardwert in der Datenbank, damit bereits gespeicherte Zeilen
     // beim Hinzufügen der neuen Spalte einen gültigen Wert bekommen.
+    // bleibt deutsch: Bean-Validation-Meldungen in Annotationen müssen Compile-Zeit-Konstanten sein (kein Sprache.t möglich)
     @NotNull(message = "Bitte einen Abschluss wählen")
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
@@ -221,7 +222,7 @@ public class Studiengang {
     /** Anzeigename mit Abschluss-Kürzel, z. B. "B.Sc. Wirtschaftsinformatik". */
     public String getProfilName() {
         if (!isStudiumAngelegt()) {
-            return "kein Studium"; // Runde 9: Profil ohne Studium
+            return de.studienplaner.service.Sprache.t("kein Studium", "no degree program"); // Runde 9: Profil ohne Studium
         }
         return abschluss.getKuerzel() + " " + name;
     }

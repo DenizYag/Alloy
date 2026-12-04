@@ -86,7 +86,7 @@ public record JobStatistik(LocalDate seit, String seitText, int termine, int min
                 RoundingMode.HALF_UP));
         BigDecimal verdienstProMonat = monate == 0 ? BigDecimal.ZERO.setScale(2)
                 : gesamt.divide(BigDecimal.valueOf(monate), 2, RoundingMode.HALF_UP);
-        return new JobStatistik(seit, seit == null ? "noch keine Einsätze" : ArbeitRechnung.seitText(seit, heute),
+        return new JobStatistik(seit, seit == null ? Sprache.t("noch keine Einsätze", "no shifts yet") : ArbeitRechnung.seitText(seit, heute),
                 termine, minuten, monate, stundenProMonat, verdienstProMonat, gesamt, erhalten, offen, abgeleitet);
     }
 }

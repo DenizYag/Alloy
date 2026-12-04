@@ -17,6 +17,7 @@ import java.util.List;
 public final class WunschRechnung {
 
     private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    private static final String SCHON_ZUSAMMEN = Sprache.t("Schon zusammen: du kannst es kaufen.", "Already saved up: you can buy it.");
 
     /** Ein Wunsch: Preis, schon gespart, Kaufdatum (null = so bald wie möglich). */
     public record Artikel(Long id, String name, BigDecimal preis, BigDecimal gespart, LocalDate kaufdatum) { }
@@ -41,9 +42,12 @@ public final class WunschRechnung {
             BigDecimal rate = rest.divide(BigDecimal.valueOf(monate), 2, RoundingMode.UP);
             festeRaten = festeRaten.add(rate);
             boolean passt = festeRaten.compareTo(frei) <= 0;
-            String satz = rest.signum() == 0 ? "Schon zusammen: du kannst es kaufen."
-                    : passt ? "Leg jeden Monat " + euro(rate) + " zur Seite, dann kannst du es am " + TAG.format(a.kaufdatum()) + " kaufen."
-                    : euro(rate) + " im Monat nötig, " + euro(festeRaten.subtract(frei)) + " mehr als frei.";
+            boolean en = Sprache.englisch();
+            String satz = rest.signum() == 0 ? SCHON_ZUSAMMEN
+                    : passt ? (en ? "Put aside " + euro(rate) + " every month, then you can buy it on " + TAG.format(a.kaufdatum()) + "."
+                            : "Leg jeden Monat " + euro(rate) + " zur Seite, dann kannst du es am " + TAG.format(a.kaufdatum()) + " kaufen.")
+                    : (en ? euro(rate) + " per month needed, " + euro(festeRaten.subtract(frei)) + " more than is free."
+                            : euro(rate) + " im Monat nötig, " + euro(festeRaten.subtract(frei)) + " mehr als frei.");
             plaene.add(new Plan(a.id(), rest, rate, a.kaufdatum(), passt, satz));
         }
         // 2. Artikel ohne Datum: nacheinander aus dem, was danach frei ist
@@ -56,14 +60,19 @@ public final class WunschRechnung {
             BigDecimal r = rest(a);
             kumuliert = kumuliert.add(r);
             if (r.signum() == 0) {
-                plaene.add(new Plan(a.id(), r, BigDecimal.ZERO, heute, true, "Schon zusammen: du kannst es kaufen."));
+                plaene.add(new Plan(a.id(), r, BigDecimal.ZERO, heute, true, SCHON_ZUSAMMEN));
             } else if (rest.signum() <= 0) {
-                plaene.add(new Plan(a.id(), r, BigDecimal.ZERO, null, false, "Gerade ist nichts frei. Leg ein Kaufdatum fest oder spar woanders."));
+                plaene.add(new Plan(a.id(), r, BigDecimal.ZERO, null, false,
+                        Sprache.t("Gerade ist nichts frei. Leg ein Kaufdatum fest oder spar woanders.",
+                                "Nothing is free right now. Set a purchase date or save elsewhere.")));
             } else {
                 long monate = kumuliert.divide(rest, 0, RoundingMode.UP).longValue();
                 LocalDate datum = heute.plusMonths(monate);
-                plaene.add(new Plan(a.id(), r, rest.min(r), datum, true, "Mit dem, was frei ist (" + euro(rest) + " im Monat), etwa im "
-                        + datum.format(DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.GERMAN)) + "."));
+                plaene.add(new Plan(a.id(), r, rest.min(r), datum, true, Sprache.englisch()
+                        ? "With what is free (" + euro(rest) + " per month), around "
+                                + datum.format(DateTimeFormatter.ofPattern("MMMM yyyy", Sprache.locale())) + "."
+                        : "Mit dem, was frei ist (" + euro(rest) + " im Monat), etwa im "
+                                + datum.format(DateTimeFormatter.ofPattern("MMMM yyyy", Sprache.locale())) + "."));
             }
         }
         // in der Reihenfolge der Liste zurück

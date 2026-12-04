@@ -29,30 +29,32 @@ public final class SteuerPdf {
     }
 
     public static String dateiname(int jahr) {
-        return "Steuern-" + jahr + "-Liste.pdf";
+        return Sprache.englisch() ? "Taxes-" + jahr + "-List.pdf" : "Steuern-" + jahr + "-Liste.pdf";
     }
 
     public static byte[] erzeugen(int jahr, SteuerRechnung.Ergebnis e, LocalDate erstellt) throws IOException {
         PDFont normal = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
         PDFont fett = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
         List<String[]> zeilen = new ArrayList<>(); // [Schrift (n/f), Text links, Text rechts]
-        zeilen.add(new String[] {"t", "Steuern " + jahr + ": Liste zum Übertragen", ""});
-        zeilen.add(new String[] {"n", "Schätzung, keine Steuerberatung. Erstellt am " + DateTimeFormatter.ofPattern("dd.MM.yyyy").format(erstellt) + ".", ""});
+        zeilen.add(new String[] {"t", Sprache.englisch() ? "Taxes " + jahr + ": list to copy over" : "Steuern " + jahr + ": Liste zum Übertragen", ""});
+        zeilen.add(new String[] {"n", Sprache.englisch()
+                ? "Estimate, not tax advice. Created on " + DateTimeFormatter.ofPattern("dd.MM.yyyy").format(erstellt) + "."
+                : "Schätzung, keine Steuerberatung. Erstellt am " + DateTimeFormatter.ofPattern("dd.MM.yyyy").format(erstellt) + ".", ""});
         zeilen.add(new String[] {"n", "", ""});
-        zeilen.add(new String[] {"f", "Wo in der Steuererklärung", "Betrag oder Angabe"});
+        zeilen.add(new String[] {"f", Sprache.t("Wo in der Steuererklärung", "Where in the tax return"), Sprache.t("Betrag oder Angabe", "Amount or entry")});
         for (SteuerRechnung.Uebertrag u : e.liste()) {
             zeilen.add(new String[] {"n", u.wo(), u.wert()});
         }
         zeilen.add(new String[] {"n", "", ""});
-        zeilen.add(new String[] {"f", "Über die Pauschbeträge hinaus: " + SteuerRechnung.euro(e.mehrAbzug()), e.erstattung().map(x -> "Erstattung etwa "
-                + SteuerRechnung.euro(x)).orElse("")});
+        zeilen.add(new String[] {"f", Sprache.t("Über die Pauschbeträge hinaus: ", "Beyond the flat-rate allowances: ") + SteuerRechnung.euro(e.mehrAbzug()),
+                e.erstattung().map(x -> Sprache.t("Erstattung etwa ", "Refund about ") + SteuerRechnung.euro(x)).orElse("")});
         if (!e.hinweise().isEmpty()) {
             zeilen.add(new String[] {"n", "", ""});
-            zeilen.add(new String[] {"f", "Hinweise", ""});
+            zeilen.add(new String[] {"f", Sprache.t("Hinweise", "Notes"), ""});
             e.hinweise().forEach(h -> zeilen.add(new String[] {"n", "• " + h, ""}));
         }
         try (PDDocument dok = new PDDocument(); ByteArrayOutputStream aus = new ByteArrayOutputStream()) {
-            dok.getDocumentInformation().setTitle("Steuern " + jahr);
+            dok.getDocumentInformation().setTitle(Sprache.t("Steuern ", "Taxes ") + jahr);
             PDPage seite = null;
             PDPageContentStream inhalt = null;
             float y = 0;

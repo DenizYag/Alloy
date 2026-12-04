@@ -34,7 +34,7 @@ public final class KartenRechnung {
     /** Der Ausschnitt für die Strecke in einer Fläche {@code breite} × {@code hoehe} mit {@code rand} Pixeln Luft; die Strecke steht mittig. */
     public static Ausschnitt ausschnitt(List<double[]> punkte, double breite, double hoehe, double rand) {
         if (punkte.isEmpty()) {
-            throw new IllegalArgumentException("Ohne Punkte gibt es keine Karte.");
+            throw new IllegalArgumentException(Sprache.t("Ohne Punkte gibt es keine Karte.", "Without points there is no map."));
         }
         int zoom = ZOOM_MAX;
         double[] grenzen = grenzen(punkte, zoom);

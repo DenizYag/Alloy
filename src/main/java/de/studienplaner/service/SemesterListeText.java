@@ -11,7 +11,7 @@ import java.util.stream.IntStream;
 public final class SemesterListeText {
 
     /** In der Spalte "Semester" (Plan): "Alle Semester"; "Jedes Semester" heißt dagegen das Angebot des Moduls (Spalte "Angeboten"). */
-    public static final String ALLE = "Alle Semester";
+    public static final String ALLE = Sprache.t("Alle Semester", "All semesters");
 
     private SemesterListeText() {
     }
@@ -35,7 +35,7 @@ public final class SemesterListeText {
      */
     public static String zelle(List<String> mitLage, boolean jedes) {
         if (mitLage.isEmpty()) {
-            return "–";
+            return "–"; // bleibt deutsch: Gedankenstrich ohne Sprache
         }
         if (jedes) {
             return ALLE;

@@ -1,10 +1,12 @@
 package de.studienplaner.model;
 
+import de.studienplaner.service.Sprache;
+
 /** Grobe Gruppe eines Kalendereintrags; bestimmt, welche Felder gebraucht werden. */
 public enum KalenderTyp {
-    FESTER_TERMIN("Fester Termin"),
-    WOECHENTLICHE_AUFGABE("Wöchentliche Aufgabe"),
-    EINMALIGE_FRIST("Einmalige Frist");
+    FESTER_TERMIN(Sprache.t("Fester Termin", "Fixed event")),
+    WOECHENTLICHE_AUFGABE(Sprache.t("Wöchentliche Aufgabe", "Weekly task")),
+    EINMALIGE_FRIST(Sprache.t("Einmalige Frist", "One-time deadline"));
 
     private final String anzeigename;
 

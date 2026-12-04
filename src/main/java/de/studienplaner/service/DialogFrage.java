@@ -22,7 +22,7 @@ public record DialogFrage(String titel, List<Punkt> punkte) {
         Objects.requireNonNull(titel, "titel");
         punkte = punkte.stream().filter(Objects::nonNull).toList(); // weggelassene Punkte (null) zählen nicht
         if (punkte.size() > HOECHSTENS) {
-            throw new IllegalArgumentException("Höchstens " + HOECHSTENS + " Punkte je Rückfrage");
+            throw new IllegalArgumentException(Sprache.t("Höchstens " + HOECHSTENS + " Punkte je Rückfrage", "At most " + HOECHSTENS + " points per confirmation"));
         }
     }
 

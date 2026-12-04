@@ -1,6 +1,7 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.service.EntwurfText;
+import de.studienplaner.service.Sprache;
 import de.studienplaner.service.LernplanPlan;
 import de.studienplaner.service.LernplanPlan.ModulFortschritt;
 import de.studienplaner.service.LernplanText;
@@ -53,7 +54,7 @@ final class LernplanAnsicht extends BorderPane {
     LernplanAnsicht(Supplier<List<LernplanPlan>> plaene, Runnable neu, Consumer<LernplanPlan> bearbeiten,
                     Consumer<LernplanPlan> aktivSetzen, Consumer<LernplanPlan> loeschen) {
         this(plaene, neu, bearbeiten, aktivSetzen, loeschen, (titel, text, ja) -> Formularbausteine.bestaetigen(
-                de.studienplaner.service.DialogFrage.kurz(titel, text), ja, "Abbrechen", true));
+                de.studienplaner.service.DialogFrage.kurz(titel, text), ja, Sprache.t("Abbrechen", "Cancel"), true));
     }
 
     LernplanAnsicht(Supplier<List<LernplanPlan>> plaene, Runnable neu, Consumer<LernplanPlan> bearbeiten,

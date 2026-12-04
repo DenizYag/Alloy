@@ -33,7 +33,7 @@ final class AppleHealthDatei {
             }
         }
         try (ZipFile zip = new ZipFile(datei, StandardCharsets.ISO_8859_1)) {
-            ZipEntry export = exportXml(zip).orElseThrow(() -> new IllegalArgumentException("In der ZIP-Datei fehlt export.xml."));
+            ZipEntry export = exportXml(zip).orElseThrow(() -> new IllegalArgumentException(de.studienplaner.service.Sprache.t("In der ZIP-Datei fehlt export.xml.", "The ZIP file does not contain export.xml.")));
             try (InputStream in = new BufferedInputStream(zip.getInputStream(export), 1 << 16)) {
                 return leser.apply(in);
             }

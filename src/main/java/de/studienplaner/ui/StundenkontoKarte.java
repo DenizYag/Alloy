@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.Stundenkonto;
 import de.studienplaner.service.StundenkontoText;
@@ -47,8 +49,8 @@ final class StundenkontoKarte extends HBox {
             wort.getStyleClass().addAll("karte-wort", klasse(art));
             zahlZeile.getChildren().add(wort);
         }
-        StatusSymbol.hinweisAn(zahlZeile, "Startsaldo" + (konto.startsaldoMinuten() != 0 ? " (" + Stundenkonto.vorzeichenText(
-                konto.startsaldoMinuten()) + ")" : "") + " plus alle Differenzen der abgeschlossenen Monate.");
+        StatusSymbol.hinweisAn(zahlZeile, Sprache.t("Startsaldo", "Opening balance") + (konto.startsaldoMinuten() != 0 ? " (" + Stundenkonto.vorzeichenText(
+                konto.startsaldoMinuten()) + ")" : "") + Sprache.t(" plus alle Differenzen der abgeschlossenen Monate.", " plus all differences of the completed months."));
         Label satz = new Label(StundenkontoText.satz(stand));
         satz.getStyleClass().add("karte-satz");
         satz.setWrapText(true);
@@ -65,8 +67,9 @@ final class StundenkontoKarte extends HBox {
             int ende = konto.kontoVoraussichtlichMinuten();
             Label prognose = new Label(StundenkontoText.endeVoraussichtlich(konto.laufend().monat(), ende, heute));
             prognose.getStyleClass().addAll("karte-fakt", klasse(StundenkontoText.art(ende)));
-            StatusSymbol.hinweisAn(prognose, "Stand der abgeschlossenen Monate plus die Differenz des laufenden Monats (mit den "
-                    + "geplanten Einsätzen bis Monatsende).");
+            StatusSymbol.hinweisAn(prognose, Sprache.t("Stand der abgeschlossenen Monate plus die Differenz des laufenden Monats (mit den "
+                    + "geplanten Einsätzen bis Monatsende).", "Position of the completed months plus the difference of the current month (with the "
+                    + "planned shifts until month end)."));
             fakten.getChildren().add(prognose);
         }
         Label vereinbart = new Label(StundenkontoText.vereinbart(konto.sollProWoche(), konto.sollProMonatMinuten()));

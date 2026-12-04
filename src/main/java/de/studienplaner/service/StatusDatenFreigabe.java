@@ -17,9 +17,9 @@ public final class StatusDatenFreigabe {
 
     /** Die drei Datumsfelder. */
     public enum Feld {
-        FERTIG("Fertig", ArbeitStatus.FERTIG),
-        ABGESCHICKT("Abgeschickt", ArbeitStatus.ABGESCHICKT),
-        ERHALTEN("Erhalten", ArbeitStatus.ERHALTEN);
+        FERTIG(Sprache.t("Fertig", "Done"), ArbeitStatus.FERTIG),
+        ABGESCHICKT(Sprache.t("Abgeschickt", "Sent"), ArbeitStatus.ABGESCHICKT),
+        ERHALTEN(Sprache.t("Erhalten", "Received"), ArbeitStatus.ERHALTEN);
 
         private final String statusName;
         private final ArbeitStatus status;
@@ -31,7 +31,8 @@ public final class StatusDatenFreigabe {
     }
 
     /** Tooltip, wenn der Status selbst gesperrt ist (Gehalt-Job-Profil: Der Status gilt für den ganzen Monat). */
-    public static final String GEHALT_GRUND = "Bei Gehalt-Job-Profilen gilt der Status für den ganzen Monat.";
+    public static final String GEHALT_GRUND = Sprache.t("Bei Gehalt-Job-Profilen gilt der Status für den ganzen Monat.",
+            "For salary job profiles, the status applies to the whole month.");
 
     private StatusDatenFreigabe() {
     }
@@ -53,11 +54,12 @@ public final class StatusDatenFreigabe {
             return null;
         }
         if (status == ArbeitStatus.AUSGEFALLEN) {
-            return "Ein ausgefallener Einsatz hat keine Daten.";
+            return Sprache.t("Ein ausgefallener Einsatz hat keine Daten.", "A cancelled shift has no dates.");
         }
         if (status == ArbeitStatus.KRANK) {
-            return "Ein kranker Einsatz hat keine Daten.";
+            return Sprache.t("Ein kranker Einsatz hat keine Daten.", "A sick shift has no dates.");
         }
-        return "Wird frei, sobald der Status " + feld.statusName + " erreicht ist.";
+        return Sprache.englisch() ? "Unlocks once the status " + feld.statusName + " is reached."
+                : "Wird frei, sobald der Status " + feld.statusName + " erreicht ist.";
     }
 }

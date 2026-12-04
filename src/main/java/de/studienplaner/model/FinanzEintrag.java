@@ -2,11 +2,15 @@ package de.studienplaner.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -83,6 +87,22 @@ public class FinanzEintrag {
     private Integer vertragFrist;
     @Column(name = "vertrag_verlaengerung")
     private Integer vertragVerlaengerung;
+    /** Runde 17: Vertrag aus dem Vertragsfenster; Kündigung null = alte Form oben (Monate) oder kein Vertrag. Mindestlaufzeit null = jederzeit. */
+    @Column(name = "vertrag_mindest_bis")
+    private LocalDate vertragMindestBis;
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "vertrag_kuendigung", length = 50)
+    private VertragKuendigung vertragKuendigung;
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "vertrag_danach", length = 50)
+    private VertragDanach vertragDanach;
+    /** Runde 17: Rhythmus der Zahlung (Name von FinanzMuster.Rhythmus) und Betrag je Zahlung; null = monatlich. Die Buchung trägt den Monatsanteil. */
+    @Column(name = "vertrag_rhythmus", length = 30)
+    private String vertragRhythmus;
+    @Column(name = "vertrag_zahlung", precision = 12, scale = 2)
+    private BigDecimal vertragZahlung;
 
     /** Für JPA. */
     protected FinanzEintrag() {
@@ -130,11 +150,38 @@ public class FinanzEintrag {
     public Integer getVertragFrist() { return vertragFrist; }
     public Integer getVertragVerlaengerung() { return vertragVerlaengerung; }
 
-    /** Runde 15: Laufzeit null entfernt den Vertrag (alle vier Werte leer). */
+    public LocalDate getVertragMindestBis() { return vertragMindestBis; }
+    public VertragKuendigung getVertragKuendigung() { return vertragKuendigung; }
+    public VertragDanach getVertragDanach() { return vertragDanach; }
+    public String getVertragRhythmus() { return vertragRhythmus; }
+    public BigDecimal getVertragZahlung() { return vertragZahlung; }
+
+    /** Runde 17: Vertrag in alter (Laufzeit in Monaten) oder neuer Form. */
+    public boolean isVertrag() {
+        return vertragKuendigung != null || vertragLaufzeit != null;
+    }
+
+    /** Runde 15 (alte Form): Laufzeit null entfernt den Vertrag (alle Werte leer); sonst gilt die alte Form, die neue wird leer. */
     public void setVertrag(LocalDate beginn, Integer laufzeit, Integer frist, Integer verlaengerung) {
+        setVertragNeu(null, null, null, null, null, null);
         this.vertragBeginn = laufzeit == null ? null : beginn;
         this.vertragLaufzeit = laufzeit;
         this.vertragFrist = laufzeit == null ? null : frist;
         this.vertragVerlaengerung = laufzeit == null ? null : verlaengerung;
+    }
+
+    /** Runde 17 (neue Form, Vertragsfenster): Kündigung null entfernt den Vertrag; die alte Form wird immer leer (eine Wahrheit). */
+    public void setVertragNeu(LocalDate beginn, LocalDate mindestBis, VertragKuendigung kuendigung, VertragDanach danach, String rhythmus,
+                              BigDecimal zahlung) {
+        boolean an = kuendigung != null;
+        this.vertragLaufzeit = null;
+        this.vertragFrist = null;
+        this.vertragVerlaengerung = null;
+        this.vertragBeginn = an ? beginn : null;
+        this.vertragMindestBis = an ? mindestBis : null;
+        this.vertragKuendigung = kuendigung;
+        this.vertragDanach = an ? danach : null;
+        this.vertragRhythmus = an ? rhythmus : null;
+        this.vertragZahlung = an ? zahlung : null;
     }
 }

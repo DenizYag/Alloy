@@ -273,7 +273,7 @@ public class SemesterplanService {
      * verschwinden; die neuen beginnen frühestens heute.
      */
     public Aktivierung aktivieren(Long profilId, Long id, boolean versucheAnlegen) {
-        SemesterplanDaten d = laden(profilId, id).orElseThrow(() -> new IllegalArgumentException("Der Plan wurde nicht gefunden."));
+        SemesterplanDaten d = laden(profilId, id).orElseThrow(() -> new IllegalArgumentException(Sprache.t("Der Plan wurde nicht gefunden.", "The plan was not found.")));
         LocalDate heute = kalender.heute();
         Optional<Long> vorher = aktiverPlan(profilId, d.semester);
         LocalDate ab = null;
@@ -303,7 +303,7 @@ public class SemesterplanService {
                 continue;
             }
             gewaehlt.add(mp.modulId);
-            String name = namen.getOrDefault(mp.modulId, "Modul");
+            String name = namen.getOrDefault(mp.modulId, Sprache.t("Modul", "Module"));
             int n = 0;
             for (SemesterplanBewertung.Teil t : SemesterplanVerteiler.vorlesungTeile(mp, zeitraum)) {
                 serien += serie(profilId, name + " " + SemesterplanText.VORLESUNG, mp.modulId, t, "SP" + id + "-" + mp.modulId + "-V" + (n++), ab);

@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -28,8 +29,9 @@ import java.util.Map;
  */
 final class LebenBausteine {
 
-    static final String KEINE_BERATUNG = "Keine medizinische Beratung. Die Werte dienen nur deinem Überblick.";
-    static final String ERSTER_EINTRAG = Symbole.HINZUFUEGEN + " Ersten Eintrag anlegen"; // Runde 9: Symbol im Leerzustand
+    static final String KEINE_BERATUNG = Sprache.t("Keine medizinische Beratung. Die Werte dienen nur deinem Überblick.",
+            "Not medical advice. The values are for your overview only.");
+    static final String ERSTER_EINTRAG = Symbole.HINZUFUEGEN + Sprache.t(" Ersten Eintrag anlegen", " Add first entry"); //Runde 9: Symbol im Leerzustand
     static final double RECHTS_BREITE = 340;
     private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("dd.MM.");
 
@@ -135,7 +137,7 @@ final class LebenBausteine {
         return java.time.YearMonth.of((int) Math.floorDiv(zahl, 12), (int) Math.floorMod(zahl, 12) + 1);
     }
 
-    private static final DateTimeFormatter MONAT_KURZ = DateTimeFormatter.ofPattern("MMM yy", java.util.Locale.GERMAN);
+    private static final DateTimeFormatter MONAT_KURZ = DateTimeFormatter.ofPattern("MMM yy", Sprache.locale());
 
     /**
      * Runde 6: ein Liniendiagramm über Monate. Jeder Strich der x-Achse steht genau auf einem Monat mit Punkt (bei mehr als zwölf Monaten
@@ -171,7 +173,7 @@ final class LebenBausteine {
                 return 0;
             }
         });
-        DateTimeFormatter lang = DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.GERMAN);
+        DateTimeFormatter lang = DateTimeFormatter.ofPattern("MMMM yyyy", Sprache.locale());
         return aufbauen(achseY, zahlen, x, true, zahl -> lang.format(monatAus(Math.round(zahl))));
     }
 
@@ -361,7 +363,7 @@ final class LebenBausteine {
 
     /** Wie oben; {@code wertKlasse} färbt auch den großen Wert (z. B. Einnahmen grün, Ausgaben rot; das Vorzeichen steht immer dabei). */
     static VBox kachel(String titel, String wert, String zeile, String zeileKlasse, String wertKlasse) {
-        Label t = new Label(titel.toUpperCase(java.util.Locale.GERMAN));
+        Label t = new Label(titel.toUpperCase(Sprache.locale()));
         t.getStyleClass().add("lifestyle-karte-titel");
         Label w = new Label(wert);
         w.getStyleClass().add("lifestyle-karte-wert");

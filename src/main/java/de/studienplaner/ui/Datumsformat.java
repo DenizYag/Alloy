@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -42,13 +44,13 @@ final class Datumsformat {
     static String wochentag(LocalDate datum) {
         DayOfWeek tag = datum.getDayOfWeek();
         return switch (tag) {
-            case MONDAY -> "Mo";
-            case TUESDAY -> "Di";
-            case WEDNESDAY -> "Mi";
-            case THURSDAY -> "Do";
-            case FRIDAY -> "Fr";
-            case SATURDAY -> "Sa";
-            case SUNDAY -> "So";
+            case MONDAY -> Sprache.t("Mo", "Mon");
+            case TUESDAY -> Sprache.t("Di", "Tue");
+            case WEDNESDAY -> Sprache.t("Mi", "Wed");
+            case THURSDAY -> Sprache.t("Do", "Thu");
+            case FRIDAY -> Sprache.t("Fr", "Fri");
+            case SATURDAY -> Sprache.t("Sa", "Sat");
+            case SUNDAY -> Sprache.t("So", "Sun");
         };
     }
 
@@ -58,7 +60,7 @@ final class Datumsformat {
     }
 
     /** Meldung für jedes Datum, das es nicht gibt (31.02., 29.02. im Nichtschaltjahr, Buchstaben). */
-    static final String DATUM_UNGUELTIG = "Dieses Datum gibt es nicht. Bitte prüfe Tag und Monat.";
+    static final String DATUM_UNGUELTIG = Sprache.t("Dieses Datum gibt es nicht. Bitte prüfe Tag und Monat.", "This date does not exist. Please check day and month.");
 
     /** Streng (31.02. gibt es nicht). Leerer Text ergibt null; ein ungültiger Text wirft IllegalArgumentException. */
     static LocalDate datumLesen(String text) {
@@ -80,7 +82,7 @@ final class Datumsformat {
         try {
             return LocalTime.parse(text.strip(), UHRZEIT_EINGABE);
         } catch (DateTimeParseException fehler) {
-            throw new IllegalArgumentException("Die Uhrzeit ist ungültig.");
+            throw new IllegalArgumentException(Sprache.t("Die Uhrzeit ist ungültig.", "The time is invalid."));
         }
     }
 
@@ -94,12 +96,12 @@ final class Datumsformat {
         }
         String ziffern = text.replaceAll("[^0-9]", "");
         if (ziffern.isEmpty()) {
-            throw new IllegalArgumentException("Die Uhrzeit ist ungültig. Bitte gib sie so ein: 09:30.");
+            throw new IllegalArgumentException(Sprache.t("Die Uhrzeit ist ungültig. Bitte gib sie so ein: 09:30.", "The time is invalid. Please enter it like this: 09:30."));
         }
         try {
             return uhrzeitLesen(Formularbausteine.uhrzeitAufgefuellt(text));
         } catch (IllegalArgumentException fehler) {
-            throw new IllegalArgumentException("Die Uhrzeit ist ungültig. Bitte gib sie so ein: 09:30.");
+            throw new IllegalArgumentException(Sprache.t("Die Uhrzeit ist ungültig. Bitte gib sie so ein: 09:30.", "The time is invalid. Please enter it like this: 09:30."));
         }
     }
 }

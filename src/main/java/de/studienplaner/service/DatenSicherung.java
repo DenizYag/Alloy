@@ -125,7 +125,7 @@ public final class DatenSicherung {
                 return new Ergebnis(Status.KEINE_QUELLE, null, null, 0);
             }
             if (!Files.isRegularFile(quelle)) {
-                return fehler("Die Datenbank ist keine Datei");
+                return fehler(Sprache.t("Die Datenbank ist keine Datei", "The database is not a file"));
             }
             Art art = Files.size(quelle) < WINZIG_GRENZE ? Art.WINZIG : verdaechtig(ort) ? Art.VERDAECHTIG : Art.NORMAL;
             return kopieren(ort, quelle, art, jetzt);

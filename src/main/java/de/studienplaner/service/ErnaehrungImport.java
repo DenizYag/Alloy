@@ -54,7 +54,7 @@ public final class ErnaehrungImport {
             }
             return liste;
         }
-        throw new IllegalArgumentException("In der Datei stehen keine Spalten für Datum und Kalorien.");
+        throw new IllegalArgumentException(Sprache.t("In der Datei stehen keine Spalten für Datum und Kalorien.", "The file contains no columns for date and calories."));
     }
 
     private static int spalte(List<String> kopf, String... namen) {

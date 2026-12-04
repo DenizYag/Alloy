@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -57,12 +59,13 @@ final class FormularSchritte {
             return null;
         }
         return switch (feld) {
-            case SEMESTER, KOMMENTAR -> "Wähle zuerst ein Modul.";
-            case TERMIN -> !modul ? "Wähle zuerst ein Modul." : "Wähle zuerst ein Semester.";
-            case DATUM, ERGEBNIS, SPEICHERN -> !modul ? "Wähle zuerst ein Modul."
-                    : "Wähle zuerst Semester und Termin.";
-            case UHRZEIT, ORT -> !modul || !semester || !termin ? "Wähle zuerst Semester und Termin."
-                    : "Trage zuerst ein Datum ein.";
+            case SEMESTER, KOMMENTAR -> Sprache.t("Wähle zuerst ein Modul.", "Choose a module first.");
+            case TERMIN -> !modul ? Sprache.t("Wähle zuerst ein Modul.", "Choose a module first.")
+                    : Sprache.t("Wähle zuerst ein Semester.", "Choose a semester first.");
+            case DATUM, ERGEBNIS, SPEICHERN -> !modul ? Sprache.t("Wähle zuerst ein Modul.", "Choose a module first.")
+                    : Sprache.t("Wähle zuerst Semester und Termin.", "Choose a semester and event first.");
+            case UHRZEIT, ORT -> !modul || !semester || !termin ? Sprache.t("Wähle zuerst Semester und Termin.", "Choose a semester and event first.")
+                    : Sprache.t("Trage zuerst ein Datum ein.", "Enter a date first.");
         };
     }
 }

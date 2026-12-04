@@ -150,7 +150,7 @@ class KalenderMonatsansicht extends VBox {
     private static Node kopfzeile() {
         GridPane kopf = siebenSpalten();
         for (int i = 0; i < 7; i++) {
-            Label tag = new Label(DayOfWeek.of(i + 1).getDisplayName(TextStyle.SHORT_STANDALONE, Locale.GERMAN)
+            Label tag = new Label(DayOfWeek.of(i + 1).getDisplayName(TextStyle.SHORT_STANDALONE, de.studienplaner.service.Sprache.locale())
                     .replace(".", ""));
             tag.setStyle("-fx-font-weight: bold; -fx-text-fill: -token-text-grau;");
             tag.setMaxWidth(Double.MAX_VALUE);

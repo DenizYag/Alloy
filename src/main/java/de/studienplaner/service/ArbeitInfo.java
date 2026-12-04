@@ -51,7 +51,7 @@ public record ArbeitInfo(Long jobId, String jobName, boolean gehalt, ArbeitStatu
 
     /** Zeile für den Tooltip der Kachel: "Job-Profil: Kellner · Fertig" bzw. "Ohne Job-Profil · Geplant". */
     public String tooltipZeile() {
-        String job = jobName == null ? "Ohne Job-Profil" : "Job-Profil: " + jobName;
+        String job = jobName == null ? Sprache.t("Ohne Job-Profil", "No job profile") : Sprache.t("Job-Profil: ", "Job profile: ") + jobName;
         String zeile = hatStatusSymbol() ? job + " · " + status.getAnzeigename() : job;
         // Altbestand ohne Job-Profil: die zentrale Warnung steht auch im Tooltip der Kachel.
         return jobName == null ? zeile + "\n⚠ " + ArbeitRechnung.KEINE_TAETIGKEIT : zeile;

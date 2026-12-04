@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.FensterText;
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.model.Abschluss;
@@ -115,16 +117,16 @@ final class OnboardingFenster implements EntwurfAblauf {
     private void aufbauen(Window besitzer) {
         KalenderFormular.datumFeldEinrichten(geburtsdatum);
         for (ComboBox<?> c : List.of(abschluss, job, steuerklasse, familienstand, geschlecht)) {
-            Formularbausteine.platzhalterAuswahl(c, "nicht angegeben");
+            Formularbausteine.platzhalterAuswahl(c, Sprache.t("nicht angegeben", "not specified"));
             c.valueProperty().addListener((o, a, b) -> aenderung());
             c.setMaxWidth(Double.MAX_VALUE);
         }
         abschluss.setConverter(new ProfilFormular.AbschlussAnzeige());
-        name.setPromptText("Pflicht");
-        studiengang.setPromptText("z. B. Informatik");
-        groesse.setPromptText("z. B. 178");
-        gesamtLp.setPromptText("z. B. 180");
-        regelstudienzeit.setPromptText("z. B. 6");
+        name.setPromptText(Sprache.t("Pflicht", "Required"));
+        studiengang.setPromptText(Sprache.t("z. B. Informatik", "e.g. Computer Science"));
+        groesse.setPromptText(Sprache.t("z. B. 178", "e.g. 178"));
+        gesamtLp.setPromptText(Sprache.t("z. B. 180", "e.g. 180"));
+        regelstudienzeit.setPromptText(Sprache.t("z. B. 6", "e.g. 6"));
         for (TextField f : List.of(name, studiengang, hochschule, groesse, gesamtLp, regelstudienzeit)) {
             f.textProperty().addListener((o, a, b) -> aenderung());
         }
@@ -144,7 +146,7 @@ final class OnboardingFenster implements EntwurfAblauf {
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
         FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
-        fenster.setTitle("Neues Profil");
+        fenster.setTitle(Sprache.t("Neues Profil", "New profile"));
         fenster.setResizable(false);
         fenster.setOnCloseRequest(e -> {
             e.consume();
@@ -174,22 +176,22 @@ final class OnboardingFenster implements EntwurfAblauf {
             default -> schrittZusammenfassung();
         });
         anzeige.aktualisieren(schritt, i -> i < schritt, i -> i > schritt && sperrgrund(schritt) != null ? sperrgrund(schritt) : null,
-                (i, fertig) -> (fertig ? Symbole.ERLEDIGT + " " : "") + (i + 1) + ". " + List.of("Bereiche", "Angaben", "Fertig").get(i));
+                (i, fertig) -> (fertig ? Symbole.ERLEDIGT + " " : "") + (i + 1) + ". " + List.of(Sprache.t("Bereiche", "Areas"), Sprache.t("Angaben", "Details"), Sprache.t("Fertig", "Done")).get(i));
         Formularbausteine.sichtbar(zurueck, schritt > 0);
-        weiter.knopf().setText(schritt == SCHRITTE - 1 ? "Profil erstellen" : "Weiter");
+        weiter.knopf().setText(schritt == SCHRITTE - 1 ? Sprache.t("Profil erstellen", "Create profile") : Sprache.t("Weiter", "Next"));
         pruefen();
     }
 
     /** Warum es nicht weitergeht; null = weiter möglich. */
     private String sperrgrund(int s) {
         if (s == 0 && gewaehlt.isEmpty()) {
-            return "Wähle mindestens einen Bereich.";
+            return Sprache.t("Wähle mindestens einen Bereich.", "Choose at least one area.");
         }
         if (s >= 1 && !pflichtFehler().isEmpty()) {
             return pflichtFehler().get(0).text();
         }
         if (s >= 1 && !groesse.getText().isBlank() && Formularbausteine.optionaleZahlSicher(groesse.getText()) == null) {
-            return "Die Größe ist eine ganze Zahl in cm.";
+            return Sprache.t("Die Größe ist eine ganze Zahl in cm.", "Height is a whole number in cm.");
         }
         return null;
     }
@@ -232,8 +234,9 @@ final class OnboardingFenster implements EntwurfAblauf {
             gewaehlt = neu;
             aenderung();
         });
-        return new VBox(12, Formularbausteine.ueberschrift("Wofür willst du die App nutzen?"),
-                Formularbausteine.grauerText("Wähle alles, was passt. Du kannst es jederzeit unter Profil ansehen ändern."), karten);
+        return new VBox(12, Formularbausteine.ueberschrift(Sprache.t("Wofür willst du die App nutzen?", "What do you want to use the app for?")),
+                Formularbausteine.grauerText(Sprache.t("Wähle alles, was passt. Du kannst es jederzeit unter Profil ansehen ändern.",
+                        "Choose everything that fits. You can change it any time under View profile.")), karten);
     }
 
     private Node schrittStammdaten() {
@@ -241,32 +244,35 @@ final class OnboardingFenster implements EntwurfAblauf {
         g.setHgap(12);
         g.setVgap(8);
         int z = 0;
-        z = zeile(g, z, "Dein Name", name);
-        z = zeile(g, z, "Geburtsdatum", geburtsdatum);
-        z = zeile(g, z, "Profilfarbe", farbe);
+        z = zeile(g, z, Sprache.t("Dein Name", "Your name"), name);
+        z = zeile(g, z, Sprache.t("Geburtsdatum", "Date of birth"), geburtsdatum);
+        z = zeile(g, z, Sprache.t("Profilfarbe", "Profile colour"), farbe);
         if (Abschnitt.STUDIUM.sichtbarBei(gewaehlt)) {
-            z = zeile(g, z, "Studiengang", studiengang);
-            z = zeile(g, z, "Abschluss", abschluss);
-            z = zeile(g, z, "Hochschule", hochschule);
-            z = zeile(g, z, de.studienplaner.service.Leistungseinheit.text("Gesamt-{LP}"), gesamtLp);
-            z = zeile(g, z, "Regelstudienzeit (Semester)", regelstudienzeit);
+            z = zeile(g, z, Sprache.t("Studiengang", "Degree program"), studiengang);
+            z = zeile(g, z, Sprache.t("Abschluss", "Degree"), abschluss);
+            z = zeile(g, z, Sprache.t("Hochschule", "University"), hochschule);
+            z = zeile(g, z, de.studienplaner.service.Leistungseinheit.text(Sprache.t("Gesamt-{LP}", "Total {LP}")), gesamtLp);
+            z = zeile(g, z, Sprache.t("Regelstudienzeit (Semester)", "Standard period of study (semesters)"), regelstudienzeit);
         }
         if (Abschnitt.ARBEIT.sichtbarBei(gewaehlt)) {
-            z = zeile(g, z, "Job", job);
-            z = zeile(g, z, "Steuerklasse", steuerklasse);
+            z = zeile(g, z, Sprache.t("Job", "Job"), job);
+            z = zeile(g, z, Sprache.t("Steuerklasse", "Tax class"), steuerklasse);
         }
         if (Abschnitt.FINANZEN.sichtbarBei(gewaehlt)) {
-            z = zeile(g, z, "Familienstand", familienstand);
+            z = zeile(g, z, Sprache.t("Familienstand", "Marital status"), familienstand);
         }
         if (Abschnitt.KOERPER.sichtbarBei(gewaehlt)) {
-            z = zeile(g, z, "Größe (cm)", groesse);
-            zeile(g, z, "Geschlecht", geschlecht);
+            z = zeile(g, z, Sprache.t("Größe (cm)", "Height (cm)"), groesse);
+            zeile(g, z, Sprache.t("Geschlecht", "Gender"), geschlecht);
         }
-        return new VBox(12, Formularbausteine.ueberschrift("Ein paar Angaben"),
+        return new VBox(12, Formularbausteine.ueberschrift(Sprache.t("Ein paar Angaben", "A few details")),
                 Formularbausteine.grauerText(Abschnitt.STUDIUM.sichtbarBei(gewaehlt)
-                        ? "Pflicht: dein Name und für das Studium Studiengang, Gesamt-Punkte und Regelstudienzeit. Alles Weitere jederzeit unter"
-                        + " Einstellungen › Stammdaten."
-                        : "Nur der Name ist Pflicht. Alles Weitere jederzeit unter Einstellungen › Stammdaten."), g);
+                        ? Sprache.t("Pflicht: dein Name und für das Studium Studiengang, Gesamt-Punkte und Regelstudienzeit. Alles Weitere jederzeit unter"
+                        + " Einstellungen › Stammdaten.",
+                        "Required: your name and, for studies, degree program, total points and standard period of study. Everything else any time under"
+                        + " Settings › Personal details.")
+                        : Sprache.t("Nur der Name ist Pflicht. Alles Weitere jederzeit unter Einstellungen › Stammdaten.",
+                        "Only the name is required. Everything else any time under Settings › Personal details.")), g);
     }
 
     private static int zeile(GridPane g, int z, String titel, Node feld) {
@@ -279,7 +285,7 @@ final class OnboardingFenster implements EntwurfAblauf {
     }
 
     private Node schrittZusammenfassung() {
-        VBox box = new VBox(8, Formularbausteine.ueberschrift("Alles bereit"));
+        VBox box = new VBox(8, Formularbausteine.ueberschrift(Sprache.t("Alles bereit", "All set")));
         box.getChildren().add(new Label(AnsichtText.zusammenfassungName(name.getText().strip())));
         box.getChildren().add(new Label(AnsichtText.zusammenfassungBereiche(String.join(", ", BereicheAbschnitt.mitUnterbereichen().stream()
                 .filter(b -> gewaehlt.contains(b.schluessel())).map(b -> b.name()).toList()))));
@@ -334,7 +340,7 @@ final class OnboardingFenster implements EntwurfAblauf {
             entwurf.abgeschlossen(this);
             geaendert = false;
             fenster.close();
-            Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Profil „" + name.getText().strip() + "“ erstellt.");
+            Statusband.zeigen(MeldungBox.Typ.ERFOLG, Sprache.englisch() ? "Profile “" + name.getText().strip() + "” created." : "Profil „" + name.getText().strip() + "“ erstellt.");
             Studiengang neu = studiengaenge.alleProfile().stream().filter(x -> x.getId().equals(p.getId())).findFirst().orElse(p);
             erstellt.accept(neu);
             return neu;
@@ -343,7 +349,7 @@ final class OnboardingFenster implements EntwurfAblauf {
             return null;
         } catch (RuntimeException gescheitert) {
             // nie still: ohne Meldung sah es aus, als täte „Profil erstellen“ nichts
-            FehlerKonzept.amKnopf("Das Profil ließ sich nicht speichern. Versuch es noch einmal.", weiter);
+            FehlerKonzept.amKnopf(Sprache.t("Das Profil ließ sich nicht speichern. Versuch es noch einmal.", "The profile could not be saved. Please try again."), weiter);
             return null;
         }
     }
@@ -353,7 +359,7 @@ final class OnboardingFenster implements EntwurfAblauf {
     }
 
     private void schliessenFragen() {
-        if (entwurf.verlassen(this, hatAenderungen(), () -> Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Entwurf gespeichert."), () -> { })) {
+        if (entwurf.verlassen(this, hatAenderungen(), () -> Statusband.zeigen(MeldungBox.Typ.ERFOLG, Sprache.t("Entwurf gespeichert.", "Draft saved.")), () -> { })) {
             fenster.close();
         }
     }
@@ -377,7 +383,7 @@ final class OnboardingFenster implements EntwurfAblauf {
 
     @Override
     public String beschreibung() {
-        return "Neues Profil";
+        return Sprache.t("Neues Profil", "New profile");
     }
 
     @Override

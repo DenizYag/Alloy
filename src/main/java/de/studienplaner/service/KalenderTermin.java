@@ -102,7 +102,7 @@ public record KalenderTermin(
 
     /** "Verschoben, ursprünglich Mo 05.10." für den Tooltip; null, wenn das Vorkommen nicht verschoben ist. */
     public String verschobenText() {
-        return verschoben() ? "Verschoben, ursprünglich " + KalenderText.kurz(ursprung.getDayOfWeek()) + " "
+        return verschoben() ? Sprache.t("Verschoben, ursprünglich ", "Moved, originally ") + KalenderText.kurz(ursprung.getDayOfWeek()) + " "
                 + ursprung.format(DateTimeFormatter.ofPattern("dd.MM.")) : null;
     }
 

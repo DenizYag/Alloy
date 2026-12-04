@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.FensterText;
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.model.Studiengang;
@@ -60,9 +62,9 @@ final class ProfilSeite extends VBox implements Verlassbar {
     private boolean waehlt;
     /** Die Links unter „Dein Profil“ (Stammdaten, Dein Jahr). */
     private final VBox linkBlock = new VBox(2);
-    private HBox levelLinks;
+    private VBox levelLinks;
 
-    HBox levelFuerTest() {
+    VBox levelFuerTest() {
         return levelLinks;
     }
 
@@ -97,7 +99,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
         knopf.setOnAction(e -> speichern());
         speichern = new Formularbausteine.GrundKnopf(knopf);
         name.setText(profil.getNutzerName() == null ? "" : profil.getNutzerName());
-        name.setPromptText("Pflicht");
+        name.setPromptText(Sprache.t("Pflicht", "Required"));
         name.setMaxWidth(320);
         farbe.setzen(profil.getAvatarFarbe());
         bild = profil.getProfilbild();
@@ -128,7 +130,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
             }
         }
         BereichKarten karten = new BereichKarten(an, neu -> bereicheSpeichern(neu));
-        Hyperlink zuStammdaten = HilfeLink.aktion("Stammdaten ›", stammdaten);
+        Hyperlink zuStammdaten = HilfeLink.aktion(Sprache.t("Stammdaten ›", "Personal details ›"), stammdaten);
         Label stammErklaerung = Formularbausteine.grauerText(de.studienplaner.service.ProfilText.STAMMDATEN_ERKLAERUNG);
         stammErklaerung.setWrapText(true);
         linkBlock.getChildren().addAll(zuStammdaten, stammErklaerung);
@@ -144,24 +146,23 @@ final class ProfilSeite extends VBox implements Verlassbar {
         HBox.setHgrow(luecke, javafx.scene.layout.Priority.ALWAYS);
         HBox knoepfe = new HBox(8, speichern, luecke, weg);
         knoepfe.setAlignment(Pos.CENTER_LEFT);
-        VBox bildBlock = new VBox(4, bildKnopf, bildEntfernen);
-        bildBlock.setAlignment(Pos.CENTER);
+        // Runde 17: „Bild entfernen“ rechts neben dem Bild statt darunter, damit die Level-Karte direkt unter dem Bild Platz hat
+        javafx.scene.layout.StackPane bildBlock = new javafx.scene.layout.StackPane(bildKnopf, bildEntfernen);
+        javafx.scene.layout.StackPane.setAlignment(bildEntfernen, Pos.BOTTOM_RIGHT);
         // Runde 10 (4.1): links „Dein Profil“, rechts die Bereiche; passt ohne Scrollen in 1280 × 820
         // Runde 16: das Level steht direkt unter dem Profilbild (kein eigener Abschnitt mehr rechts)
-        VBox links = new VBox(8, Formularbausteine.abschnittskopf("Dein Profil"), bildBlock);
+        VBox links = new VBox(8, Formularbausteine.abschnittskopf(Sprache.t("Dein Profil", "Your profile")), bildBlock);
         if (motivation != null) {
-            levelLinks = levelBlock(motivation.level());
-            levelLinks.setAlignment(Pos.CENTER);
-            links.getChildren().add(levelLinks);
+            levelLinks = levelBlock(motivation.level());            links.getChildren().add(levelLinks);
         }
         links.getChildren().addAll(
-                new VBox(4, Formularbausteine.beschriftung("Dein Name"), name),
-                new VBox(4, Formularbausteine.beschriftung("Profilfarbe"), farbe),
+                new VBox(4, Formularbausteine.beschriftung(Sprache.t("Dein Name", "Your name")), name),
+                new VBox(4, Formularbausteine.beschriftung(Sprache.t("Profilfarbe", "Profile colour")), farbe),
                 new VBox(4, Formularbausteine.beschriftung(de.studienplaner.service.AkzentText.TITEL), akzentWahl()),
                 linkBlock, knoepfe);
         links.setPrefWidth(380);
         links.setMinWidth(380);
-        VBox rechts = new VBox(8, Formularbausteine.abschnittskopf("Wofür nutzt du die App?"), karten);
+        VBox rechts = new VBox(8, Formularbausteine.abschnittskopf(Sprache.t("Wofür nutzt du die App?", "What do you use the app for?")), karten);
         if (motivation != null) {
             if (!motivation.erfolge().isEmpty()) {
                 rechts.getChildren().addAll(Formularbausteine.abschnittskopf(de.studienplaner.service.MotivationText.ERFOLGE), new ErfolgeAlbum(motivation.erfolge()));
@@ -204,18 +205,25 @@ final class ProfilSeite extends VBox implements Verlassbar {
         return reihe;
     }
 
-    /** Runde 15: Level-Badge (Aussehen wie im Menü) mit Balken und „x von y XP bis Level n“. */
-    static HBox levelBlock(de.studienplaner.service.AccountLevel.Stand s) {
-        Label badge = ProfilMenue.badge(de.studienplaner.service.MotivationText.level(s.level()), de.studienplaner.service.MotivationText.levelTooltip(s),
-                "profil-level", ProfilMenue.levelStil(s));
+    /** Runde 17: Level als kleine Glaskarte unter dem Bild: oben „★ Level n“, darunter der volle Balken, darunter XP links und Rest rechts. */
+    static VBox levelBlock(de.studienplaner.service.AccountLevel.Stand s) {
+        Label titel = new Label(de.studienplaner.service.MotivationText.level(s.level()));
+        titel.getStyleClass().add("level-karte-titel");
         javafx.scene.control.ProgressBar balken = new javafx.scene.control.ProgressBar(s.anteil());
-        balken.setPrefWidth(240);
+        balken.setMaxWidth(Double.MAX_VALUE);
         balken.getStyleClass().add("fortschritt-tuerkis");
-        Label text = new Label(de.studienplaner.service.MotivationText.levelFortschritt(s));
-        text.getStyleClass().add("level-fortschritt");
-        text.setMinWidth(Region.USE_PREF_SIZE);
-        HBox block = new HBox(12, badge, new VBox(4, balken, text));
-        block.setAlignment(Pos.CENTER_LEFT);
+        Label xp = new Label(de.studienplaner.service.MotivationText.levelXp(s));
+        Label rest = new Label(de.studienplaner.service.MotivationText.levelRest(s));
+        xp.getStyleClass().add("level-fortschritt");
+        rest.getStyleClass().add("level-fortschritt");
+        xp.setMinWidth(Region.USE_PREF_SIZE);
+        rest.setMinWidth(Region.USE_PREF_SIZE);
+        Region luecke = new Region();
+        HBox.setHgrow(luecke, javafx.scene.layout.Priority.ALWAYS);
+        VBox block = new VBox(8, titel, new VBox(4, balken, new HBox(8, xp, luecke, rest)));
+        block.setAlignment(Pos.CENTER);
+        block.getStyleClass().addAll("glas-karte", "level-karte");
+        javafx.scene.control.Tooltip.install(block, TooltipFabrik.neu(de.studienplaner.service.MotivationText.levelTooltip(s)));
         return block;
     }
 
@@ -251,8 +259,8 @@ final class ProfilSeite extends VBox implements Verlassbar {
 
     private Optional<Path> dateiDialog() {
         FileChooser wahl = new FileChooser();
-        wahl.setTitle("Profilbild wählen");
-        wahl.getExtensionFilters().add(new FileChooser.ExtensionFilter("Bild", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp"));
+        wahl.setTitle(Sprache.t("Profilbild wählen", "Choose profile picture"));
+        wahl.getExtensionFilters().add(new FileChooser.ExtensionFilter(Sprache.t("Bild", "Image"),"*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp"));
         File datei = wahl.showOpenDialog(getScene() == null ? null : getScene().getWindow());
         return Optional.ofNullable(datei).map(File::toPath);
     }
@@ -261,7 +269,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
         try {
             anpassen(Files.readAllBytes(datei));
         } catch (java.io.IOException nichtLesbar) {
-            FehlerKonzept.amKnopf("Die Datei ließ sich nicht lesen.", speichern);
+            FehlerKonzept.amKnopf(Sprache.t("Die Datei ließ sich nicht lesen.", "The file could not be read."), speichern);
         }
     }
 
@@ -308,7 +316,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
     private void aktualisieren() {
         kreis.setzen(name.getText(), farbe.gewaehlt(), bild);
         Formularbausteine.sichtbar(bildEntfernen, bild != null);
-        speichern.setFehler(name.getText().isBlank() ? "Gib deinen Namen ein." : null);
+        speichern.setFehler(name.getText().isBlank() ? Sprache.t("Gib deinen Namen ein.", "Enter your name.") : null);
     }
 
     private String stand() {

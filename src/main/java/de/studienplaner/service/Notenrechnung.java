@@ -84,15 +84,15 @@ public final class Notenrechnung {
     /** "sehr gut", "gut", "befriedigend", "ausreichend"; null bei über 4,00 (kein Prädikat). */
     public static String praedikat(BigDecimal gesamtnote) {
         if (gesamtnote.compareTo(bd("1.50")) <= 0) {
-            return "sehr gut";
+            return Sprache.t("sehr gut", "very good");
         }
         if (gesamtnote.compareTo(bd("2.50")) <= 0) {
-            return "gut";
+            return Sprache.t("gut", "good");
         }
         if (gesamtnote.compareTo(bd("3.50")) <= 0) {
-            return "befriedigend";
+            return Sprache.t("befriedigend", "satisfactory");
         }
-        return gesamtnote.compareTo(bd("4.00")) <= 0 ? "ausreichend" : null;
+        return gesamtnote.compareTo(bd("4.00")) <= 0 ? Sprache.t("ausreichend", "sufficient") : null;
     }
 
     // ---------- Gesamtnote ----------
@@ -225,7 +225,7 @@ public final class Notenrechnung {
                 return i;
             }
         }
-        throw new IllegalArgumentException("Das ist keine Notenstufe: " + stufe);
+        throw new IllegalArgumentException(Sprache.t("Das ist keine Notenstufe: ", "This is not a grade step: ") + stufe);
     }
 
     private static BigDecimal bd(String text) {

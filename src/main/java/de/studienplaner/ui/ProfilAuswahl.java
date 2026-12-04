@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.LagenText;
 import de.studienplaner.service.Leistungseinheit;
@@ -109,7 +111,7 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
 
         setSpacing(10);
         setPadding(new Insets(15));
-        getChildren().addAll(ueberschrift("Meine Profile"), inhalt);
+        getChildren().addAll(ueberschrift(Sprache.t("Meine Profile", "My profiles")), inhalt);
         Formularbausteine.auswahlBeiLeerklickLoeschen(this, tabelle);
 
         tabelleAktualisieren();
@@ -162,7 +164,7 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
     private void profilGespeichert(Studiengang profil) {
         steuerung.beenden();
         tabelleAktualisieren();
-        zeigeMeldung("Profil '" + profil.getProfilName() + "' gespeichert.", Color.GREEN);
+        zeigeMeldung(Sprache.t("Profil '", "Profile '") + profil.getProfilName() + Sprache.t("' gespeichert.", "' saved."), Color.GREEN);
         nachDemSpeichern.run();
     }
 
@@ -250,7 +252,7 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
     private void tabelleEinrichten() {
         // Nur einfache Felder des Studiengangs, keine Module (LAZY, würde hier einen Fehler auslösen).
         // Runde 9: der Name der Person (alte Profile: der Studiengang); gleicher Name zweimal: grau die Hochschule bzw. der Studiengang darunter
-        TableColumn<Studiengang, String> profilSpalte = spalte("Profil", de.studienplaner.service.ProfilName::kopf);
+        TableColumn<Studiengang, String> profilSpalte = spalte(Sprache.t("Profil", "Profile"), de.studienplaner.service.ProfilName::kopf);
         profilSpalte.setCellFactory(s -> new javafx.scene.control.TableCell<>() {
             @Override
             protected void updateItem(String name, boolean leer) {
@@ -269,13 +271,13 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
             }
         });
         tabelle.getColumns().add(profilSpalte);
-        tabelle.getColumns().add(spalte("Semester", Formularbausteine::semesterMitLage));
-        tabelle.getColumns().add(zahlenSpalte("Regelstudienzeit", Studiengang::getRegelstudienzeit));
+        tabelle.getColumns().add(spalte(Sprache.t("Semester", "Semester"), Formularbausteine::semesterMitLage));
+        tabelle.getColumns().add(zahlenSpalte(Sprache.t("Regelstudienzeit", "Standard period"),Studiengang::getRegelstudienzeit));
         TableColumn<Studiengang, Integer> cpSpalte =
-                zahlenSpalte(Leistungseinheit.text("{LP} erreicht"), profil -> statistikJeProfil.get(profil.getId()).erreichteCp());
-        Formularbausteine.kopfTooltip(cpSpalte, Leistungseinheit.text("Startwert plus {LP} bestandener Module."));
+                zahlenSpalte(Leistungseinheit.text(Sprache.t("{LP} erreicht", "{LP} earned")), profil -> statistikJeProfil.get(profil.getId()).erreichteCp());
+        Formularbausteine.kopfTooltip(cpSpalte, Leistungseinheit.text(Sprache.t("Startwert plus {LP} bestandener Module.", "Starting value plus {LP} of passed modules.")));
         tabelle.getColumns().add(cpSpalte);
-        tabelle.getColumns().add(zahlenSpalte(Leistungseinheit.text("{LP} gesamt"), Studiengang::getGesamtCp));
+        tabelle.getColumns().add(zahlenSpalte(Leistungseinheit.text(Sprache.t("{LP} gesamt", "{LP} total")),Studiengang::getGesamtCp));
         // Ganz rechts: ✎ und ✕ für jede Zeile. Methodenverweise geben an, was beim Klick passiert.
         tabelle.getColumns().add(aktionsSpalte(this::profilBearbeiten, this::profilLoeschen));
 

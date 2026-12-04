@@ -96,10 +96,10 @@ public final class TagesZeilen {
     /** "Heute", "Morgen" oder "Fr 16.10.". */
     public static String tagText(LocalDate tag, LocalDate heute) {
         if (tag.equals(heute)) {
-            return "Heute";
+            return Sprache.t("Heute", "Today");
         }
         if (tag.equals(heute.plusDays(1))) {
-            return "Morgen";
+            return Sprache.t("Morgen", "Tomorrow");
         }
         return KalenderText.kurz(tag.getDayOfWeek()) + " " + TAG_MONAT.format(tag);
     }
@@ -125,7 +125,7 @@ public final class TagesZeilen {
                 }
                 if (startTag.isBefore(von)) {
                     // Läuft schon (z. B. über Mitternacht): steht am ersten angezeigten Tag.
-                    String bisText = "bis " + UHRZEIT.format(t.ende());
+                    String bisText = Sprache.t("bis ", "until ") + UHRZEIT.format(t.ende());
                     ergebnis.add(new TagesZeile(t, null, von.atStartOfDay(), false, bisText, bisText));
                 } else {
                     ergebnis.add(new TagesZeile(t, null, t.start(), false, KalenderText.blockZeit(t),

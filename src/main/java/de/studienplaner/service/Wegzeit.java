@@ -13,10 +13,13 @@ public final class Wegzeit {
     public static final int HOECHSTENS = 240;
     public static final int UNGEWOEHNLICH_AB = 120;
 
-    public static final String BESCHRIFTUNG = "Weg zur Arbeit";
-    public static final String ERKLAERUNG = "So lange brauchst du für den Weg. Davor und danach plant der Lern-Planer keine Lerneinheit.";
-    public static final String FEHLER = "Der Weg zur Arbeit muss zwischen 0 und " + HOECHSTENS + " Minuten liegen.";
-    public static final String HINWEIS = "Das sind mehr als " + UNGEWOEHNLICH_AB + " Minuten für den Weg. Prüfe den Wert.";
+    public static final String BESCHRIFTUNG = Sprache.t("Weg zur Arbeit", "Commute to work");
+    public static final String ERKLAERUNG = Sprache.t("So lange brauchst du für den Weg. Davor und danach plant der Lern-Planer keine Lerneinheit.",
+            "This is how long you need to get there. The study planner schedules no study session before or after.");
+    public static final String FEHLER = Sprache.englisch() ? "The commute must be between 0 and " + HOECHSTENS + " minutes."
+            : "Der Weg zur Arbeit muss zwischen 0 und " + HOECHSTENS + " Minuten liegen.";
+    public static final String HINWEIS = Sprache.englisch() ? "That is more than " + UNGEWOEHNLICH_AB + " minutes for the commute. Check the value."
+            : "Das sind mehr als " + UNGEWOEHNLICH_AB + " Minuten für den Weg. Prüfe den Wert.";
 
     public enum Art { OK, UNMOEGLICH, UNGEWOEHNLICH }
 

@@ -63,7 +63,6 @@ import java.util.function.Function;
 final class IcsImportAnsicht extends BorderPane implements Verlassbar, EntwurfAblauf {
 
     private static final DateTimeFormatter KURZ = DateTimeFormatter.ofPattern("dd.MM.yy");
-    private static final String[] TAGE = {"Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"};
     /** Der zuletzt benutzte Ordner dieser Sitzung (der Dateidialog startet dort). */
     private static File letzterOrdner;
 
@@ -728,7 +727,7 @@ final class IcsImportAnsicht extends BorderPane implements Verlassbar, EntwurfAb
     static String datumText(Zeile z) {
         LocalDate von = z.ersterTag();
         LocalDate bis = z.letzterTag();
-        String tag = TAGE[von.getDayOfWeek().getValue() - 1] + " " + von.format(KURZ);
+        String tag = Datumsformat.wochentag(von) + " " + von.format(KURZ);
         return von.equals(bis) ? tag : tag + " – " + bis.format(KURZ);
     }
 
@@ -1021,7 +1020,7 @@ final class IcsImportAnsicht extends BorderPane implements Verlassbar, EntwurfAb
         TableColumn<Fehlend, Fehlend> titel = textSpalte(IcsText.KOPF_TITEL, 160, f -> f.titel(), f -> f.titel());
         titel.setMaxWidth(Double.MAX_VALUE);
         fehltTabelle.getColumns().addAll(List.of(fehltHaken.spalte(), titel,
-                textSpalte(IcsText.KOPF_DATUM, Breiten.datum(), f -> TAGE[f.datum().getDayOfWeek().getValue() - 1] + " " + f.datum().format(KURZ), null),
+                textSpalte(IcsText.KOPF_DATUM, Breiten.datum(), f -> Datumsformat.wochentag(f.datum()) + " " + f.datum().format(KURZ), null),
                 textSpalte(IcsText.KOPF_ZEIT, Breiten.zeit(), f -> f.ganztaegig() ? IcsText.GANZTAEGIG : f.beginn().toString(), null)));
         for (TableColumn<Fehlend, ?> s : fehltTabelle.getColumns()) {
             s.setSortable(false);

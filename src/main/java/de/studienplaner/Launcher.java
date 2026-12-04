@@ -13,6 +13,8 @@ import javafx.application.Application;
 public class Launcher {
 
     public static void main(String[] args) {
+        // Runde 17: zuerst die Sprache, vor jeder Text-Klasse (deren static-final-Texte werden beim Laden gebildet)
+        de.studienplaner.service.Sprache.beimStartFestlegen();
         de.studienplaner.ui.FehlerFaenger.installieren();
         // Runde 10: die Startanimation läuft als Preloader, während Spring startet
         System.setProperty("javafx.preloader", "de.studienplaner.ui.StartAnimation");

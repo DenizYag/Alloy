@@ -43,12 +43,12 @@ public final class Notenspiegel {
 
         /** "Unter den Bestandenen: Top 31 %" (gezählt werden nur die Bestandenen). */
         public String topZeile() {
-            return "Unter den Bestandenen: Top " + prozent + " %";
+            return Sprache.t("Unter den Bestandenen: Top ", "Among those who passed: top ") + prozent + " %";
         }
 
         /** "Von allen Teilnehmern warst du besser als 62 %" (gezählt werden alle, auch die Durchgefallenen). */
         public String besserZeile() {
-            return "Von allen Teilnehmern warst du besser als " + besserAlsProzent + " %";
+            return Sprache.t("Von allen Teilnehmern warst du besser als ", "Of all participants you did better than ") + besserAlsProzent + " %";
         }
     }
 
@@ -66,10 +66,11 @@ public final class Notenspiegel {
             return 0;
         }
         if (!t.chars().allMatch(c -> c >= '0' && c <= '9')) {
-            throw new IllegalArgumentException("Im Notenspiegel sind nur ganze Zahlen ab 0 erlaubt.");
+            throw new IllegalArgumentException(Sprache.t("Im Notenspiegel sind nur ganze Zahlen ab 0 erlaubt.", "The grade distribution allows only whole numbers from 0."));
         }
         if (t.length() > MAX_STELLEN) {
-            throw new IllegalArgumentException("Im Notenspiegel sind höchstens " + MAX_STELLEN + " Stellen erlaubt.");
+            throw new IllegalArgumentException(Sprache.englisch() ? "The grade distribution allows at most " + MAX_STELLEN + " digits."
+                    : "Im Notenspiegel sind höchstens " + MAX_STELLEN + " Stellen erlaubt.");
         }
         return Integer.parseInt(t);
     }
@@ -210,14 +211,14 @@ public final class Notenspiegel {
         int gesamt = teilnehmer(werte);
         String eigene = schluessel(eigeneNote);
         if (eigene == null || eigene.equals("5,0")) {
-            return new Prozentrang(null, gesamt, "Kein Prozentrang für diese Note", null, null);
+            return new Prozentrang(null, gesamt, Sprache.t("Kein Prozentrang für diese Note", "No percentile for this grade"), null, null);
         }
         if (gesamt == 0) {
-            return new Prozentrang(null, 0, "Kein Prozentrang (keine Teilnehmer eingetragen)", null, null);
+            return new Prozentrang(null, 0, Sprache.t("Kein Prozentrang (keine Teilnehmer eingetragen)", "No percentile (no participants entered)"), null, null);
         }
         int bestandene = bestanden(werte);
         if (bestandene == 0) {
-            return new Prozentrang(null, gesamt, "Kein Prozentrang (keine Bestandenen im Notenspiegel)", null, null);
+            return new Prozentrang(null, gesamt, Sprache.t("Kein Prozentrang (keine Bestandenen im Notenspiegel)", "No percentile (nobody passed in the grade distribution)"), null, null);
         }
         int gleichOderBesser = 0;
         for (String note : NOTEN) {
@@ -227,7 +228,7 @@ public final class Notenspiegel {
             }
         }
         Integer bei = werte.get(eigene);
-        String warnung = bei == null || bei == 0 ? "In deinem Notenspiegel hat deine Note keine Einträge." : null;
+        String warnung = bei == null || bei == 0 ? Sprache.t("In deinem Notenspiegel hat deine Note keine Einträge.", "Your grade has no entries in the grade distribution.") : null;
         int prozent = BigDecimal.valueOf(gleichOderBesser).multiply(BigDecimal.valueOf(100))
                 .divide(BigDecimal.valueOf(bestandene), 0, RoundingMode.CEILING).intValueExact();
         return new Prozentrang(prozent, gesamt, null, warnung, besserAlsProzent(werte, eigeneNote));

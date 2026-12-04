@@ -45,7 +45,7 @@ public record MonatsStatistik(YearMonth monat, int einsaetze, int minutenGesamt,
     }
 
     /** Der Name, unter dem Einsätze ohne Job-Profil zusammen aufgeführt werden. */
-    public static final String OHNE_TAETIGKEIT = "Ohne Job-Profil";
+    public static final String OHNE_TAETIGKEIT = Sprache.t("Ohne Job-Profil", "No job profile");
 
     /** Ø Arbeitszeit pro Woche einer Job-Profil. */
     public record WochenStunden(String name, BigDecimal stunden) {

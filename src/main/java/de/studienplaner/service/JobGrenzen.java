@@ -27,13 +27,16 @@ public final class JobGrenzen {
         List<String> h = new ArrayList<>();
         SteuerWerte.mindestlohnFehltText(jahr).ifPresent(h::add); // Runde 9: die App hat kein Internet, also sichtbar sagen
         if (stundenlohn != null && stundenlohn.signum() > 0 && stundenlohn.doubleValue() < w.mindestlohn()) {
-            h.add("Unter dem Mindestlohn (" + FinanzPrognose.euro(w.mindestlohn()) + " je Stunde, " + jahr + ").");
+            h.add(Sprache.t("Unter dem Mindestlohn (" + FinanzPrognose.euro(w.mindestlohn()) + " je Stunde, " + jahr + ").",
+                    "Below the minimum wage (" + FinanzPrognose.euro(w.mindestlohn()) + " per hour, " + jahr + ")."));
         }
         if (art == Stammdaten.Beschaeftigung.MINIJOB && monat != null && monat.doubleValue() > w.minijobGrenze()) {
-            h.add("Über der Minijob-Grenze (" + FinanzPrognose.euro(w.minijobGrenze()) + " im Monat, " + jahr + ").");
+            h.add(Sprache.t("Über der Minijob-Grenze (" + FinanzPrognose.euro(w.minijobGrenze()) + " im Monat, " + jahr + ").",
+                    "Above the minijob limit (" + FinanzPrognose.euro(w.minijobGrenze()) + " per month, " + jahr + ")."));
         }
         if (art == Stammdaten.Beschaeftigung.WERKSTUDENT && stunden != null && stunden.doubleValue() > WERKSTUDENT_STUNDEN) {
-            h.add("Werkstudent: in der Vorlesungszeit höchstens " + WERKSTUDENT_STUNDEN + " Stunden je Woche.");
+            h.add(Sprache.t("Werkstudent: in der Vorlesungszeit höchstens " + WERKSTUDENT_STUNDEN + " Stunden je Woche.",
+                    "Working student: during lecture time at most " + WERKSTUDENT_STUNDEN + " hours per week."));
         }
         return h;
     }
@@ -69,15 +72,20 @@ public final class JobGrenzen {
         java.util.List<LocalDate> imSemester = ueber.stream().filter(JobGrenzen::vorlesungszeit).toList();
         if (!imSemester.isEmpty()) {
             LocalDate letzte = imSemester.get(imSemester.size() - 1);
-            h.add("Werkstudent: " + (imSemester.size() == 1 ? "1 Woche" : imSemester.size() + " Wochen") + " in der Vorlesungszeit über "
-                    + WERKSTUDENT_STUNDEN + " Stunden (zuletzt ab " + letzte.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.")) + ": "
-                    + stunden(jeWoche.get(letzte)) + ").");
+            String ab = letzte.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM."));
+            h.add(Sprache.t("Werkstudent: " + (imSemester.size() == 1 ? "1 Woche" : imSemester.size() + " Wochen") + " in der Vorlesungszeit über "
+                    + WERKSTUDENT_STUNDEN + " Stunden (zuletzt ab " + ab + ": " + stunden(jeWoche.get(letzte)) + ").",
+                    "Working student: " + (imSemester.size() == 1 ? "1 week" : imSemester.size() + " weeks") + " during lecture time over "
+                    + WERKSTUDENT_STUNDEN + " hours (most recently from " + ab + ": " + stunden(jeWoche.get(letzte)) + ")."));
         }
         if (ueber.size() > WOCHEN_MAX) {
-            h.add("Werkstudent: " + ueber.size() + " Wochen über " + WERKSTUDENT_STUNDEN + " Stunden in 12 Monaten, mehr als " + WOCHEN_MAX
-                    + ". Dann zahlst du Kranken-, Pflege- und Arbeitslosenversicherung.");
+            h.add(Sprache.t("Werkstudent: " + ueber.size() + " Wochen über " + WERKSTUDENT_STUNDEN + " Stunden in 12 Monaten, mehr als " + WOCHEN_MAX
+                    + ". Dann zahlst du Kranken-, Pflege- und Arbeitslosenversicherung.",
+                    "Working student: " + ueber.size() + " weeks over " + WERKSTUDENT_STUNDEN + " hours in 12 months, more than " + WOCHEN_MAX
+                    + ". Then you pay health, long-term care and unemployment insurance."));
         } else if (ueber.size() >= WOCHEN_MAX - 4) {
-            h.add("Werkstudent: schon " + ueber.size() + " von " + WOCHEN_MAX + " Wochen über " + WERKSTUDENT_STUNDEN + " Stunden in 12 Monaten.");
+            h.add(Sprache.t("Werkstudent: schon " + ueber.size() + " von " + WOCHEN_MAX + " Wochen über " + WERKSTUDENT_STUNDEN + " Stunden in 12 Monaten.",
+                    "Working student: already " + ueber.size() + " of " + WOCHEN_MAX + " weeks over " + WERKSTUDENT_STUNDEN + " hours in 12 months."));
         }
         return h;
     }

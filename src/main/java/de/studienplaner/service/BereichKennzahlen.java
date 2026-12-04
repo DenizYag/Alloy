@@ -119,17 +119,14 @@ public final class BereichKennzahlen {
         } else if (saldo != null && saldo >= SALDO_GRENZE) {
             sonst.add(new LifestyleKennzahlen.Hinweis(LifestyleKennzahlen.Art.INFO, ArbeitUebersichtText.STUNDENKONTO, ArbeitUebersichtText.imPlus(saldo), Navigationsziel.ARBEIT_STUNDENKONTO));
         }
-        if (e.minutenMonat() > 0 && e.minutenVormonat() > 0) {
-            sonst.add(new LifestyleKennzahlen.Hinweis(e.minutenMonat() >= e.minutenVormonat() ? LifestyleKennzahlen.Art.GUT : LifestyleKennzahlen.Art.INFO,
-                    ArbeitUebersichtText.EINSAETZE, ArbeitUebersichtText.monatsVergleich(e.minutenMonat(), e.minutenVormonat()), Navigationsziel.ARBEIT_EINSAETZE));
-        }
+        // Runde 17: Monatsvergleich und offene Auszahlung stehen nur in „Deine Werte“ (nichts doppelt)
         e.ziel().ifPresent(f -> sonst.add(new LifestyleKennzahlen.Hinweis(f.erreicht() ? LifestyleKennzahlen.Art.GUT : LifestyleKennzahlen.Art.INFO,
                 ArbeitUebersichtText.BEWERBUNGSZIEL, ArbeitUebersichtText.ziel(f.gezaehlt(), f.ziel().anzahl()), Navigationsziel.BEWERBUNGEN)));
         liste.addAll(sonst);
         return liste.size() > BLICK_MAX_ANZAHL ? List.copyOf(liste.subList(0, BLICK_MAX_ANZAHL)) : liste;
     }
 
-    /** Minijob-Grenzen (Monat, Jahr), 20-Stunden-Regel, nächster Einsatz, offene Auszahlung; Achtung in {@code achtung}, Infos in {@code sonst}. */
+    /** Minijob-Grenzen (Monat, Jahr), 20-Stunden-Regel, nächster Einsatz; Achtung in {@code achtung}, Infos in {@code sonst}. */
     private static void grenzHinweise(Zusatz z, List<LifestyleKennzahlen.Hinweis> achtung, List<LifestyleKennzahlen.Hinweis> sonst) {
         var ziel = Navigationsziel.ARBEIT_EINSAETZE;
         if (z.art() == Stammdaten.Beschaeftigung.MINIJOB) {
@@ -154,13 +151,12 @@ public final class BereichKennzahlen {
             sonst.add(new LifestyleKennzahlen.Hinweis(LifestyleKennzahlen.Art.INFO, ArbeitUebersichtText.NAECHSTER,
                     ArbeitUebersichtText.naechster(z.naechster().datum(), z.naechster().job()), ziel));
         }
-        if (z.offen() >= 0.5) {
-            sonst.add(new LifestyleKennzahlen.Hinweis(LifestyleKennzahlen.Art.INFO, ArbeitUebersichtText.AUSZAHLUNG,
-                    ArbeitUebersichtText.offenesGeld(z.offen()), ziel));
-        }
     }
 
-    /** „Deine Werte“: Einsätze (mit ▲/▼ zum Vormonat), mit Zusatz Verdienst, Jahr, Wochenstunden, Stundenlohn, offene Auszahlung, dann Konto, Jobs, Bewerbungen. */
+    /**
+     * „Deine Werte“: Einsätze (mit ▲/▼ zum Vormonat), mit Zusatz Verdienst, Jahr, Wochenstunden, Stundenlohn, offene Auszahlung, dann Konto,
+     * Jobs, Bewerbungen. Was „Auf einen Blick“ schon als Hinweis zeigt (Stundenkonto, Wochenstunden), fällt weg; höchstens {@link #KARTEN_MAX}.
+     */
     public static List<LifestyleKennzahlen.Karte> arbeitKarten(ArbeitEingabe e) {
         var neutral = LifestyleKennzahlen.Tendenz.NEUTRAL;
         int diff = e.minutenMonat() - e.minutenVormonat();
@@ -188,7 +184,8 @@ public final class BereichKennzahlen {
         karten.add(new LifestyleKennzahlen.Karte(Navigationsziel.BEWERBUNGEN, ArbeitUebersichtText.ZUSAGEN,
                 String.valueOf(e.bewerbungen().stream().filter(b -> b.status() == BewerbungStatus.ZUSAGE).count()), null, neutral,
                 ArbeitUebersichtText.TIPP_ZUSAGEN));
-        return karten.size() > KARTEN_MAX ? List.copyOf(karten.subList(0, KARTEN_MAX)) : karten;
+        var oben = arbeitBlick(e).stream().map(LifestyleKennzahlen.Hinweis::titel).toList();
+        return karten.stream().filter(k -> !oben.contains(k.titel())).limit(KARTEN_MAX).toList();
     }
 
     /** Verdienst (▲/▼ zum Vormonat), Jahr, Wochenstunden, Stundenlohn, offene Auszahlung. */

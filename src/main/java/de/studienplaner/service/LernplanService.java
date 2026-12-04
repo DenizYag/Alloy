@@ -1050,7 +1050,7 @@ public class LernplanService {
     @Transactional
     public LernplanPlan speichern(Long profilId, LernplanEntwurf entwurf, Long ersetzePlanId) {
         if (entwurf.name() == null || entwurf.name().isBlank()) {
-            throw new IllegalArgumentException("Gib dem Lernplan einen Namen.");
+            throw new IllegalArgumentException(Sprache.t("Gib dem Lernplan einen Namen.", "Give the study plan a name."));
         }
         LocalDate heute = heute();
         for (LernplanAnalyse.ModulErgebnis m : analyse(profilId, entwurf).module()) {
@@ -1058,7 +1058,8 @@ public class LernplanService {
                 continue;
             }
             ausgeschlossene(List.of(m.id()), entwurf).values().stream().findFirst().ifPresent(anderer -> {
-                throw new IllegalArgumentException(m.name() + " ist schon im Lernplan " + anderer.getName() + ".");
+                throw new IllegalArgumentException(Sprache.t(m.name() + " ist schon im Lernplan " + anderer.getName() + ".",
+                        m.name() + " is already in the study plan " + anderer.getName() + "."));
             });
         }
         Lernplan plan;
@@ -1149,7 +1150,7 @@ public class LernplanService {
     }
 
     private Lernplan lernplanLaden(Long planId) {
-        return lernplanRepository.findById(planId).orElseThrow(() -> new IllegalArgumentException("Diesen Lernplan gibt es nicht mehr."));
+        return lernplanRepository.findById(planId).orElseThrow(() -> new IllegalArgumentException(Sprache.t("Diesen Lernplan gibt es nicht mehr.", "This study plan no longer exists.")));
     }
 
     /**

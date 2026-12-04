@@ -2,6 +2,7 @@ package de.studienplaner.ui;
 
 import de.studienplaner.service.DialogFrage;
 import de.studienplaner.service.Leistungseinheit;
+import de.studienplaner.service.Sprache;
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.ModulZeile;
@@ -75,7 +76,7 @@ final class Formularbausteine {
      * @return true nur, wenn der Benutzer ausdrücklich bestätigt hat
      */
     static boolean bestaetigen(String titel, String text, String bestaetigenText) {
-        return bestaetigen(titel, text, bestaetigenText, "Abbrechen");
+        return bestaetigen(titel, text, bestaetigenText, Sprache.t("Abbrechen", "Cancel"));
     }
 
     /** Ein reiner Hinweis mit "OK" (zum Beispiel beim zweiten Start); wartet, bis er geschlossen ist. */
@@ -92,7 +93,7 @@ final class Formularbausteine {
 
     /** Runde 13c: Löschen mit Rückfrage: Knöpfe "Löschen" (Gefahr-Stil) und "Abbrechen" (Standard). */
     static boolean loeschen(DialogFrage frage) {
-        return bestaetigen(frage, "Löschen", "Abbrechen", true);
+        return bestaetigen(frage, Sprache.t("Löschen", "Delete"), Sprache.t("Abbrechen", "Cancel"), true);
     }
 
     /** Wie oben, nur die Frage ohne Punkte (zum Beispiel "„Mathe“ löschen?"). */
@@ -288,8 +289,8 @@ final class Formularbausteine {
      */
     static <T> TableColumn<T, Void> aktionsSpalte(Consumer<T> bearbeiten, Consumer<T> loeschen) {
         return aktionsSpalte(List.of(
-                new TabellenAktion<>(Symbole.BEARBEITEN, "Bearbeiten", SYMBOL_GRAU, bearbeiten),
-                new TabellenAktion<>(Symbole.ENTFERNEN, "Löschen", SYMBOL_ROT, loeschen)));
+                new TabellenAktion<>(Symbole.BEARBEITEN, Sprache.t("Bearbeiten", "Edit"), SYMBOL_GRAU, bearbeiten),
+                new TabellenAktion<>(Symbole.ENTFERNEN, Sprache.t("Löschen", "Delete"), SYMBOL_ROT, loeschen)));
     }
 
     /**
@@ -356,7 +357,7 @@ final class Formularbausteine {
      * Bestandene Module zeigen nur die Nummer des bestandenen Versuchs (mit Tooltip), ohne Farbe.
      */
     static TableColumn<ModulZeile, ModulZeile> versuchSpalte() {
-        TableColumn<ModulZeile, ModulZeile> spalte = new TableColumn<>("Versuch");
+        TableColumn<ModulZeile, ModulZeile> spalte = new TableColumn<>(Sprache.t("Versuch", "Attempt"));
         spalte.setMinWidth(130);
         spalte.setPrefWidth(190);
         // Die ganze Zeile als Wert: Die Zelle braucht Text UND Warnstufe.
@@ -380,7 +381,7 @@ final class Formularbausteine {
                 // Bestanden: Die Zelle zeigt nur die Nummer, der Tooltip sagt, was sie bedeutet.
                 // Aufgebraucht: Der Tooltip nennt den Härtefallantrag (Text vom Service).
                 if (modul.status() == ModulStatus.BESTANDEN) {
-                    setTooltip(TooltipFabrik.geteilt("Bestanden im " + modul.versuchNummer() + ". Versuch"));
+                    setTooltip(TooltipFabrik.geteilt(Sprache.englisch() ? "Passed on attempt " + modul.versuchNummer() : "Bestanden im " + modul.versuchNummer() + ". Versuch"));
                 } else if (modul.haertefallHinweis() != null) {
                     setTooltip(TooltipFabrik.geteilt(de.studienplaner.service.ModulFeldText.ENDGUELTIG_VOLL + " " + modul.haertefallHinweis()));
                 } else {
@@ -479,13 +480,13 @@ final class Formularbausteine {
      */
     static HBox formularKnoepfe(Runnable speichern, Runnable abbrechen, Runnable loeschenOderNull,
                                 String loeschenText, String loeschenGrund) {
-        return formularKnoepfe("Speichern", speichern, abbrechen, loeschenOderNull, loeschenText, loeschenGrund);
+        return formularKnoepfe(Sprache.t("Speichern", "Save"), speichern, abbrechen, loeschenOderNull, loeschenText, loeschenGrund);
     }
 
     /** Wie oben mit eigener Beschriftung des ersten Knopfs (z. B. "Einplanen" oder "Aktualisieren"). */
     static HBox formularKnoepfe(String speichernText, Runnable speichern, Runnable abbrechen,
                                 Runnable loeschenOderNull, String loeschenText, String loeschenGrund) {
-        return formularKnoepfe(speichernText, "Abbrechen", speichern, abbrechen, loeschenOderNull, loeschenText, loeschenGrund);
+        return formularKnoepfe(speichernText, Sprache.t("Abbrechen", "Cancel"), speichern, abbrechen, loeschenOderNull, loeschenText, loeschenGrund);
     }
 
     /** Wie oben mit eigener Beschriftung auch des zweiten Knopfs (z. B. "Zurück"). */
@@ -653,18 +654,18 @@ final class Formularbausteine {
     static String feldName(de.studienplaner.service.WarnFeld feld) {
         return switch (feld) {
             case SEMESTER -> "Semester";
-            case TERMIN -> "Termin";
-            case ERGEBNIS -> "Ergebnis";
-            case VERSUCH -> "Versuch";
-            case DATUM -> "Datum";
-            case UHRZEIT -> "Uhrzeit";
+            case TERMIN -> Sprache.t("Termin", "Event");
+            case ERGEBNIS -> Sprache.t("Ergebnis", "Result");
+            case VERSUCH -> Sprache.t("Versuch", "Attempt");
+            case DATUM -> Sprache.t("Datum", "Date");
+            case UHRZEIT -> Sprache.t("Uhrzeit", "Time");
             case CP -> Leistungseinheit.name();
-            case SEIT -> "Seit";
-            case BIS -> "Bis";
-            case TAETIGKEIT -> "Job-Profil";
-            case IST -> "Ist";
+            case SEIT -> Sprache.t("Seit", "Since");
+            case BIS -> Sprache.t("Bis", "Until");
+            case TAETIGKEIT -> Sprache.t("Job-Profil", "Job profile");
+            case IST -> Sprache.t("Ist", "Actual");
             case STATUS -> "Status";
-            case MODUL -> "Modul";
+            case MODUL -> Sprache.t("Modul", "Module");
         };
     }
 
@@ -749,7 +750,7 @@ final class Formularbausteine {
     static Label warnKopf() {
         Label kopf = new Label(Symbole.WARNUNG);
         kopf.setStyle("-fx-text-fill: -token-text-grau; -fx-font-family: 'Segoe UI Symbol';");
-        Tooltip hinweis = TooltipFabrik.geteilt("Warnungen");
+        Tooltip hinweis = TooltipFabrik.geteilt(Sprache.t("Warnungen", "Warnings"));
         kopf.setTooltip(hinweis);
         return kopf;
     }
@@ -936,7 +937,10 @@ final class Formularbausteine {
      * Alle Zahlen kommen aus dem StatistikService; hier wird nur Text gebaut.
      */
     static void cpUebersichtZeigen(Label uebersicht, int ausModulen, int gesamt, int ziel) {
-        uebersicht.setText("Aus Modulen: " + ausModulen + " " + Leistungseinheit.name() + " (automatisch) · Gesamt: "
+        uebersicht.setText(Sprache.englisch()
+                ? "From modules: " + ausModulen + " " + Leistungseinheit.name() + " (automatic) · Total: "
+                + gesamt + " of " + ziel + " " + Leistungseinheit.name()
+                : "Aus Modulen: " + ausModulen + " " + Leistungseinheit.name() + " (automatisch) · Gesamt: "
                 + gesamt + " von " + ziel + " " + Leistungseinheit.name());
         sichtbar(uebersicht, true);
     }
@@ -944,6 +948,24 @@ final class Formularbausteine {
     // Spalten mit freiem Text stehen linksbündig, alle anderen (kurze Werte) mittig.
     private static final Set<String> LINKS_SPALTEN = Set.of("Name", "Titel", "Kommentar", "Änderungsvermerk",
             "Bereich", "Modul", "Ort", "Art", "Profil", "Job", "Job-Profil", "Arbeitgeber", "Monat");
+
+    // bleibt deutsch: Die Breiten- und Ausrichtungsregeln sind nach den deutschen Spaltentiteln benannt; englische Titel werden darauf abgebildet.
+    private static final java.util.Map<String, String> TITEL_DEUTSCH = java.util.Map.ofEntries(
+            java.util.Map.entry("Title", "Titel"), java.util.Map.entry("Comment", "Kommentar"),
+            java.util.Map.entry("Change note", "Änderungsvermerk"), java.util.Map.entry("Area", "Bereich"),
+            java.util.Map.entry("Module", "Modul"), java.util.Map.entry("Place", "Ort"), java.util.Map.entry("Type", "Art"),
+            java.util.Map.entry("Profile", "Profil"), java.util.Map.entry("Job profile", "Job-Profil"),
+            java.util.Map.entry("Employer", "Arbeitgeber"), java.util.Map.entry("Month", "Monat"),
+            java.util.Map.entry("Result", "Ergebnis"), java.util.Map.entry("Attempt", "Versuch"),
+            java.util.Map.entry("Event", "Termin"), java.util.Map.entry("Exam date", "Prüfungsdatum"),
+            java.util.Map.entry("Offered", "Angeboten"), java.util.Map.entry("Grade", "Note"),
+            java.util.Map.entry("Date", "Datum"), java.util.Map.entry("Time", "Uhrzeit"),
+            java.util.Map.entry("Remaining", "Verbleibend"));
+
+    /** Der deutsche Schlüssel eines Spaltentitels (im Deutschen der Titel selbst). */
+    private static String deutscherTitel(String titel) {
+        return titel == null || !Sprache.englisch() ? titel : TITEL_DEUTSCH.getOrDefault(titel, titel);
+    }
 
     /**
      * Sperrt ein Formularfeld mit Grund: ausgegraut (aber lesbar) und ein Tooltip am umgebenden Wrapper nennt den
@@ -1021,7 +1043,7 @@ final class Formularbausteine {
                 continue;
             }
             boolean mitte = "mitte".equals(spalte.getProperties().get("ausrichtung"));
-            if (!mitte && LINKS_SPALTEN.contains(titel)) {
+            if (!mitte && LINKS_SPALTEN.contains(deutscherTitel(titel))) {
                 continue;
             }
             zentriert(spalte);
@@ -1067,7 +1089,7 @@ final class Formularbausteine {
      */
     static <S> TableColumn<S, S> ergebnisSpalte(Function<S, de.studienplaner.model.Versuchsergebnis> ergebnis,
                                                 Function<S, Double> note) {
-        TableColumn<S, S> spalte = spalte("Ergebnis", z -> z);
+        TableColumn<S, S> spalte = spalte(Sprache.t("Ergebnis", "Result"), z -> z);
         spalte.setMinWidth(ERGEBNIS_BREITE);
         spalte.setPrefWidth(ERGEBNIS_BREITE);
         spalte.setMaxWidth(ERGEBNIS_BREITE);
@@ -1192,19 +1214,19 @@ final class Formularbausteine {
      */
     static String warnSpaltenName(de.studienplaner.service.WarnFeld feld, List<String> vorhandene) {
         List<String> kandidaten = switch (feld) {
-            case SEMESTER -> List.of("Semester", "Termin");
-            case TERMIN -> List.of("Termin");
-            case ERGEBNIS -> List.of("Ergebnis");
-            case VERSUCH -> List.of("Versuch");
-            case DATUM -> List.of("Datum");
-            case UHRZEIT -> List.of("Uhrzeit", "Zeit");
+            case SEMESTER -> List.of("Semester", Sprache.t("Termin", "Event"));
+            case TERMIN -> List.of(Sprache.t("Termin", "Event"));
+            case ERGEBNIS -> List.of(Sprache.t("Ergebnis", "Result"));
+            case VERSUCH -> List.of(Sprache.t("Versuch", "Attempt"));
+            case DATUM -> List.of(Sprache.t("Datum", "Date"));
+            case UHRZEIT -> List.of(Sprache.t("Uhrzeit", "Time"), Sprache.t("Zeit", "Time"));
             case CP -> List.of(Leistungseinheit.name());
-            case SEIT -> List.of("Seit");
-            case BIS -> List.of("Bis");
-            case TAETIGKEIT -> List.of("Job-Profil");
-            case IST -> List.of("Ist", "Angerechnet");
+            case SEIT -> List.of(Sprache.t("Seit", "Since"));
+            case BIS -> List.of(Sprache.t("Bis", "Until"));
+            case TAETIGKEIT -> List.of(Sprache.t("Job-Profil", "Job profile"));
+            case IST -> List.of(Sprache.t("Ist", "Actual"), Sprache.t("Angerechnet", "Credited"));
             case STATUS -> List.of("Status");
-            case MODUL -> List.of("Modul");
+            case MODUL -> List.of(Sprache.t("Modul", "Module"));
         };
         return kandidaten.stream().filter(vorhandene::contains).findFirst().orElse(null);
     }
@@ -1376,7 +1398,7 @@ final class Formularbausteine {
     static int zahl(TextField feld) {
         String text = feld.getText();
         if (text == null || text.isBlank()) {
-            throw new IllegalArgumentException("Bitte alle Pflichtfelder mit einer Zahl ausfüllen.");
+            throw new IllegalArgumentException(Sprache.t("Bitte alle Pflichtfelder mit einer Zahl ausfüllen.", "Please fill in all required fields with a number."));
         }
         return Integer.parseInt(text.strip());
     }
@@ -1475,12 +1497,12 @@ final class Formularbausteine {
 
     /** "1. Termin" / "2. Termin" (Termin im Semester). */
     static String terminText(Integer terminNr) {
-        return terminNr == null ? "–" : terminNr + ". Termin";
+        return terminNr == null ? "–" : Sprache.englisch() ? "Event " + terminNr : terminNr + ". Termin";
     }
 
     /** Zusatz für Meldungen: nur der 2. Termin wird genannt, z. B. ", 2. Termin". */
     static String terminZusatz(Integer terminNr) {
-        return terminNr != null && terminNr == 2 ? ", 2. Termin" : "";
+        return terminNr != null && terminNr == 2 ? Sprache.t(", 2. Termin", ", event 2") : "";
     }
 
     /**
@@ -1536,7 +1558,7 @@ final class Formularbausteine {
     static void spaltenBreiten(TableView<?> tabelle) {
         ausrichten(tabelle);
         for (TableColumn spalte : tabelle.getColumns()) {
-            String titel = spalte.getText();
+            String titel = deutscherTitel(spalte.getText());
             // Die wachsenden Spalten: Name/Modul (Text des Nutzers) und Kommentar, mindestens 80.
             if ("Name".equals(titel) || "Modul".equals(titel)) {
                 spalte.setMinWidth(80);
@@ -1603,7 +1625,7 @@ final class Formularbausteine {
      * Breite in jedem Semester gleich ist.
      */
     static void modulSpalteNachKuerzel(TableColumn<?, ?> spalte, java.util.Collection<String> anzeigen) {
-        double breite = Math.max(zellenBreite("Modul", true), anzeigen.stream().filter(t -> t != null).mapToDouble(t -> zellenBreite(t, false)).max().orElse(0));
+        double breite = Math.max(zellenBreite(Sprache.t("Modul", "Module"), true), anzeigen.stream().filter(t -> t != null).mapToDouble(t -> zellenBreite(t, false)).max().orElse(0));
         breite = Math.min(MODUL_KUERZEL_MAX, breite);
         spalte.setMinWidth(breite);
         spalte.setPrefWidth(breite);

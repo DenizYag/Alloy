@@ -85,8 +85,9 @@ public final class Stundenkonto {
 
         /** Tooltip von "Angerechnet": "0,18 h gearbeitet + 9,00 h Gutschriften" (+ " + 5,93 h geplant" im laufenden Monat). */
         public String angerechnetText() {
-            return stundenText(istMinuten) + " gearbeitet" + (laufend ? " + " + stundenText(geplantMinuten()) + " geplant" : "")
-                    + " + " + stundenText(gutschriftMinuten) + " Gutschriften";
+            return stundenText(istMinuten) + Sprache.t(" gearbeitet", " worked")
+                    + (laufend ? " + " + stundenText(geplantMinuten()) + Sprache.t(" geplant", " planned") : "")
+                    + " + " + stundenText(gutschriftMinuten) + Sprache.t(" Gutschriften", " credits");
         }
 
         /** Ist − Soll + Buchungen (im laufenden Monat mit dem Ist bis heute). */
@@ -114,8 +115,12 @@ public final class Stundenkonto {
         public String text() {
             boolean ab = von.getDayOfMonth() > 1;
             boolean ende = bis.getDayOfMonth() < monatsTage;
+            if (Sprache.englisch()) {
+                String zeit = ab && ende ? "from " + kurz(von) + " to " + kurz(bis) : ab ? "since " + kurz(von) : "until " + kurz(bis);
+                return "Prorated: " + tage + " of " + monatsTage + " days " + zeit;
+            }
             String zeitraum = ab && ende ? "vom " + kurz(von) + " bis " + kurz(bis) : ab ? "seit " + kurz(von)
-                    : "bis " + kurz(bis);
+                    : Sprache.t("bis ", "until ") + kurz(bis);
             return "Anteilig: " + tage + " von " + monatsTage + " Tagen " + zeitraum; // das Datum endet schon mit einem Punkt
         }
 
@@ -279,7 +284,8 @@ public final class Stundenkonto {
         if (m.laufend() || m.sollMinuten() == 0 || m.istMinuten() != 0 || m.gutschriftMinuten() != 0) {
             return null;
         }
-        return "Keine Einsätze eingetragen. Das Konto stimmt nur, wenn alle Einsätze eingetragen sind.";
+        return Sprache.t("Keine Einsätze eingetragen. Das Konto stimmt nur, wenn alle Einsätze eingetragen sind.",
+                "No shifts entered. The balance is only correct if all shifts are entered.");
     }
 
     // ---------- Anzeige ----------

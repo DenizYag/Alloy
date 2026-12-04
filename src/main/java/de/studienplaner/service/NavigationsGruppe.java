@@ -9,9 +9,9 @@ import java.util.List;
  */
 public record NavigationsGruppe(String titel) {
 
-    public static final NavigationsGruppe STUDIUM = new NavigationsGruppe("Studium");
-    public static final NavigationsGruppe PLANUNG = new NavigationsGruppe("Planung");
-    public static final NavigationsGruppe ARBEIT = new NavigationsGruppe("Arbeit");
+    public static final NavigationsGruppe STUDIUM = new NavigationsGruppe(Sprache.t("Studium", "Studies"));
+    public static final NavigationsGruppe PLANUNG = new NavigationsGruppe(Sprache.t("Planung", "Planning"));
+    public static final NavigationsGruppe ARBEIT = new NavigationsGruppe(Sprache.t("Arbeit", "Work"));
     public static final NavigationsGruppe LEBEN = new NavigationsGruppe("Lifestyle");
 
     public String getTitel() {

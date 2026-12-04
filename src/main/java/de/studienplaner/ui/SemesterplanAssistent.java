@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.FensterText;
 import de.studienplaner.service.EntwurfService;
@@ -62,7 +64,7 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
     /** Aktivieren-Rückfrage: Antwort null = Abbrechen, sonst „Prüfungsversuche anlegen“ an oder aus. Tests ersetzen sie. */
     static java.util.function.Function<String, Boolean> aktivierenFrage = AktivierenDialog::fragen;
     /** „Lernplan für diese Module erstellen?“; Tests ersetzen sie. */
-    static BiPredicate<String, String> lernplanFrage = (titel, text) -> Formularbausteine.bestaetigen(titel, text, "Lernplan erstellen", "Nein");
+    static BiPredicate<String, String> lernplanFrage = (titel, text) -> Formularbausteine.bestaetigen(titel, text, Sprache.t("Lernplan erstellen", "Create study plan"), Sprache.t("Nein", "No"));
 
     private final SemesterplanService service;
     private final Long profilId;
@@ -107,7 +109,7 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
         scroll.setFocusTraversable(false);
         inhalt.setPadding(new Insets(16, 15, 12, 15));
         setCenter(scroll);
-        fuss = ImportFuss.bauen("Weiter", () -> geheZu(aktuell - 1), () -> geheZu(aktuell + 1), zurListe);
+        fuss = ImportFuss.bauen(Sprache.t("Weiter", "Next"),() -> geheZu(aktuell - 1), () -> geheZu(aktuell + 1), zurListe);
         BorderPane.setMargin(fuss.fuss(), new Insets(0, 15, 12, 15));
         setBottom(fuss.fuss());
         geheZu(0);
@@ -167,10 +169,11 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
         });
         schritte.aktualisieren(aktuell, i -> i < aktuell, this::sperrGrund, (i, f) -> (f ? "✓ " : (i + 1) + " ") + SemesterplanText.SCHRITTE.get(i));
         fuss.zurueck().setGrund(aktuell == 0 ? ImportText_ZURUECK_GRUND : null);
-        ImportFuss.weiterSetzen(fuss.weiter(), aktuell == 2 ? "Du bist im letzten Schritt. Speichere den Plan oder verwende ihn als aktiven Plan." : sperrGrund(aktuell + 1));
+        ImportFuss.weiterSetzen(fuss.weiter(), aktuell == 2 ? Sprache.t("Du bist im letzten Schritt. Speichere den Plan oder verwende ihn als aktiven Plan.",
+                "You are on the last step. Save the plan or use it as the active plan.") : sperrGrund(aktuell + 1));
     }
 
-    private static final String ImportText_ZURUECK_GRUND = "Du bist im ersten Schritt.";
+    private static final String ImportText_ZURUECK_GRUND = Sprache.t("Du bist im ersten Schritt.", "You are on the first step.");
 
     // ---------------------------------------------------------------- Schritt 1: Einstellungen
 
@@ -218,12 +221,13 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
         GridPane links = new GridPane();
         links.setHgap(12);
         links.setVgap(10);
-        links.addRow(0, Formularbausteine.beschriftung("Semester"), semester);
-        links.addRow(1, Formularbausteine.erklaertesLabel(Leistungseinheit.text("Mindestens {LP}"),
-                Leistungseinheit.text("So viele {LP} willst du mindestens schaffen. Ab dem 1,2-Fachen warnt der Plan.")), mindest);
-        links.addRow(2, Formularbausteine.beschriftung("Höchstens Module"), module);
-        links.addRow(3, Formularbausteine.erklaertesLabel(Leistungseinheit.text("Höchste {LP} je Modul"),
-                Leistungseinheit.text("Module mit mehr {LP} kommen nicht in Frage.")), lp);
+        links.addRow(0, Formularbausteine.beschriftung(Sprache.t("Semester", "Semester")), semester);
+        links.addRow(1, Formularbausteine.erklaertesLabel(Leistungseinheit.text(Sprache.t("Mindestens {LP}", "At least {LP}")),
+                Leistungseinheit.text(Sprache.t("So viele {LP} willst du mindestens schaffen. Ab dem 1,2-Fachen warnt der Plan.",
+                        "You want to earn at least this many {LP}. From 1.2 times that the plan warns you."))), mindest);
+        links.addRow(2, Formularbausteine.beschriftung(Sprache.t("Höchstens Module", "At most modules")), module);
+        links.addRow(3, Formularbausteine.erklaertesLabel(Leistungseinheit.text(Sprache.t("Höchste {LP} je Modul", "Maximum {LP} per module")),
+                Leistungseinheit.text(Sprache.t("Module mit mehr {LP} kommen nicht in Frage.", "Modules with more {LP} are not considered."))), lp);
         links.add(pflicht, 0, 4, 2, 1);
         links.add(mindestHinweis, 0, 5, 2, 1);
         mindestHinweis.getStyleClass().add("plausi-hinweis");
@@ -235,13 +239,13 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
         rechts.setVgap(10);
         SemesterplanDaten.Wuensche w = d.wuensche;
         int z = 0;
-        rechts.add(Formularbausteine.abschnittskopf("Zeitwünsche"), 0, z++, 3, 1);
-        wunsch(rechts, z++, "Wenig Tage", new Label(), w.wenigTage, p -> w.wenigTage = p);
-        wunsch(rechts, z++, "Tage nah beieinander", new Label(), w.tageNah, p -> w.tageNah = p);
-        wunsch(rechts, z++, "Wunschtage", tageWahl(w.wunschtage), w.wunschtagePrio, p -> w.wunschtagePrio = p);
-        wunsch(rechts, z++, "Ausgeschlossene Tage", tageWahl(w.ausgeschlossen), w.ausgeschlossenPrio, p -> w.ausgeschlossenPrio = p);
-        wunsch(rechts, z++, "Früheste Uhrzeit", uhrzeit(w.frueheste, t -> w.frueheste = t), w.fruehestePrio, p -> w.fruehestePrio = p);
-        wunsch(rechts, z++, "Späteste Uhrzeit", uhrzeit(w.spaeteste, t -> w.spaeteste = t), w.spaetestePrio, p -> w.spaetestePrio = p);
+        rechts.add(Formularbausteine.abschnittskopf(Sprache.t("Zeitwünsche", "Time preferences")), 0, z++, 3, 1);
+        wunsch(rechts, z++, Sprache.t("Wenig Tage", "Few days"), new Label(), w.wenigTage, p -> w.wenigTage = p);
+        wunsch(rechts, z++, Sprache.t("Tage nah beieinander", "Days close together"), new Label(), w.tageNah, p -> w.tageNah = p);
+        wunsch(rechts, z++, Sprache.t("Wunschtage", "Preferred days"), tageWahl(w.wunschtage), w.wunschtagePrio, p -> w.wunschtagePrio = p);
+        wunsch(rechts, z++, Sprache.t("Ausgeschlossene Tage", "Excluded days"), tageWahl(w.ausgeschlossen), w.ausgeschlossenPrio, p -> w.ausgeschlossenPrio = p);
+        wunsch(rechts, z++, Sprache.t("Früheste Uhrzeit", "Earliest time"), uhrzeit(w.frueheste, t -> w.frueheste = t), w.fruehestePrio, p -> w.fruehestePrio = p);
+        wunsch(rechts, z++, Sprache.t("Späteste Uhrzeit", "Latest time"),uhrzeit(w.spaeteste, t -> w.spaeteste = t), w.spaetestePrio, p -> w.spaetestePrio = p);
         ComboBox<Integer> pause = new ComboBox<>(FXCollections.observableArrayList(0, 15, 30, 45, 60, 90, 120));
         pause.setValue(w.pauseMinuten);
         pause.setConverter(new StringConverter<>() {
@@ -256,8 +260,9 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
             }
         });
         pause.valueProperty().addListener((o, a, n) -> w.pauseMinuten = n == null ? 0 : n);
-        wunsch(rechts, z, "Mindestpause zwischen zwei Terminen", pause, w.pausePrio, p -> w.pausePrio = p);
-        Label job = Formularbausteine.grauerText("Arbeitseinsätze werden beachtet: Überschneidungen zeigt der Plan als Warnung.");
+        wunsch(rechts, z, Sprache.t("Mindestpause zwischen zwei Terminen", "Minimum break between two events"), pause, w.pausePrio, p -> w.pausePrio = p);
+        Label job = Formularbausteine.grauerText(Sprache.t("Arbeitseinsätze werden beachtet: Überschneidungen zeigt der Plan als Warnung.",
+                "Work shifts are taken into account: the plan shows overlaps as a warning."));
         job.setWrapText(true);
         rechts.add(job, 0, z + 1, 3, 1);
 
@@ -331,18 +336,18 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
         tabelle = new TableView<>();
         anwesendSpalten.clear();
         List<SemesterplanKandidat> liste = kandidaten();
-        HakenSpalte<SemesterplanKandidat> imPlan = new HakenSpalte<>("Im Plan", "Alle wählbaren Module an oder aus.",
+        HakenSpalte<SemesterplanKandidat> imPlan = new HakenSpalte<>(Sprache.t("Im Plan", "In plan"), Sprache.t("Alle wählbaren Module an oder aus.", "Turn all selectable modules on or off."),
                 k -> !k.gesperrt() && d.modulOderNeu(k.modulId()).imPlan, SemesterplanKandidat::gesperrt, SemesterplanKandidat::sperrgrund,
                 (k, an) -> {
                     d.modulOderNeu(k.modulId()).imPlan = an;
                     nachAenderung2();
                 }, an -> liste.stream().filter(k -> !k.gesperrt()).forEach(k -> d.modulOderNeu(k.modulId()).imPlan = an));
         TableColumn<SemesterplanKandidat, List<String>> warn = Formularbausteine.warnSpalte(k -> k.gesperrt() ? List.of(k.sperrgrund()) : List.of());
-        TableColumn<SemesterplanKandidat, String> modul = Formularbausteine.spalte("Modul", SemesterplanKandidat::name);
+        TableColumn<SemesterplanKandidat, String> modul = Formularbausteine.spalte(Sprache.t("Modul", "Module"), SemesterplanKandidat::name);
         TableColumn<SemesterplanKandidat, String> lp = Formularbausteine.spalte(Leistungseinheit.name(), k -> String.valueOf(k.lp()));
-        TableColumn<SemesterplanKandidat, String> bereich = Formularbausteine.spalte("Bereich", k -> Formularbausteine.leerAlsStrich(k.bereichName()));
-        TableColumn<SemesterplanKandidat, Boolean> uebung = anwesendSpalte("Anwesend Übung", mp -> mp.anwesendUebung, (mp, an) -> mp.anwesendUebung = an);
-        TableColumn<SemesterplanKandidat, Boolean> vorlesung = anwesendSpalte("Anwesend Vorlesung", mp -> mp.anwesendVorlesung,
+        TableColumn<SemesterplanKandidat, String> bereich = Formularbausteine.spalte(Sprache.t("Bereich", "Area"), k -> Formularbausteine.leerAlsStrich(k.bereichName()));
+        TableColumn<SemesterplanKandidat, Boolean> uebung = anwesendSpalte(Sprache.t("Anwesend Übung", "Attend tutorial"), mp -> mp.anwesendUebung, (mp, an) -> mp.anwesendUebung = an);
+        TableColumn<SemesterplanKandidat, Boolean> vorlesung = anwesendSpalte(Sprache.t("Anwesend Vorlesung", "Attend lecture"),mp -> mp.anwesendVorlesung,
                 (mp, an) -> mp.anwesendVorlesung = an);
         TableColumn<SemesterplanKandidat, String> gruppen = Formularbausteine.spalte(SemesterplanText.GRUPPEN, k -> {
             ModulPlan mp = d.modulOderNeuOhneAnlegen(k.modulId());
@@ -407,7 +412,8 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
         anwesendSpalten.forEach(h -> h.aktualisieren(liste));
         VBox.setVgrow(tabelle, Priority.ALWAYS);
         tabelle.setPrefHeight(520);
-        Label tipp = Formularbausteine.grauerText("Doppelklick oder „Gruppen“: Kleingruppen aus Stine einfügen. Module ohne Gruppen zählen mit ihren Punkten.");
+        Label tipp = Formularbausteine.grauerText(Sprache.t("Doppelklick oder „Gruppen“: Kleingruppen aus Stine einfügen. Module ohne Gruppen zählen mit ihren Punkten.",
+                "Double-click or “Groups”: insert small groups from Stine. Modules without groups count with their points."));
         return new VBox(8, tabelle, tipp);
     }
 
@@ -480,7 +486,7 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
         wuerfeln.setOnAction(e -> neuWuerfelnImHintergrund(wuerfeln, List.of(wuerfeln, speichern, aktivieren)));
         HBox knoepfe = new HBox(8, wuerfeln, speichern, aktivieren);
 
-        VBox rechts = new VBox(8, Formularbausteine.abschnittskopf("Gewählte Module"), modulListe(), hinzufuegen(), knoepfe);
+        VBox rechts = new VBox(8, Formularbausteine.abschnittskopf(Sprache.t("Gewählte Module", "Selected modules")), modulListe(), hinzufuegen(), knoepfe);
         rechts.setPrefWidth(420);
         rechts.setMinWidth(420);
         HBox oben = new HBox(16, woche, rechts);
@@ -501,7 +507,7 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
             name.setTooltip(TooltipFabrik.neu(namen.getOrDefault(mp.modulId, "")));
             name.getStyleClass().add("form-beschriftung");
             name.setWrapText(true);
-            HBox zeile1 = new HBox(6, schloss(mp.modulFixiert, "Modul fixieren: Neu würfeln behält es.", an -> mp.modulFixiert = an), name);
+            HBox zeile1 = new HBox(6, schloss(mp.modulFixiert, Sprache.t("Modul fixieren: Neu würfeln behält es.", "Pin module: Reshuffle keeps it."), an -> mp.modulFixiert = an), name);
             zeile1.setAlignment(Pos.CENTER_LEFT);
             Node gruppe;
             if (mp.gruppen.isEmpty()) {
@@ -546,14 +552,14 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
                 });
                 mp.gruppeMitNummer(mp.gruppe).ifPresent(g -> status.setValue(g.status == null ? SemesterplanDaten.GEWAEHLT : g.status));
                 status.valueProperty().addListener((o, alt, neu) -> statusSetzen(mp, neu));
-                HBox gruppenZeile = new HBox(6, schloss(mp.gruppeFixiert, "Gruppe fixieren: Neu würfeln behält sie.", an -> mp.gruppeFixiert = an), wahl);
+                HBox gruppenZeile = new HBox(6, schloss(mp.gruppeFixiert, Sprache.t("Gruppe fixieren: Neu würfeln behält sie.", "Pin group: Reshuffle keeps it."), an -> mp.gruppeFixiert = an), wahl);
                 gruppenZeile.setAlignment(Pos.CENTER_LEFT);
                 status.setPrefWidth(160);
-                HBox statusZeile = new HBox(8, Formularbausteine.beschriftung("Status"), status);
+                HBox statusZeile = new HBox(8, Formularbausteine.beschriftung(Sprache.t("Status", "Status")), status);
                 statusZeile.setAlignment(Pos.CENTER_LEFT);
                 gruppe = new VBox(4, gruppenZeile, statusZeile);
             }
-            Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, "Modul aus dem Plan nehmen", "aktion-loeschen");
+            Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, Sprache.t("Modul aus dem Plan nehmen", "Remove module from plan"),"aktion-loeschen");
             weg.setOnAction(e -> {
                 mp.gewaehlt = false;
                 mp.modulFixiert = false;
@@ -600,7 +606,7 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
         List<SemesterplanBewertung.Teil> mit = SemesterplanVerteiler.teile(List.of(new SemesterplanVerteiler.Wahl(mp.modulId, neu.nummer)), d, zeitraum);
         if (SemesterplanVerteiler.konflikt(mit, SemesterplanVerteiler.teile(andere, d, zeitraum))) {
             mp.gruppe = alt == null ? null : alt.nummer;
-            FehlerKonzept.amFeld(wahl, "Diese Gruppe überschneidet sich mit einem Termin, bei dem du anwesend bist.", wahl);
+            FehlerKonzept.amFeld(wahl, Sprache.t("Diese Gruppe überschneidet sich mit einem Termin, bei dem du anwesend bist.", "This group overlaps with an event you attend."), wahl);
             javafx.application.Platform.runLater(() -> wahl.setValue(alt));
             return;
         }
@@ -638,15 +644,15 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
                 return null;
             }
         });
-        Formularbausteine.platzhalterAuswahl(wahl, "Modul hinzufügen");
+        Formularbausteine.platzhalterAuswahl(wahl, Sprache.t("Modul hinzufügen", "Add module"));
         wahl.setPrefWidth(260);
         Button knopf = new Button(FensterText.HINZUFUEGEN);
         hinzufuegenKnopf = new Formularbausteine.GrundKnopf(knopf);
-        hinzufuegenKnopf.setGrund(frei.isEmpty() ? "Alle passenden Module sind schon im Plan." : null);
+        hinzufuegenKnopf.setGrund(frei.isEmpty() ? Sprache.t("Alle passenden Module sind schon im Plan.", "All suitable modules are already in the plan.") : null);
         knopf.setOnAction(e -> {
             SemesterplanKandidat k = wahl.getValue();
             if (k == null) {
-                FehlerKonzept.amFeld(wahl, "Wähle ein Modul.", hinzufuegenKnopf);
+                FehlerKonzept.amFeld(wahl, Sprache.t("Wähle ein Modul.", "Choose a module."), hinzufuegenKnopf);
                 return;
             }
             ModulPlan mp = d.modulOderNeu(k.modulId());
@@ -654,7 +660,7 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
             Optional<Integer> gruppe = SemesterplanVerteiler.besteAndereGruppe(d, k.modulId(), SemesterplanService.wahl(d),
                     service.jobZeiten(profilId, d.semester), service.zeitraum(profilId, d.semester));
             if (!mp.gruppen.isEmpty() && gruppe.isEmpty()) {
-                FehlerKonzept.amFeld(wahl, "Alle Gruppen überschneiden sich mit Terminen, bei denen du anwesend bist.", hinzufuegenKnopf);
+                FehlerKonzept.amFeld(wahl, Sprache.t("Alle Gruppen überschneiden sich mit Terminen, bei denen du anwesend bist.", "All groups overlap with events you attend."), hinzufuegenKnopf);
                 return;
             }
             mp.gewaehlt = true;
@@ -673,7 +679,7 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
         for (SemesterplanBewertung.Wert w : b.werte()) {
             if (w.gewicht() > 0) {
                 Label chip = new Label(w.wunsch().titel() + " " + w.prozent() + " %");
-                chip.setTooltip(TooltipFabrik.geteilt("Gewicht: " + SemesterplanText.prio(w.gewicht() == 1 ? SemesterplanDaten.NETT : SemesterplanDaten.WICHTIG)));
+                chip.setTooltip(TooltipFabrik.geteilt(Sprache.t("Gewicht: ", "Weight: ") + SemesterplanText.prio(w.gewicht() == 1 ? SemesterplanDaten.NETT : SemesterplanDaten.WICHTIG)));
                 werte.getChildren().add(chip);
             }
         }
@@ -744,7 +750,7 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
             return false;
         }
         ausgangSetzen();
-        Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Plan gespeichert.");
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, Sprache.t("Plan gespeichert.", "Plan saved."));
         return true;
     }
 
@@ -853,7 +859,7 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
             VBox inhalt = new VBox(12, text, versuche);
             inhalt.setPrefWidth(420);
             dialog.getDialogPane().setContent(inhalt);
-            javafx.scene.control.ButtonType ja = new javafx.scene.control.ButtonType("Aktivieren", javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
+            javafx.scene.control.ButtonType ja = new javafx.scene.control.ButtonType(Sprache.t("Aktivieren", "Activate"),javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
             dialog.getDialogPane().getButtonTypes().addAll(ja, javafx.scene.control.ButtonType.CANCEL);
             dialog.getDialogPane().getStylesheets().add(SemesterplanAssistent.class.getResource("/studienplaner.css").toExternalForm());
             return dialog.showAndWait().filter(ja::equals).map(b -> versuche.isSelected()).orElse(null);

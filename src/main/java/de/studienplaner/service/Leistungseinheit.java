@@ -16,7 +16,7 @@ public final class Leistungseinheit {
 
     /** Die vier Bezeichnungen; die Reihenfolge ist der gespeicherte Wert der Option (0 bis 3, Standard 0 = LP). */
     public enum Bezeichnung {
-        LP("LP", "LP (Leistungspunkte)"),
+        LP("LP", Sprache.t("LP (Leistungspunkte)", "LP (credit points)")),
         CP("CP", "CP (Credit Points)"),
         ECTS("ECTS", "ECTS"),
         CREDITS("Credits", "Credits");

@@ -71,7 +71,7 @@ public class FehlversuchService {
     private static Versuch geplanterVersuch(Modul modul) {
         Versuch geplant = modul.getGeplanterVersuch();
         if (geplant == null) {
-            throw new IllegalArgumentException("Bitte das Modul zuerst in einem Semester einplanen.");
+            throw new IllegalArgumentException(Sprache.t("Bitte das Modul zuerst in einem Semester einplanen.", "Please schedule the module in a semester first."));
         }
         return geplant;
     }
@@ -110,7 +110,8 @@ public class FehlversuchService {
     static void pruefeNote(double note) {
         if (note < BESTE_NOTE || note > SCHLECHTESTE_BESTANDENE_NOTE) {
             throw new IllegalArgumentException(
-                    "Eine bestandene Note muss zwischen 1,0 und 4,0 liegen, war aber " + note);
+                    Sprache.t("Eine bestandene Note muss zwischen 1,0 und 4,0 liegen, war aber " + note,
+                            "A passing grade must be between 1.0 and 4.0, but was " + note));
         }
     }
 
@@ -131,15 +132,16 @@ public class FehlversuchService {
      */
     void pruefeWeitererVersuchMoeglich(Modul modul) {
         if (modul.getStatus() == ModulStatus.BESTANDEN) {
-            throw new IllegalArgumentException("Das Modul ist bereits bestanden.");
+            throw new IllegalArgumentException(Sprache.t("Das Modul ist bereits bestanden.", "The module is already passed."));
         }
         pruefeNichtEndgueltigNichtBestanden(modul);
     }
 
     private static void pruefeNichtEndgueltigNichtBestanden(Modul modul) {
         if (modul.isVersucheAufgebraucht()) {
-            throw new IllegalArgumentException("Alle " + modul.getMaxVersuche()
-                    + " Versuche sind aufgebraucht. Das Modul ist endgültig nicht bestanden.");
+            throw new IllegalArgumentException(Sprache.t("Alle " + modul.getMaxVersuche()
+                    + " Versuche sind aufgebraucht. Das Modul ist endgültig nicht bestanden.", "All " + modul.getMaxVersuche()
+                    + " attempts are used up. The module is finally failed."));
         }
     }
 

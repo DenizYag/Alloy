@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.LernfreieZeit;
 import de.studienplaner.service.MaterialplanService;
@@ -321,7 +323,7 @@ final class MaterialplanDialog {
             wochentag.setConverter(new StringConverter<>() {
                 @Override
                 public String toString(DayOfWeek tag) {
-                    return tag == null ? "" : tag.getDisplayName(TextStyle.FULL, Locale.GERMAN);
+                    return tag == null ? "" : tag.getDisplayName(TextStyle.FULL, de.studienplaner.service.Sprache.locale());
                 }
 
                 @Override
@@ -456,7 +458,7 @@ final class MaterialplanDialog {
             if (bisTag != null) {
                 KalenderFormular.datumSetzen(bis, bisTag);
             }
-            Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, "Zeitraum entfernen", Formularbausteine.SYMBOL_ROT);
+            Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, Sprache.t("Zeitraum entfernen", "Remove period"),Formularbausteine.SYMBOL_ROT);
             weg.setOnAction(event -> {
                 ausfall.remove(this);
                 ausfallZeilen.getChildren().remove(this.box);
@@ -607,7 +609,7 @@ final class MaterialplanDialog {
 
     private void planLoeschen() {
         if (Formularbausteine.bestaetigen(de.studienplaner.service.DialogFrage.kurz(MaterialplanText.LOESCHEN_FRAGE, MaterialplanText.LOESCHEN_FOLGE),
-                MaterialplanText.LOESCHEN, "Abbrechen", true)) {
+                MaterialplanText.LOESCHEN, Sprache.t("Abbrechen", "Cancel"), true)) {
             service.loeschen(modulId);
             fenster.close();
             Fortschrittsmelder.melden();

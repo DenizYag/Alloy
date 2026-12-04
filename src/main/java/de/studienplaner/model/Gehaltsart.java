@@ -1,5 +1,7 @@
 package de.studienplaner.model;
 
+import de.studienplaner.service.Sprache;
+
 import java.util.List;
 
 /**
@@ -12,12 +14,13 @@ import java.util.List;
  * </ul>
  */
 public enum Gehaltsart {
-    FEST("Festes Monatsgehalt", "Fester Betrag",
-            "Du bekommst jeden Monat denselben Betrag."),
-    NACH_STUNDEN("Stundenlohn × Ist-Stunden", "× Ist-Stunden",
-            "Du bekommst Geld für die Stunden, die du wirklich arbeitest."),
-    NACH_SOLL_STUNDEN("Stundenlohn × Soll-Stunden", "× Soll-Stunden",
-            "Du sollst auf deine vereinbarten Stunden kommen. Dafür gibt es jeden Monat gleich viel Gehalt.");
+    FEST(Sprache.t("Festes Monatsgehalt", "Fixed monthly salary"), Sprache.t("Fester Betrag", "Fixed amount"),
+            Sprache.t("Du bekommst jeden Monat denselben Betrag.", "You get the same amount every month.")),
+    NACH_STUNDEN(Sprache.t("Stundenlohn × Ist-Stunden", "Hourly wage × actual hours"), Sprache.t("× Ist-Stunden", "× actual hours"),
+            Sprache.t("Du bekommst Geld für die Stunden, die du wirklich arbeitest.", "You get paid for the hours you actually work.")),
+    NACH_SOLL_STUNDEN(Sprache.t("Stundenlohn × Soll-Stunden", "Hourly wage × agreed hours"), Sprache.t("× Soll-Stunden", "× agreed hours"),
+            Sprache.t("Du sollst auf deine vereinbarten Stunden kommen. Dafür gibt es jeden Monat gleich viel Gehalt.",
+                    "You are meant to reach your agreed hours. In return, the salary is the same every month."));
 
     private final String anzeigename;
     private final String kurzname;
@@ -51,7 +54,7 @@ public enum Gehaltsart {
 
     /** Der Name im Auswahlmenü: Das alte "Festes Monatsgehalt" trägt den Zusatz "(alt)". */
     public String getAuswahlname() {
-        return this == FEST ? anzeigename + " (alt)" : anzeigename;
+        return this == FEST ? anzeigename + Sprache.t(" (alt)", " (legacy)") : anzeigename;
     }
 
     /**

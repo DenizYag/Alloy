@@ -17,56 +17,63 @@ import java.util.List;
 public final class ModulFeldText {
 
     /** Spalte Versuch, alle Versuche aufgebraucht: kurz in Rot; der Tooltip beginnt mit {@link #ENDGUELTIG_VOLL}. */
-    public static final String ENDGUELTIG = "Endgültig";
-    public static final String ENDGUELTIG_VOLL = "Endgültig nicht bestanden.";
+    public static final String ENDGUELTIG = Sprache.t("Endgültig", "Final");
+    public static final String ENDGUELTIG_VOLL = Sprache.t("Endgültig nicht bestanden.", "Finally failed.");
 
     /** 1 SWS (Semesterwochenstunde) sind 14 Stunden im Semester. */
     public static final int STUNDEN_PRO_SWS = 14;
 
-    public static final String BLOCK = "Weitere Angaben";
-    public static final String KUERZEL = "Kürzel";
-    public static final String ANGEBOTEN = "Angeboten";
-    public static final String STUDIENLEISTUNG = "Studienleistung";
-    public static final String PRUEFUNGSFORM = "Prüfungsform";
-    public static final String PRUEFUNGSFORM_TEXT = "Beschreibung der Prüfungsform";
-    public static final String DAUER = "Prüfungsdauer (Minuten)";
-    public static final String MUENDLICH = "Mündlich möglich";
-    public static final String BENOTUNG = "Benotung";
-    public static final String PRAESENZ = "Präsenz (SWS)";
-    public static final String SELBSTSTUDIUM = "Selbststudium laut Handbuch (Stunden)";
-    public static final String EIGENER_LERNAUFWAND = "Eigener Lernaufwand (Stunden)";
+    public static final String BLOCK = Sprache.t("Weitere Angaben", "More details");
+    public static final String KUERZEL = Sprache.t("Kürzel", "Code");
+    public static final String ANGEBOTEN = Sprache.t("Angeboten", "Offered");
+    public static final String STUDIENLEISTUNG = Sprache.t("Studienleistung", "Coursework");
+    public static final String PRUEFUNGSFORM = Sprache.t("Prüfungsform", "Exam type");
+    public static final String PRUEFUNGSFORM_TEXT = Sprache.t("Beschreibung der Prüfungsform", "Exam type description");
+    public static final String DAUER = Sprache.t("Prüfungsdauer (Minuten)", "Exam duration (minutes)");
+    public static final String MUENDLICH = Sprache.t("Mündlich möglich", "Oral possible");
+    public static final String BENOTUNG = Sprache.t("Benotung", "Grading");
+    public static final String PRAESENZ = Sprache.t("Präsenz (SWS)", "Contact time (SWS)");
+    public static final String SELBSTSTUDIUM = Sprache.t("Selbststudium laut Handbuch (Stunden)", "Self-study per handbook (hours)");
+    public static final String EIGENER_LERNAUFWAND = Sprache.t("Eigener Lernaufwand (Stunden)", "Own study effort (hours)");
 
-    public static final String JA = "Ja";
-    public static final String NEIN = "Nein";
-    public static final String UNBEKANNT = "Unbekannt";
-    public static final String PLATZHALTER_FORM = "Nicht angegeben";
+    public static final String JA = Sprache.t("Ja", "Yes");
+    public static final String NEIN = Sprache.t("Nein", "No");
+    public static final String UNBEKANNT = Sprache.t("Unbekannt", "Unknown");
+    public static final String PLATZHALTER_FORM = Sprache.t("Nicht angegeben", "Not specified");
 
-    public static final String MARKE_VORSCHLAG = "Vorschlag";
+    public static final String MARKE_VORSCHLAG = Sprache.t("Vorschlag", "Suggestion");
 
-    public static final String TIPP_KUERZEL = "Das Kürzel ist pro Profil eindeutig, zum Beispiel ZZ-ABC.";
-    public static final String TIPP_ANGEBOTEN =
-            "Wann das Modul angeboten wird. Bei \"Unbekannt\" lässt es sich in jedes Semester einplanen.";
-    public static final String TIPP_PRUEFUNGSDAUER = "Die Dauer der Prüfung in Minuten. Nennt das Handbuch eine Spanne, nimm den oberen Wert.";
-    public static final String TIPP_PRAESENZ = "1 SWS entspricht 14 Stunden. Gespeichert werden Stunden, zum Beispiel 4 SWS = 56 h.";
-    public static final String TIPP_SELBSTSTUDIUM = "Die Stunden laut Modulhandbuch. Sie dienen nur zum Vergleich.";
-    public static final String TIPP_EIGENER_LERNAUFWAND = "Dein eigener Wert in Stunden. Er ersetzt später die Rechnung der App.";
+    public static final String TIPP_KUERZEL = Sprache.t("Das Kürzel ist pro Profil eindeutig, zum Beispiel ZZ-ABC.",
+            "The code is unique per profile, for example ZZ-ABC.");
+    public static final String TIPP_ANGEBOTEN = Sprache.t(
+            "Wann das Modul angeboten wird. Bei \"Unbekannt\" lässt es sich in jedes Semester einplanen.",
+            "When the module is offered. With \"Unknown\" it can be planned into any semester.");
+    public static final String TIPP_PRUEFUNGSDAUER = Sprache.t("Die Dauer der Prüfung in Minuten. Nennt das Handbuch eine Spanne, nimm den oberen Wert.",
+            "The exam duration in minutes. If the handbook gives a range, use the upper value.");
+    public static final String TIPP_PRAESENZ = Sprache.t("1 SWS entspricht 14 Stunden. Gespeichert werden Stunden, zum Beispiel 4 SWS = 56 h.",
+            "1 SWS equals 14 hours. Hours are stored, for example 4 SWS = 56 h.");
+    public static final String TIPP_SELBSTSTUDIUM = Sprache.t("Die Stunden laut Modulhandbuch. Sie dienen nur zum Vergleich.",
+            "The hours per the module handbook. They are for comparison only.");
+    public static final String TIPP_EIGENER_LERNAUFWAND = Sprache.t("Dein eigener Wert in Stunden. Er ersetzt später die Rechnung der App.",
+            "Your own value in hours. It later replaces the app's calculation.");
 
     private ModulFeldText() {
     }
 
     /** Die Beschriftung "Übungs-LP" (mit der Bezeichnung des Profils). */
     public static String uebungsCp() {
-        return "Übungs-" + Leistungseinheit.name();
+        return Sprache.t("Übungs-", "Exercise ") + Leistungseinheit.name();
     }
 
     /** Der Tooltip zu den Übungs-LP. */
     public static String tippUebungsCp() {
-        return "Wie viele " + Leistungseinheit.name() + " auf die Übungen entfallen, zum Beispiel 1,5.";
+        return Sprache.englisch() ? "How many " + Leistungseinheit.name() + " are for the exercises, for example 1.5."
+                : "Wie viele " + Leistungseinheit.name() + " auf die Übungen entfallen, zum Beispiel 1,5.";
     }
 
     /** Der Tooltip einer Marke: "Quelle: Modulhandbuch". */
     public static String markeTooltip(Herkunft herkunft) {
-        return "Quelle: " + herkunft.getQuelle();
+        return Sprache.t("Quelle: ", "Source: ") + herkunft.getQuelle();
     }
 
     // ---------- SWS ↔ Stunden ----------
@@ -84,14 +91,14 @@ public final class ModulFeldText {
 
     /** "56 h (4 SWS)". */
     public static String praesenzText(int stunden) {
-        return stunden + " h (" + stundenInSws(stunden) + " SWS)";
+        return stunden + " h (" + stundenInSws(stunden) + " SWS)"; // bleibt deutsch: h und SWS sind Einheiten in beiden Sprachen
     }
 
     /** Eine Dezimalzahl mit Komma ohne überflüssige Nullen: 1,50 → "1,5", 3 → "3". */
     public static String zahl(BigDecimal wert) {
         BigDecimal ohneNullen = wert.stripTrailingZeros();
         String text = (ohneNullen.scale() < 0 ? ohneNullen.setScale(0) : ohneNullen).toPlainString();
-        return text.replace('.', ',');
+        return Sprache.englisch() ? text : text.replace('.', ',');
     }
 
     // ---------- Detailansicht ----------
@@ -107,7 +114,7 @@ public final class ModulFeldText {
 
     /** "Prüfungsdauer": "90 min"; null ohne Wert. */
     public static String dauerText(Integer minuten) {
-        return minuten == null ? null : minuten + " min";
+        return minuten == null ? null : minuten + " min"; // bleibt deutsch: min ist in beiden Sprachen gleich
     }
 
     /** "Klausur" bzw. "Sonstige: Portfolio". */
@@ -115,7 +122,7 @@ public final class ModulFeldText {
         if (form == null) {
             return null;
         }
-        return form == Pruefungsform.SONSTIGE && freitext != null ? form.getAnzeigename() + ": " + freitext
+        return form == Pruefungsform.SONSTIGE && freitext != null ? form.getAnzeigename() + ": " + freitext // Anzeigename: andere Datei
                 : form.getAnzeigename();
     }
 
@@ -132,7 +139,7 @@ public final class ModulFeldText {
         zeileWennGesetzt(liste, d, ModulFeld.STUDIENLEISTUNG, STUDIENLEISTUNG, i.studienleistung());
         zeileWennGesetzt(liste, d, ModulFeld.PRUEFUNGSFORM, PRUEFUNGSFORM,
                 pruefungsformText(i.pruefungsform(), i.pruefungsformText()));
-        zeileWennGesetzt(liste, d, ModulFeld.PRUEFUNGSDAUER, "Prüfungsdauer", dauerText(i.pruefungMinuten()));
+        zeileWennGesetzt(liste, d, ModulFeld.PRUEFUNGSDAUER, Sprache.t("Prüfungsdauer", "Exam duration"), dauerText(i.pruefungMinuten()));
         zeileWennGesetzt(liste, d, ModulFeld.MUENDLICH_MOEGLICH, MUENDLICH,
                 i.muendlichMoeglich() == null ? null : i.muendlichMoeglich() ? JA : NEIN);
         BenotungAnzeige.Anzeige benotung = BenotungAnzeige.von(i.benotung());
@@ -144,11 +151,11 @@ public final class ModulFeldText {
         }
         zeileWennGesetzt(liste, d, ModulFeld.UEBUNGS_CP, uebungsCp(),
                 i.uebungsCp() == null ? null : zahl(i.uebungsCp()) + " " + Leistungseinheit.name());
-        zeileWennGesetzt(liste, d, ModulFeld.PRAESENZ, "Präsenz",
+        zeileWennGesetzt(liste, d, ModulFeld.PRAESENZ, Sprache.t("Präsenz", "Contact time"),
                 i.praesenzStunden() == null ? null : praesenzText(i.praesenzStunden()));
-        zeileWennGesetzt(liste, d, ModulFeld.SELBSTSTUDIUM, "Selbststudium laut Handbuch",
+        zeileWennGesetzt(liste, d, ModulFeld.SELBSTSTUDIUM, Sprache.t("Selbststudium laut Handbuch", "Self-study per handbook"),
                 i.selbststudiumStunden() == null ? null : i.selbststudiumStunden() + " h");
-        zeileWennGesetzt(liste, d, ModulFeld.EIGENER_LERNAUFWAND, "Eigener Lernaufwand",
+        zeileWennGesetzt(liste, d, ModulFeld.EIGENER_LERNAUFWAND, Sprache.t("Eigener Lernaufwand", "Own study effort"),
                 i.eigenerLernaufwandStunden() == null ? null : i.eigenerLernaufwandStunden() + " h");
         return liste;
     }

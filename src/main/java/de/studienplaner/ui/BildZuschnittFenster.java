@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
 import de.studienplaner.service.FensterText;
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.BildZuschnitt;
@@ -51,7 +52,7 @@ final class BildZuschnittFenster {
         this.uebernehmen = uebernehmen;
         Image b = new Image(new ByteArrayInputStream(datei));
         if (b.isError() || b.getWidth() <= 0) {
-            throw new IllegalArgumentException("Das ist kein Bild, das die App lesen kann (PNG oder JPEG).");
+            throw new IllegalArgumentException(Sprache.t("Das ist kein Bild, das die App lesen kann (PNG oder JPEG).", "This is not an image the app can read (PNG or JPEG)."));
         }
         bild = new ImageView(b);
         bild.setSmooth(true);
@@ -108,7 +109,7 @@ final class BildZuschnittFenster {
         gross.getStyleClass().addAll("zuschnitt-symbol", "zuschnitt-symbol-gross");
         HBox zoomZeile = new HBox(8, klein, zoom, gross);
         zoomZeile.setAlignment(Pos.CENTER);
-        zoom.setTooltip(TooltipFabrik.neu("Vergrößern; geht auch mit dem Mausrad im Bild"));
+        zoom.setTooltip(TooltipFabrik.neu(Sprache.t("Vergrößern; geht auch mit dem Mausrad im Bild", "Zoom in; also works with the mouse wheel over the image")));
 
         Button drehen = new Button(AnsichtText.DREHEN_90_GRAD);
         drehen.setOnAction(e -> {
@@ -131,8 +132,8 @@ final class BildZuschnittFenster {
         HBox.setHgrow(luecke, javafx.scene.layout.Priority.ALWAYS);
         HBox knoepfe = new HBox(8, drehen, zurueck, luecke, abbrechen, uebernehmenKnopf);
         knoepfe.setAlignment(Pos.CENTER_LEFT);
-        VBox inhalt = new VBox(16, Formularbausteine.ueberschrift("Bild anpassen"),
-                Formularbausteine.grauerText("Zieh das Bild an die richtige Stelle."), feld, zoomZeile, knoepfe);
+        VBox inhalt = new VBox(16, Formularbausteine.ueberschrift(Sprache.t("Bild anpassen", "Adjust image")),
+                Formularbausteine.grauerText(Sprache.t("Zieh das Bild an die richtige Stelle.", "Drag the image into place.")), feld, zoomZeile, knoepfe);
         inhalt.setAlignment(Pos.TOP_CENTER);
         inhalt.setPadding(new Insets(16));
         inhalt.setPrefWidth(FELD + 2 * 48);
@@ -140,7 +141,7 @@ final class BildZuschnittFenster {
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
         FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
-        fenster.setTitle("Bild anpassen");
+        fenster.setTitle(Sprache.t("Bild anpassen", "Adjust image"));
         fenster.setResizable(false);
         if (besitzer != null) {
             fenster.initOwner(besitzer);

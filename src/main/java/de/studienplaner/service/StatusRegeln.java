@@ -44,20 +44,34 @@ public final class StatusRegeln {
         }
     }
 
-    public static final String HINWEIS_ZUKUNFT = "Status wurde auf Geplant gesetzt, weil das Datum in der Zukunft liegt.";
-    public static final String HINWEIS_VERGUETUNG = "Status wurde auf Geplant gesetzt, weil er zu dieser Vergütung nicht passt.";
-    public static final String HINWEIS_DATEN = "Das Datum im Status wurde auf den neuen Einsatztag angehoben.";
-    public static final String HINWEIS_KLAMMER = "Datum wurde auf den Tag des Einsatzes gesetzt.";
-    public static final String HINWEIS_KLAMMER_MONAT = "Datum wurde auf den Monatsanfang gesetzt.";
-    public static final String ZUKUNFT_EINSATZ = "Dieser Einsatz liegt noch in der Zukunft. Wähle Geplant oder Ausgefallen; "
-            + "alles andere geht ab dem Einsatztag.";
-    public static final String LOHN_MONAT_GRUND = "Ergibt sich aus den Einsätzen: erst wenn alle Einsätze des Monats "
-            + "Erhalten sind, steht hier Erhalten.";
-    public static final String NUR_GEHALT_EINSATZ = "Bei Gehalt gibt es für Einsätze nur Geplant, Fertig, Krank und "
-            + "Ausgefallen. Die Zahlung trägst du in der Monatszeile ein.";
-    public static final String KRANK_NUR_GEHALT = "Krank gibt es nur bei Gehalt-Job-Profilen. Wähle Fertig oder Ausgefallen.";
-    public static final String NUR_GEHALT_MONAT = "Für das Gehalt gibt es nur Geplant, Fertig und Erhalten. Wähle einen dieser "
-            + "Werte.";
+    public static final String HINWEIS_ZUKUNFT = Sprache.t("Status wurde auf Geplant gesetzt, weil das Datum in der Zukunft liegt.",
+            "Status was set to Planned because the date is in the future.");
+    public static final String HINWEIS_VERGUETUNG = Sprache.t("Status wurde auf Geplant gesetzt, weil er zu dieser Vergütung nicht passt.",
+            "Status was set to Planned because it does not fit this pay type.");
+    public static final String HINWEIS_DATEN = Sprache.t("Das Datum im Status wurde auf den neuen Einsatztag angehoben.",
+            "The status date was moved to the new shift day.");
+    public static final String HINWEIS_KLAMMER = Sprache.t("Datum wurde auf den Tag des Einsatzes gesetzt.",
+            "Date was set to the day of the shift.");
+    public static final String HINWEIS_KLAMMER_MONAT = Sprache.t("Datum wurde auf den Monatsanfang gesetzt.",
+            "Date was set to the start of the month.");
+    public static final String ZUKUNFT_EINSATZ = Sprache.t("Dieser Einsatz liegt noch in der Zukunft. Wähle Geplant oder Ausgefallen; "
+            + "alles andere geht ab dem Einsatztag.",
+            "This shift is still in the future. Choose Planned or Cancelled; "
+            + "everything else is possible from the shift day.");
+    public static final String LOHN_MONAT_GRUND = Sprache.t("Ergibt sich aus den Einsätzen: erst wenn alle Einsätze des Monats "
+            + "Erhalten sind, steht hier Erhalten.",
+            "Derived from the shifts: this shows Received only once all shifts of the month "
+            + "are Received.");
+    public static final String NUR_GEHALT_EINSATZ = Sprache.t("Bei Gehalt gibt es für Einsätze nur Geplant, Fertig, Krank und "
+            + "Ausgefallen. Die Zahlung trägst du in der Monatszeile ein.",
+            "With a salary, shifts can only be Planned, Done, Sick or "
+            + "Cancelled. Enter the payment in the month row.");
+    public static final String KRANK_NUR_GEHALT = Sprache.t("Krank gibt es nur bei Gehalt-Job-Profilen. Wähle Fertig oder Ausgefallen.",
+            "Sick exists only for salary job profiles. Choose Done or Cancelled.");
+    public static final String NUR_GEHALT_MONAT = Sprache.t("Für das Gehalt gibt es nur Geplant, Fertig und Erhalten. Wähle einen dieser "
+            + "Werte.",
+            "For a salary there is only Planned, Done and Received. Choose one of "
+            + "these.");
 
     private StatusRegeln() {
     }
@@ -112,7 +126,7 @@ public final class StatusRegeln {
             return switch (ebene) {
                 case EINSATZ_GEHALT -> NUR_GEHALT_EINSATZ;
                 case MONAT_GEHALT -> NUR_GEHALT_MONAT;
-                default -> status == ArbeitStatus.KRANK ? KRANK_NUR_GEHALT : "Diesen Status gibt es hier nicht.";
+                default -> status == ArbeitStatus.KRANK ? KRANK_NUR_GEHALT : Sprache.t("Diesen Status gibt es hier nicht.", "This status does not exist here.");
             };
         }
         if (!erlaubt(ebene, datum, heute).contains(status)) {
@@ -177,7 +191,7 @@ public final class StatusRegeln {
         boolean zuFrueh = gewechselt.fertigAm() != null && gewechselt.fertigAm().isBefore(anfang)
                 || gewechselt.erhaltenAm() != null && gewechselt.erhaltenAm().isBefore(anfang);
         String hinweis = geklammert.equals(gewechselt) ? null
-                : zuFrueh ? HINWEIS_KLAMMER_MONAT : "Erhalten am wurde auf Fertig am gesetzt.";
+                : zuFrueh ? HINWEIS_KLAMMER_MONAT : Sprache.t("Erhalten am wurde auf Fertig am gesetzt.", "Received on was set to Done on.");
         return new Ergebnis(neu, geklammert, hinweis);
     }
 
@@ -229,9 +243,10 @@ public final class StatusRegeln {
             return null;
         }
         return switch (status) {
-            case GEPLANT -> "Noch nicht als fertig markiert.";
-            case FERTIG -> "Noch nicht abgeschickt.";
-            case ABGESCHICKT -> abgeschicktAm == null ? "Noch nicht erhalten."
+            case GEPLANT -> Sprache.t("Noch nicht als fertig markiert.", "Not yet marked as done.");
+            case FERTIG -> Sprache.t("Noch nicht abgeschickt.", "Not yet sent.");
+            case ABGESCHICKT -> abgeschicktAm == null ? Sprache.t("Noch nicht erhalten.", "Not yet received.")
+                    : Sprache.englisch() ? "Not yet received, sent " + tage(abgeschicktAm, heute) + " ago."
                     : "Noch nicht erhalten, seit " + tage(abgeschicktAm, heute) + " abgeschickt.";
             default -> null;
         };
@@ -239,6 +254,9 @@ public final class StatusRegeln {
 
     private static String tage(LocalDate seit, LocalDate heute) {
         long tage = Math.max(0, java.time.temporal.ChronoUnit.DAYS.between(seit, heute));
+        if (Sprache.englisch()) {
+            return tage == 1 ? "1 day" : tage + " days";
+        }
         return tage == 1 ? "1 Tag" : tage + " Tagen";
     }
 

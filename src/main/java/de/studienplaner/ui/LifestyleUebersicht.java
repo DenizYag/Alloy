@@ -5,6 +5,7 @@ import de.studienplaner.service.LebenService;
 import de.studienplaner.service.LifestyleKennzahlen;
 import de.studienplaner.service.LifestyleService;
 import de.studienplaner.service.Navigationsziel;
+import de.studienplaner.service.Sprache;
 import javafx.geometry.Insets;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
@@ -57,14 +58,14 @@ final class LifestyleUebersicht extends BorderPane {
         this.profilId = profilId;
         this.oeffnen = oeffnen;
         setPadding(new Insets(15));
-        setTop(LebenBausteine.kopf("Übersicht", LebenBausteine.keineBeratung())); // Runde 9: der Bereich heißt Lifestyle, die Seite Übersicht
+        setTop(LebenBausteine.kopf(Sprache.t("Übersicht", "Overview"),LebenBausteine.keineBeratung())); // Runde 9: der Bereich heißt Lifestyle, die Seite Übersicht
         karten.setHgap(12);
         karten.setVgap(12);
         for (int i = 0; i < SPALTEN; i++) {
             karten.getColumnConstraints().add(anteil(100.0 / SPALTEN));
         }
-        VBox links = new VBox(8, Formularbausteine.abschnittskopf("Daten importieren"), importe(),
-                Formularbausteine.abschnittskopf("Deine Werte"), karten);
+        VBox links = new VBox(8, Formularbausteine.abschnittskopf(Sprache.t("Daten importieren", "Import data")), importe(),
+                Formularbausteine.abschnittskopf(Sprache.t("Deine Werte", "Your figures")), karten);
         VBox.setMargin(links.getChildren().get(2), new Insets(8, 0, 0, 0));
         HBox.setHgrow(links, Priority.ALWAYS);
         verlauf.setPrefWidth(320);
@@ -76,11 +77,11 @@ final class LifestyleUebersicht extends BorderPane {
         HBox unten = new HBox(20, links, verlauf);
         // Runde 8: rechts im Kopf das Zahnrad: Was ist für dich gut? (Grenzen für Karten und Sätze)
         // Runde 10 (2.2): ein normaler Knopf mit Text statt eines kleinen Zahnrads
-        javafx.scene.control.Button zahnrad = new javafx.scene.control.Button(Symbole.EINSTELLUNGEN + " Ziele");
-        zahnrad.setTooltip(TooltipFabrik.neu("Festlegen, was für dich gut ist"));
+        javafx.scene.control.Button zahnrad = new javafx.scene.control.Button(Symbole.EINSTELLUNGEN + Sprache.t(" Ziele", " Goals"));
+        zahnrad.setTooltip(TooltipFabrik.neu(Sprache.t("Festlegen, was für dich gut ist", "Set what is good for you")));
         zahnrad.setOnAction(e -> grenzenOeffnen());
         this.zahnrad = zahnrad;
-        javafx.scene.layout.StackPane blickKopf = new javafx.scene.layout.StackPane(Formularbausteine.abschnittskopf("Auf einen Blick"), zahnrad);
+        javafx.scene.layout.StackPane blickKopf = new javafx.scene.layout.StackPane(Formularbausteine.abschnittskopf(Sprache.t("Auf einen Blick", "At a glance")), zahnrad);
         javafx.scene.layout.StackPane.setAlignment(zahnrad, javafx.geometry.Pos.TOP_RIGHT);
         javafx.scene.layout.StackPane.setMargin(zahnrad, new Insets(8, 0, 0, 0));
         VBox hinweisBlock = new VBox(8, blickKopf, hinweise);
@@ -120,8 +121,10 @@ final class LifestyleUebersicht extends BorderPane {
     private GridPane importe() {
         Ablagefeld strava = feld("STRAVA", LifestyleImporte.LAUF_FORMATE, LifestyleImporte.LAUF_HILFE, LifestyleImporte.LAUF_ENDUNGEN);
         Ablagefeld apple = feld("APPLE HEALTH", LifestyleImporte.APPLE_FORMATE, LifestyleImporte.APPLE_HILFE, LifestyleImporte.APPLE_ENDUNGEN);
-        Ablagefeld konto = feld("KONTOAUSZÜGE", LifestyleImporte.KONTO_FORMATE, "PDF oder CSV aus dem Online-Banking, auch mehrere auf einmal."
-                + " Schon importierte Buchungen legt die App nicht doppelt an.", LifestyleImporte.KONTO_ENDUNGEN);
+        Ablagefeld konto = feld(Sprache.t("KONTOAUSZÜGE", "BANK STATEMENTS"), LifestyleImporte.KONTO_FORMATE,
+                Sprache.t("PDF oder CSV aus dem Online-Banking, auch mehrere auf einmal. Schon importierte Buchungen legt die App nicht doppelt an.",
+                        "PDF or CSV from online banking, several at once. The app does not create entries it has already imported."),
+                LifestyleImporte.KONTO_ENDUNGEN);
         GridPane zeile = new GridPane();
         zeile.setHgap(12);
         zeile.getColumnConstraints().addAll(anteil(100.0 / 3), anteil(100.0 / 3), anteil(100.0 / 3));
@@ -156,8 +159,8 @@ final class LifestyleUebersicht extends BorderPane {
             }
         };
         feld[0] = new Ablagefeld(was, formate, endungen, () -> {
-            List<File> dateien = LifestyleImporte.waehlen(this, was.charAt(0) + was.substring(1).toLowerCase(java.util.Locale.GERMAN)
-                    + " importieren", formate, endungen);
+            String name = was.charAt(0) + was.substring(1).toLowerCase(Sprache.locale());
+            List<File> dateien = LifestyleImporte.waehlen(this, Sprache.englisch() ? "Import " + name : name + " importieren", formate, endungen);
             if (!dateien.isEmpty()) {
                 ausfuehren.accept(dateien);
             }
@@ -180,7 +183,8 @@ final class LifestyleUebersicht extends BorderPane {
             blick.addAll(0, lifestyle.arbeitHinweise(profilId)); // Runde 9 (F2): wichtig, daher zuerst
         }
         if (blick.isEmpty()) {
-            hinweise.getChildren().add(Formularbausteine.grauerText("Noch nichts Besonderes. Je mehr du einträgst, desto mehr sagt die Übersicht."));
+            hinweise.getChildren().add(Formularbausteine.grauerText(Sprache.t("Noch nichts Besonderes. Je mehr du einträgst, desto mehr sagt die Übersicht.",
+                    "Nothing special yet. The more you enter, the more the overview tells you.")));
         }
         int naechste = 0;
         for (int anzahl : zeilen(blick.size())) {
@@ -193,7 +197,7 @@ final class LifestyleUebersicht extends BorderPane {
             }
             hinweise.getChildren().add(zeile);
         }
-        verlauf.getChildren().setAll(Formularbausteine.abschnittskopf("Zuletzt importiert"));
+        verlauf.getChildren().setAll(Formularbausteine.abschnittskopf(Sprache.t("Zuletzt importiert", "Recently imported")));
         Map<String, List<ImportVerlauf.Eintrag>> gruppen = ImportVerlauf.jeGruppe(leben.importVerlauf(profilId), GRUPPEN,
                 List.of(STRAVA, APPLE, KONTO), JE_GRUPPE);
         gruppen.forEach((name, eintraege) -> {
@@ -204,15 +208,15 @@ final class LifestyleUebersicht extends BorderPane {
             VBox.setVgrow(box, Priority.ALWAYS);
             box.setMinHeight(0);
             box.getStyleClass().add("import-gruppe");
-            Label titel = new Label(name.toUpperCase(java.util.Locale.GERMAN));
+            Label titel = new Label((KONTO.equals(name) ? Sprache.t(name, "Bank statements") : name).toUpperCase(Sprache.locale()));
             titel.getStyleClass().add("import-gruppe-titel");
             box.getChildren().add(titel);
             if (eintraege.isEmpty()) {
-                box.getChildren().add(Formularbausteine.grauerText("Noch nichts importiert."));
+                box.getChildren().add(Formularbausteine.grauerText(Sprache.t("Noch nichts importiert.", "Nothing imported yet.")));
             }
             for (ImportVerlauf.Eintrag e : eintraege) {
                 box.getChildren().add(LebenBausteine.importZeile(e.titel(), e.zeitraum(), ImportVerlauf.wann(e.zeit(), leben.jetzt()),
-                        e.text() + "\nHinzugefügt am " + e.zeit().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm"))));
+                        e.text() + Sprache.t("\nHinzugefügt am ", "\nAdded on ") + e.zeit().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm"))));
             }
             verlauf.getChildren().add(box);
         });
@@ -247,7 +251,7 @@ final class LifestyleUebersicht extends BorderPane {
                 oeffnen.accept(h.ziel());
             }
         });
-        javafx.scene.control.Tooltip.install(box, TooltipFabrik.geteilt(h.titel() + " öffnen"));
+        javafx.scene.control.Tooltip.install(box, TooltipFabrik.geteilt(h.titel() + Sprache.t(" öffnen", " – open")));
         return box;
     }
 
@@ -276,7 +280,7 @@ final class LifestyleUebersicht extends BorderPane {
                 oeffnen.accept(k.ziel());
             }
         });
-        javafx.scene.control.Tooltip.install(box, TooltipFabrik.geteilt(k.erklaerung() + " Klick öffnet " + k.titel() + "."));
+        javafx.scene.control.Tooltip.install(box, TooltipFabrik.geteilt(k.erklaerung() + Sprache.t(" Klick öffnet ", " Click to open ") + k.titel() + "."));
         return box;
     }
 

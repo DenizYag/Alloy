@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 final class Ablagefeld extends VBox {
 
     static final double BREITE = 300;
-    static final String ZIEHEN = "Datei hierher ziehen oder klicken";
+    static final String ZIEHEN = de.studienplaner.service.Sprache.t("Datei hierher ziehen oder klicken", "Drag a file here or click");
 
     /**
      * @param was       wofür, z. B. „Training importieren“ (fett oben)
@@ -66,7 +66,7 @@ final class Ablagefeld extends VBox {
         ziehen.setText(ja ? LESEN : ZIEHEN);
     }
 
-    static final String LESEN = "Wird gelesen, bitte warten";
+    static final String LESEN = de.studienplaner.service.Sprache.t("Wird gelesen, bitte warten", "Reading, please wait");
 
     /** Wie oben, aber so breit wie der Platz (zum Beispiel in einer Spalte der Übersicht). */
     Ablagefeld breit() {

@@ -84,6 +84,52 @@ class BereichsUebersichtTest {
         assertThat(seite.lookupAll(".arbeit-balken-aktuell")).hasSize(1);
     }
 
+    /** Runde 17: festes Raster – alle Karten einer Zeile gleich breit und hoch, Säulen senkrecht und proportional. */
+    @Test
+    void rasterIstGleichBreitUndSaeulenSindSenkrecht() throws Exception {
+        var hinweise = new ArrayList<de.studienplaner.service.LifestyleKennzahlen.Hinweis>();
+        for (String text : List.of("Kurz.", "Ein deutlich längerer Hinweis, der umbrechen muss, weil er so lang ist.", "Mittel lang.", "Vier.", "Fünf.")) {
+            hinweise.add(new de.studienplaner.service.LifestyleKennzahlen.Hinweis(de.studienplaner.service.LifestyleKennzahlen.Art.INFO,
+                    "Bewerbung", text, Navigationsziel.BEWERBUNGEN));
+        }
+        var karten = new ArrayList<de.studienplaner.service.LifestyleKennzahlen.Karte>();
+        for (String wert : List.of("2", "1.234,56 €", "10 Std.", "14,00 €", "0", "75 %", "3", "−12 Std.")) {
+            karten.add(new de.studienplaner.service.LifestyleKennzahlen.Karte(Navigationsziel.ARBEIT_EINSAETZE, "Titel", wert, null,
+                    de.studienplaner.service.LifestyleKennzahlen.Tendenz.NEUTRAL, "Erklärung"));
+        }
+        var balken = new ArrayList<de.studienplaner.service.BereichKennzahlen.VerlaufBalken>();
+        for (int i = 0; i < 6; i++) {
+            balken.add(new de.studienplaner.service.BereichKennzahlen.VerlaufBalken("Dez", "10 Std.", "", (i + 1) / 6.0, i == 5));
+        }
+        BereichsUebersicht seite = fx(() -> {
+            BereichsUebersicht s = new BereichsUebersicht(NavigationsGruppe.ARBEIT, null, z -> { }, hinweise, karten, balken);
+            new javafx.scene.Scene(s, 1200, 1000).getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
+            s.applyCss();
+            s.layout();
+            return s;
+        });
+        for (String klasse : List.of(".blick-karte", ".lifestyle-karte")) {
+            var nachZeile = new java.util.TreeMap<Integer, List<javafx.scene.Node>>();
+            seite.lookupAll(klasse).forEach(n -> nachZeile.computeIfAbsent(javafx.scene.layout.GridPane.getRowIndex(n), r -> new ArrayList<>()).add(n));
+            double breite = seite.lookupAll(klasse).iterator().next().getLayoutBounds().getWidth();
+            assertThat(breite).isGreaterThan(100);
+            for (List<javafx.scene.Node> zeile : nachZeile.values()) {
+                double hoehe = zeile.get(0).getLayoutBounds().getHeight();
+                for (javafx.scene.Node n : zeile) {
+                    assertThat(n.getLayoutBounds().getWidth()).isCloseTo(breite, org.assertj.core.data.Offset.offset(1.0));
+                    assertThat(n.getLayoutBounds().getHeight()).isCloseTo(hoehe, org.assertj.core.data.Offset.offset(1.0));
+                }
+            }
+        }
+        assertThat(seite.lookupAll(".lifestyle-karte")).hasSize(8);
+        var saeulen = new ArrayList<>(seite.lookupAll(".arbeit-balken"));
+        double hoechste = saeulen.get(5).getLayoutBounds().getHeight();
+        assertThat(hoechste).isGreaterThan(saeulen.get(5).getLayoutBounds().getWidth()); // senkrecht
+        for (int i = 0; i < 6; i++) {
+            assertThat(saeulen.get(i).getLayoutBounds().getHeight()).isCloseTo(hoechste * (i + 1) / 6.0, org.assertj.core.data.Offset.offset(1.0));
+        }
+    }
+
     @Test
     void eineFristAusEinerAnderenGruppeStehtNichtDa() throws Exception {
         NaechsterSchritt.Schritt frist = new NaechsterSchritt.Schritt("Bewerbung bei Muster GmbH: Frist morgen", Navigationsziel.BEWERBUNGEN);

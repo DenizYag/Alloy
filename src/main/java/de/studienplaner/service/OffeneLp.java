@@ -29,6 +29,6 @@ public final class OffeneLp {
 
     /** "117 von 180 LP" (mit der gewählten Bezeichnung) bzw. "–" ohne Zahl. */
     public static String text(Integer offen, int von) {
-        return offen == null ? "–" : offen + " von " + von + " " + Leistungseinheit.name();
+        return offen == null ? "–" : offen + Sprache.t(" von ", " of ") + von + " " + Leistungseinheit.name();
     }
 }

@@ -85,9 +85,10 @@ public final class NettoRechnung {
                 rv = monat * (so.rv() - 15) / 100;
             }
             if (monat > g) {
-                h.add("Über der Minijob-Grenze (" + FinanzPrognose.euro(g) + " im Monat).");
+                h.add(Sprache.englisch() ? "Above the Minijob limit (" + FinanzPrognose.euro(g) + " per month)."
+                        : "Über der Minijob-Grenze (" + FinanzPrognose.euro(g) + " im Monat).");
             }
-            h.add("Minijob: Die Lohnsteuer zahlt meist der Arbeitgeber pauschal.");
+            h.add(Sprache.t("Minijob: Die Lohnsteuer zahlt meist der Arbeitgeber pauschal.", "Minijob: the employer usually pays income tax as a flat rate."));
             return ergebnis(jahr, bruttoJahr, rv * zahl, 0, 0, 0, 0, 0, 0, false, h);
         }
         if (art == Stammdaten.Beschaeftigung.WERKSTUDENT) {
@@ -107,7 +108,7 @@ public final class NettoRechnung {
                 kv = s.pkvBeitrag() == null ? 0 : s.pkvBeitrag() / 2;
                 grob = true;
                 if (s.pkvBeitrag() == null) {
-                    h.add("Trag den Beitrag zur privaten Versicherung in den Stammdaten ein.");
+                    h.add(Sprache.t("Trag den Beitrag zur privaten Versicherung in den Stammdaten ein.", "Enter the private insurance premium in your personal details."));
                 }
             } else {
                 double zusatz = s.zusatzbeitrag() == null ? so.zusatz() : s.zusatzbeitrag();
@@ -117,7 +118,7 @@ public final class NettoRechnung {
                 pv = basisKv * (so.pv() / 2 + sachsen + (kinderlos ? so.pvKinderlos() : 0)) / 100;
             }
             if (monat <= UEBERGANG_ENDE) {
-                h.add("Übergangsbereich (Midijob): kleinere Beiträge, volle Rente.");
+                h.add(Sprache.t("Übergangsbereich (Midijob): kleinere Beiträge, volle Rente.", "Transition zone (Midijob): lower contributions, full pension."));
             }
         }
         double rvJ = rv * zahl;
@@ -146,7 +147,8 @@ public final class NettoRechnung {
         double kirche = Boolean.TRUE.equals(s.kirchensteuer()) ? lst * SteuerWerte.kirchensteuerSatz(s.bundesland(), w) : 0;
         double soli = SteuerWerte.soli(lst, w, klasse == 3);
         if (grob) {
-            h.add("Steuerklasse " + roemisch(klasse) + " oder private Versicherung: nur grob geschätzt.");
+            h.add(Sprache.englisch() ? "Tax class " + roemisch(klasse) + " or private insurance: only a rough estimate."
+                    : "Steuerklasse " + roemisch(klasse) + " oder private Versicherung: nur grob geschätzt.");
         }
         return ergebnis(jahr, bruttoJahr, rvJ, kvJ, pvJ, avJ, lst, soli, kirche, grob, h);
     }

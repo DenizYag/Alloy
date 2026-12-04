@@ -62,7 +62,7 @@ class KalenderKopf extends HBox {
         monatAuswahl.setConverter(new StringConverter<>() {
             @Override
             public String toString(Month m) {
-                return m == null ? "" : m.getDisplayName(TextStyle.FULL_STANDALONE, Locale.GERMAN);
+                return m == null ? "" : m.getDisplayName(TextStyle.FULL_STANDALONE, de.studienplaner.service.Sprache.locale());
             }
 
             @Override

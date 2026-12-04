@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.GeplantRegel;
 import de.studienplaner.service.KlausurService;
@@ -25,6 +27,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.IntStream;
 
 /**
@@ -88,9 +91,9 @@ final class TerminDialog {
         KalenderFormular.datumFeldEinrichten(datumFeld); // Format TT.MM.JJJJ wie überall
         // derselbe Auswahlkalender wie im Klausur-Planer: Tage außerhalb der Prüfungsphase des Semesters sind nicht wählbar, der Klick zählt
         PhasenWahl.einrichten(datumFeld, () -> klausurService.pruefungsphase(gewaehltesSemester(semester), studiengang.getAktuellesSemester()))
-                .tage(() -> "Semester " + gewaehltesSemester(semester));
-        Formularbausteine.optional(uhrzeitFeld, "Format HH:MM. Leer = keine Uhrzeit.");
-        Formularbausteine.optional(ortFeld, "Leer = kein Ort.");
+                .tage(() -> Sprache.t("Semester ", "Semester ") + gewaehltesSemester(semester));
+        Formularbausteine.optional(uhrzeitFeld, Sprache.t("Format HH:MM. Leer = keine Uhrzeit.", "Format HH:MM. Empty = no time."));
+        Formularbausteine.optional(ortFeld, Sprache.t("Leer = kein Ort.", "Empty = no place."));
         felder.addRow(zeile++, Formularbausteine.beschriftung(LernplanText.TERMIN_DATUM), datumFeld);
         felder.addRow(zeile++, Formularbausteine.beschriftung(LernplanText.TERMIN_UHRZEIT), uhrzeitFeld);
         felder.addRow(zeile, Formularbausteine.beschriftung(LernplanText.TERMIN_ORT), ortFeld);
@@ -176,7 +179,7 @@ final class TerminDialog {
                 modulService.einplanen(modulId, semesterAuswahl.getValue(), 1, datum, uhrzeit, ortFeld.getText());
             }
         } catch (IllegalArgumentException fehler) {
-            FehlerKonzept.amFeld(fehler.getMessage().contains("Uhrzeit") ? uhrzeitFeld : datumFeld, fehler.getMessage(), speichernKnopf);
+            FehlerKonzept.amFeld(fehler.getMessage().contains("Uhrzeit") || fehler.getMessage().toLowerCase(Locale.ROOT).contains("time") ? uhrzeitFeld : datumFeld, fehler.getMessage(), speichernKnopf);
             return false;
         }
         gespeichert = true;

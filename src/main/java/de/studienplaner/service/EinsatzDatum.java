@@ -16,7 +16,7 @@ import java.time.LocalDate;
 public final class EinsatzDatum {
 
     /** Tooltip am gesperrten Datum, solange kein Job-Profil gewählt ist. */
-    public static final String ZUERST_JOB_PROFIL = "Wähle zuerst ein Job-Profil.";
+    public static final String ZUERST_JOB_PROFIL = Sprache.t("Wähle zuerst ein Job-Profil.", "Choose a job profile first.");
 
     private EinsatzDatum() {
     }
@@ -34,10 +34,10 @@ public final class EinsatzDatum {
     /** Tooltip eines grauen Tages: "Vor dem Beginn der Beschäftigung (01.03.2026)" bzw. "Nach dem Ende … (…)". */
     public static String graueTagHinweis(LocalDate tag, LocalDate seit, LocalDate bis) {
         if (seit != null && tag.isBefore(seit)) {
-            return "Vor dem Beginn der Beschäftigung (" + format(seit) + ")";
+            return Sprache.t("Vor dem Beginn der Beschäftigung (", "Before the start of employment (") + format(seit) + ")";
         }
         if (bis != null && tag.isAfter(bis)) {
-            return "Nach dem Ende der Beschäftigung (" + format(bis) + ")";
+            return Sprache.t("Nach dem Ende der Beschäftigung (", "After the end of employment (") + format(bis) + ")";
         }
         return null;
     }

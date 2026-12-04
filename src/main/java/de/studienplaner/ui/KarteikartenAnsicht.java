@@ -1,6 +1,7 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.service.KarteikartenService;
+import de.studienplaner.service.Sprache;
 import de.studienplaner.service.KarteikartenService.KarteZeile;
 import de.studienplaner.service.KarteikartenText;
 import de.studienplaner.service.ModulZeile;
@@ -161,8 +162,8 @@ final class KarteikartenAnsicht extends BorderPane implements Verlassbar {
         hinten.setPromptText(KarteikartenText.HINTEN);
         hinten.setWrapText(true);
         hinten.setPrefRowCount(5);
-        HBox knoepfe = Formularbausteine.formularKnoepfe("Speichern", "Abbrechen", this::speichern,
-                () -> zeigen(kartenId == null ? null : liste.getSelectionModel().getSelectedItem()), this::loeschen, "Karte löschen", null);
+        HBox knoepfe = Formularbausteine.formularKnoepfe(Sprache.t("Speichern", "Save"), Sprache.t("Abbrechen", "Cancel"), this::speichern,
+                () -> zeigen(kartenId == null ? null : liste.getSelectionModel().getSelectedItem()), this::loeschen, Sprache.t("Karte löschen", "Delete flashcard"), null);
         speichern = Formularbausteine.speichernKnopf(knoepfe);
         formularTitel.getStyleClass().add("notiz-karte-titel");
         VBox rechts = new VBox(10, formularTitel, Formularbausteine.beschriftung(KarteikartenText.MODUL), modul,
@@ -310,7 +311,7 @@ final class KarteikartenAnsicht extends BorderPane implements Verlassbar {
             zeigen(null);
             return;
         }
-        if (Formularbausteine.loeschen("Karte " + de.studienplaner.service.RueckfrageText.nameLoeschen(vorne.getText()))) {
+        if (Formularbausteine.loeschen(Sprache.t("Karte ", "Flashcard ") + de.studienplaner.service.RueckfrageText.nameLoeschen(vorne.getText()))) {
             dienst.loeschen(kartenId);
             zeigen(null);
             laden();

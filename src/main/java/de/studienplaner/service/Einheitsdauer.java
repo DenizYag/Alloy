@@ -41,7 +41,8 @@ public final class Einheitsdauer {
 
     /** "Mit deiner Einheitsdauer von 2 h sind das 20, 28 oder 35 Lerneinheiten." */
     public static String einheitenSatz() {
-        return "Mit deiner Einheitsdauer von " + text() + " sind das " + einheiten(Lernstufe.ROOKIE) + ", " + einheiten(Lernstufe.BOSS)
-                + " oder " + einheiten(Lernstufe.NERD) + " Lerneinheiten.";
+        return Sprache.t("Mit deiner Einheitsdauer von " + text() + " sind das " + einheiten(Lernstufe.ROOKIE) + ", " + einheiten(Lernstufe.BOSS)
+                + " oder " + einheiten(Lernstufe.NERD) + " Lerneinheiten.", "With your session length of " + text() + " that is "
+                + einheiten(Lernstufe.ROOKIE) + ", " + einheiten(Lernstufe.BOSS) + " or " + einheiten(Lernstufe.NERD) + " study sessions.");
     }
 }

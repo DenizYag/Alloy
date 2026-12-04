@@ -1270,7 +1270,7 @@
     -fx-text-fill: -text-grau;
 }
 
-.optionen-auswahl {
+.optionen-auswahl, .sprache-auswahl {
     -fx-pref-width: 200px;
 }
 
@@ -5045,3 +5045,27 @@
 }
 
 /* Runde 16 – Profil */
+
+/* Runde 17 – Arbeit-Übersicht: Säulendiagramm */
+.arbeit-balken-alt {
+    -fx-background-color: -token-text-grau;
+    -fx-opacity: 0.45;
+}
+
+.arbeit-verlauf-aktuell {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text;
+}
+
+/* Runde 17 – Profil: Level-Karte unter dem Bild (Glas ohne Schatten, damit sie eng unter dem Bild sitzt) */
+.level-karte {
+    -fx-padding: 8 12 8 12;
+    -fx-effect: null;
+}
+
+.level-karte-titel {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text;
+}

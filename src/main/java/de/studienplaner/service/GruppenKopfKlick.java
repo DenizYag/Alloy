@@ -26,6 +26,6 @@ public final class GruppenKopfKlick {
     /** Tooltip der Überschrift: "Zu September 2026 wechseln"; beim gewählten Monat und bei anderen Zeilen {@code null}. */
     public static String tooltip(TerminZeile zeile, YearMonth gewaehlt) {
         YearMonth ziel = ziel(zeile, gewaehlt);
-        return ziel == null ? null : "Zu " + ArbeitRechnung.monatText(ziel) + " wechseln";
+        return ziel == null ? null : Sprache.t("Zu " + ArbeitRechnung.monatText(ziel) + " wechseln", "Go to " + ArbeitRechnung.monatText(ziel));
     }
 }

@@ -68,7 +68,7 @@ public final class AufgabenTeile {
             ergebnis.add(new Teil(Typ.START, t, t.start().toLocalDate(), ab, t.start()));
             return ergebnis;
         }
-        String bis = "bis " + UHRZEIT.format(t.ende());
+        String bis = Sprache.t("bis ", "until ") + UHRZEIT.format(t.ende());
         if (t.start().equals(t.ende())) {
             // Nur eine Frist, kein "Verfügbar ab".
             ergebnis.add(new Teil(Typ.EINZEL, t, t.ende().toLocalDate(), bis, t.ende()));

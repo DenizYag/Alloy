@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.ArbeitRechnung;
 import de.studienplaner.service.StatusDaten;
 import de.studienplaner.service.StatusDatenFreigabe.Feld;
@@ -237,7 +239,7 @@ final class VonBisFelder {
     /** Die drei Daten "Fertig am" ≤ "Abgeschickt am" ≤ "Erhalten am": Ein später gesetztes früheres Datum zieht die anderen mit. */
     static void statusPaar(DatePicker fertig, DatePicker abgeschickt, DatePicker erhalten) {
         DatePicker[] felder = {fertig, abgeschickt, erhalten};
-        String[] namen = {"Fertig am", "Abgeschickt am", "Erhalten am"};
+        String[] namen = {Sprache.t("Fertig am", "Done on"), Sprache.t("Abgeschickt am", "Submitted on"), Sprache.t("Erhalten am", "Received on")};
         for (Feld art : Feld.values()) {
             beiAenderung(felder[art.ordinal()], () -> { }, () -> {
                 StatusDaten vorher = new StatusDaten(datum(fertig), datum(abgeschickt), datum(erhalten));

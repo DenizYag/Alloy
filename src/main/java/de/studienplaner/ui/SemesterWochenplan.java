@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.model.KalenderArt;
 import de.studienplaner.service.KalenderTermin;
 import de.studienplaner.service.SemesterplanBewertung;
@@ -132,7 +134,7 @@ final class SemesterWochenplan extends VBox {
     private static String anwesend(List<SemesterplanBewertung.Teil> teile, KalenderTermin termin) {
         boolean da = teile.stream().anyMatch(t -> t.anwesend() && t.zeit().wochentag() == termin.start().getDayOfWeek()
                 && t.zeit().von().equals(termin.start().toLocalTime()));
-        return da ? " · anwesend" : " · nicht anwesend";
+        return da ? Sprache.t(" · anwesend", " · present") : Sprache.t(" · nicht anwesend", " · absent");
     }
 
     private static void breite(Region region) {

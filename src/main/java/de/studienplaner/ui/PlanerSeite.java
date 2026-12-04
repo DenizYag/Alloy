@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.FensterText;
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.EinplanKandidat;
@@ -71,6 +73,13 @@ import static de.studienplaner.ui.Formularbausteine.zahlenSpalte;
  */
 public class PlanerSeite extends BorderPane implements Verlassbar {
 
+    // Spaltenköpfe: die Breitenregeln unten erkennen die Spalten an diesem Text (Sprache steht seit dem Start fest)
+    private static final String COL_MODUL = Sprache.t("Modul", "Module");
+    private static final String COL_BEREICH = Sprache.t("Bereich", "Area");
+    private static final String COL_TERMIN = Sprache.t("Termin", "Date slot");
+    private static final String COL_VERSUCH = Sprache.t("Versuch", "Attempt");
+    private static final String COL_DATUM = Sprache.t("Datum", "Date");
+
     private final ModulService modulService;
     private final KlausurService klausurService;
     private final StatistikService statistikService;
@@ -121,7 +130,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
     private int gewaehltesSemester;
     // Während der Baum neu gebaut wird, sollen Auswahl-Ereignisse nichts überschreiben.
     private boolean baumWirdGebaut;
-    // true, solange die Seite die Auswahl nach "Abbrechen" selbst zurücksetzt (der Listener soll dann nichts tun).
+    // true, solange die Seite die Auswahl nach Sprache.t("Abbrechen", "Cancel") selbst zurücksetzt (der Listener soll dann nichts tun).
     private boolean baumWirdZurueckgesetzt;
     // Das Formular "Versuch einplanen" der Semestertabelle in der Mitte (null, wenn dort keins steht) und sein Zurücksetzen.
     private VersuchFormular aktuellesFormular;
@@ -289,7 +298,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
                     : studiengangService.aktuellesSemesterSetzen(studiengang.getId(), semester);
             profilGeaendert.accept(studiengang);
             neuLaden();
-            zeigeMeldung(semesterName(semester) + " ist jetzt das aktuelle Semester.", Color.GREEN);
+            zeigeMeldung(semesterName(semester) + Sprache.t(" ist jetzt das aktuelle Semester.", " is now the current semester."), Color.GREEN);
             if (semester > vorher && semesterErhoeht != null) {
                 semesterErhoeht.accept(vorher);
             }
@@ -342,7 +351,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
             }
         });
 
-        TreeTableColumn<PlanerKnoten, PlanerKnoten> name = baumSpalte("Semester");
+        TreeTableColumn<PlanerKnoten, PlanerKnoten> name = baumSpalte(Sprache.t("Semester", "Semester"));
         name.setSortable(false);
         name.setReorderable(false);
         // Der Name nimmt als einzige Spalte den Rest der Breite (die anderen sind fest), mindestens 190 px.
@@ -359,7 +368,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
                 setTextOverrun(javafx.scene.control.OverrunStyle.CLIP);
                 stylen();
                 setTooltip(leer || k == null ? null : TooltipFabrik.geteilt(k.name()
-                        + (k.art() == Art.SEMESTER ? "\nDoppelklick: als aktuelles Semester festlegen." : "")));
+                        + (k.art() == Art.SEMESTER ? Sprache.t("\nDoppelklick: als aktuelles Semester festlegen.", "\nDouble-click: set as current semester.") : "")));
             }
 
             @Override
@@ -375,9 +384,9 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
             }
         });
 
-        TreeTableColumn<PlanerKnoten, PlanerKnoten> eingeplant = cpSpalte("Gepl.", "Eingeplant (" + Leistungseinheit.name() + ")", "-token-akzent", "-token-akzent",
+        TreeTableColumn<PlanerKnoten, PlanerKnoten> eingeplant = cpSpalte(Sprache.t("Gepl.", "Sched."), Sprache.t("Eingeplant (", "Scheduled (") + "" + Leistungseinheit.name() + ")", "-token-akzent", "-token-akzent",
                 PlanerKnoten::eingeplanteCp);
-        TreeTableColumn<PlanerKnoten, PlanerKnoten> bestanden = cpSpalte("Best.", "Bestanden (" + Leistungseinheit.name() + ")", "-konto-plus", "-konto-plus",
+        TreeTableColumn<PlanerKnoten, PlanerKnoten> bestanden = cpSpalte(Sprache.t("Best.", "Passed"), Sprache.t("Bestanden (", "Passed (") + "" + Leistungseinheit.name() + ")", "-konto-plus", "-konto-plus",
                 PlanerKnoten::bestandeneCp);
 
         baum.getColumns().add(warn);
@@ -617,34 +626,34 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
     /** Anerkannte Module: nur anzeigen, kein Einplanen. Doppelklick öffnet die Versuchsseite. */
     private void anerkanntAnzeigen() {
         TableView<ModulZeile> tabelle = new TableView<>();
-        tabelle.getColumns().add(ModulZelle.spalte("Modul", modulNamen(), ModulZeile::id, ModulZeile::name));
+        tabelle.getColumns().add(ModulZelle.spalte(COL_MODUL, modulNamen(), ModulZeile::id, ModulZeile::name));
         tabelle.getColumns().add(zahlenSpalte(Leistungseinheit.name(), ModulZeile::creditPoints));
-        tabelle.getColumns().add(BereichsChip.spalte("Bereich", ModulZeile::bereichName, ModulZeile::bereichFarbe));
-        tabelle.getColumns().add(spalte("Note",
+        tabelle.getColumns().add(BereichsChip.spalte(COL_BEREICH, ModulZeile::bereichName, ModulZeile::bereichFarbe));
+        tabelle.getColumns().add(spalte(Sprache.t("Note", "Grade"),
                 m -> Formularbausteine.leerAlsStrich(
                         Notenformat.anzeige(m.status() == ModulStatus.BESTANDEN, m.note()))));
-        tabelle.getColumns().add(spalte("Kommentar", m -> m.hatKommentar() ? Symbole.ERLEDIGT : "–"));
+        tabelle.getColumns().add(spalte(Sprache.t("Kommentar", "Comment"), m -> m.hatKommentar() ? Symbole.ERLEDIGT : "–"));
         // Nur ein Haken: mittig, obwohl die Spalte "Kommentar" heißt.
         tabelle.getColumns().get(tabelle.getColumns().size() - 1).getProperties().put("ausrichtung", "mitte");
-        tabelleEinstellen(tabelle, "Noch keine anerkannten Module.");
+        tabelleEinstellen(tabelle, Sprache.t("Noch keine anerkannten Module.", "No recognized modules yet."));
         tabelle.getItems().setAll(anerkannt());
 
-        mitte.getChildren().addAll(titelZeile("Anerkannt"), tabelle);
+        mitte.getChildren().addAll(titelZeile(Sprache.t("Anerkannt", "Recognized")), tabelle);
     }
 
     private void nichtEingeplantAnzeigen() {
         TableView<ModulZeile> tabelle = new TableView<>();
-        tabelle.getColumns().add(ModulZelle.spalte("Modul", modulNamen(), ModulZeile::id, ModulZeile::name));
+        tabelle.getColumns().add(ModulZelle.spalte(COL_MODUL, modulNamen(), ModulZeile::id, ModulZeile::name));
         tabelle.getColumns().add(zahlenSpalte(Leistungseinheit.name(), ModulZeile::creditPoints));
-        tabelle.getColumns().add(BereichsChip.spalte("Bereich", ModulZeile::bereichName, ModulZeile::bereichFarbe));
-        tabelle.getColumns().add(spalte("Angeboten", PlanerSeite::angebotenText));
-        tabelle.getColumns().add(zahlenSpalte("Fehlversuche", ModulZeile::fehlversuche));
+        tabelle.getColumns().add(BereichsChip.spalte(COL_BEREICH, ModulZeile::bereichName, ModulZeile::bereichFarbe));
+        tabelle.getColumns().add(spalte(Sprache.t("Angeboten", "Offered"), PlanerSeite::angebotenText));
+        tabelle.getColumns().add(zahlenSpalte(Sprache.t("Fehlversuche", "Failed attempts"), ModulZeile::fehlversuche));
         tabelle.getColumns().add(versuchSpalte()); // der nächste Versuch
-        tabelleEinstellen(tabelle, "Alle offenen Module sind eingeplant.");
+        tabelleEinstellen(tabelle, Sprache.t("Alle offenen Module sind eingeplant.", "All open modules are scheduled."));
         tabelle.getItems().setAll(nichtEingeplant());
 
-        mitte.getChildren().addAll(titelZeile("Nicht eingeplant"),
-                Formularbausteine.grauerText("Diese Module haben keinen eingeplanten Versuch."),
+        mitte.getChildren().addAll(titelZeile(Sprache.t("Nicht eingeplant", "Not scheduled")),
+                Formularbausteine.grauerText(Sprache.t("Diese Module haben keinen eingeplanten Versuch.", "These modules have no scheduled attempt.")),
                 new Label(AnsichtText.ZUM_EINPLANEN_LINKS_EIN_SEMESTER), tabelle);
     }
 
@@ -659,15 +668,15 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         // Spalten wie überall: ⚠ | Modul | CP | Bereich | Ergebnis | Termin | Versuch | Datum | Aktionen.
         // Nur "Bereich" wächst; Modul ist fest nach Kürzel, alle anderen sind fest und schmal, damit die
         // Aktionsspalte in der Mitte nie abgeschnitten wird (Nachbesserung 6).
-        tabelle.getColumns().add(ModulZelle.spalte("Modul", modulNamen(), PlanerZeile::modulId, PlanerZeile::name));
+        tabelle.getColumns().add(ModulZelle.spalte(COL_MODUL, modulNamen(), PlanerZeile::modulId, PlanerZeile::name));
         tabelle.getColumns().add(zahlenSpalte(Leistungseinheit.name(), PlanerZeile::creditPoints));
-        tabelle.getColumns().add(BereichsChip.spalte("Bereich", PlanerZeile::bereichName, PlanerZeile::bereichFarbe, true));
+        tabelle.getColumns().add(BereichsChip.spalte(COL_BEREICH, PlanerZeile::bereichName, PlanerZeile::bereichFarbe, true));
         tabelle.getColumns().add(Formularbausteine.ergebnisSpalte(PlanerZeile::ergebnis, PlanerZeile::note));
-        tabelle.getColumns().add(spalte("Termin", z -> Formularbausteine.terminText(z.terminNr())));
+        tabelle.getColumns().add(spalte(COL_TERMIN, z -> Formularbausteine.terminText(z.terminNr())));
         TableColumn<PlanerZeile, PlanerZeile> versuchSpalte = planerVersuchSpalte();
         tabelle.getColumns().add(versuchSpalte);
         // Schmale Spalte "Datum" (Klausurdatum des Versuchs), zentriert, "–" wenn leer.
-        TableColumn<PlanerZeile, String> datumSpalte = spalte("Datum",
+        TableColumn<PlanerZeile, String> datumSpalte = spalte(COL_DATUM,
                 z -> z.datum() == null ? "–" : Datumsformat.datum(z.datum()));
         tabelle.getColumns().add(datumSpalte);
         // Nur Anzeige: Haken, wenn das Modul in einem Lernplan dieses Semesters angehakt ist (Tooltip: Name des Plans).
@@ -724,33 +733,32 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         VBox verschiebenFormular = new VBox(6);
         sichtbar(verschiebenFormular, false);
         tabelle.getColumns().add(aktionsSpalte(List.of(
-                new TabellenAktion<PlanerZeile>(Symbole.BEARBEITEN, "Versuch bearbeiten", Formularbausteine.SYMBOL_GRAU,
+                new TabellenAktion<PlanerZeile>(Symbole.BEARBEITEN, Sprache.t("Versuch bearbeiten", "Edit attempt"), Formularbausteine.SYMBOL_GRAU,
                         z -> bearbeiten.accept(z.versuchId())),
                 new TabellenAktion<PlanerZeile>("↔", "Verschieben", Formularbausteine.SYMBOL_GRAU,
                         z -> verschiebenZeigen(verschiebenFormular, z, semester), PlanerZeile::eingeplant),
-                new TabellenAktion<PlanerZeile>(Symbole.ENTFERNEN, "Versuch entfernen", Formularbausteine.SYMBOL_ROT,
+                new TabellenAktion<PlanerZeile>(Symbole.ENTFERNEN, Sprache.t("Versuch entfernen", "Remove attempt"), Formularbausteine.SYMBOL_ROT,
                         z -> entfernen(z, semester)))));
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         tabelle.setPlaceholder(new Label(AnsichtText.IN_DIESEM_SEMESTER_GIBT_ES));
         Formularbausteine.spaltenBreiten(tabelle);
         // Endgültige feste Breiten (px): CP 40, Bereich 70, Ergebnis 72, Termin 70, Versuch 60, Datum 80, Lernplan 72.
         for (TableColumn<PlanerZeile, ?> spalte : tabelle.getColumns()) {
-            double breite = Leistungseinheit.name().equals(spalte.getText()) ? 40 : switch (String.valueOf(spalte.getText())) {
-                case "Bereich" -> 70;
-                case "Termin" -> 70;
-                case "Versuch" -> 60;
-                case "Datum" -> 80;
-                case LernplanText.PLANER_SPALTE -> HakenSpalte.ANZEIGE_BREITE;
-                default -> 0;
-            };
+            String kopf = String.valueOf(spalte.getText());
+            double breite = Leistungseinheit.name().equals(kopf) ? 40
+                    : COL_BEREICH.equals(kopf) || COL_TERMIN.equals(kopf) ? 70
+                    : COL_VERSUCH.equals(kopf) ? 60
+                    : COL_DATUM.equals(kopf) ? 80
+                    : LernplanText.PLANER_SPALTE.equals(kopf) ? HakenSpalte.ANZEIGE_BREITE
+                    : 0;
             if (breite > 0) {
                 spalte.setMinWidth(breite);
                 spalte.setPrefWidth(breite);
                 spalte.setMaxWidth(breite);
             }
-            if ("Modul".equals(spalte.getText())) { // Nachbesserung 6: Modul fest nach Kürzel, es wächst nur "Bereich"
+            if (COL_MODUL.equals(spalte.getText())) { // Nachbesserung 6: Modul fest nach Kürzel, es wächst nur "Bereich"
                 Formularbausteine.modulSpalteNachKuerzel(spalte, modulNamen().values());
-            } else if ("Bereich".equals(spalte.getText())) {
+            } else if (COL_BEREICH.equals(spalte.getText())) {
                 spalte.setMaxWidth(Double.MAX_VALUE);
             }
         }
@@ -851,16 +859,15 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
     private static void spaltenAnInhaltLegen(TableView<PlanerZeile> tabelle) {
         List<PlanerZeile> zeilen = tabelle.getItems();
         for (TableColumn<PlanerZeile, ?> spalte : tabelle.getColumns()) {
-            double noetig = switch (String.valueOf(spalte.getText())) {
-                case "Bereich" -> zeilen.stream().map(PlanerZeile::bereichName).filter(n -> n != null && !n.isBlank()).distinct()
-                        .mapToDouble(BereichsChip::breite).max().orElse(0) + 14; // 6 px Innenabstand links und rechts plus 2 px Luft
-                case "Termin" -> zeilen.stream().mapToDouble(z -> Formularbausteine.zellenBreite(Formularbausteine.terminText(z.terminNr()), false)).max().orElse(0);
-                case "Versuch" -> zeilen.stream().mapToDouble(z -> Formularbausteine.zellenBreite(String.valueOf(z.versuchText()),
-                        z.warnstufe() != de.studienplaner.service.Warnstufe.KEINE)).max().orElse(0);
-                case "Datum" -> zeilen.stream().mapToDouble(z -> Formularbausteine.zellenBreite(z.datum() == null ? "–" : Datumsformat.datum(z.datum()), false)).max().orElse(0);
-                default -> 0;
-            };
-            if ("Bereich".equals(spalte.getText())) {
+            String kopf = String.valueOf(spalte.getText());
+            double noetig = COL_BEREICH.equals(kopf) ? zeilen.stream().map(PlanerZeile::bereichName).filter(n -> n != null && !n.isBlank()).distinct()
+                        .mapToDouble(BereichsChip::breite).max().orElse(0) + 14 // 6 px Innenabstand links und rechts plus 2 px Luft
+                    : COL_TERMIN.equals(kopf) ? zeilen.stream().mapToDouble(z -> Formularbausteine.zellenBreite(Formularbausteine.terminText(z.terminNr()), false)).max().orElse(0)
+                    : COL_VERSUCH.equals(kopf) ? zeilen.stream().mapToDouble(z -> Formularbausteine.zellenBreite(String.valueOf(z.versuchText()),
+                        z.warnstufe() != de.studienplaner.service.Warnstufe.KEINE)).max().orElse(0)
+                    : COL_DATUM.equals(kopf) ? zeilen.stream().mapToDouble(z -> Formularbausteine.zellenBreite(z.datum() == null ? "–" : Datumsformat.datum(z.datum()), false)).max().orElse(0)
+                    : 0;
+            if (COL_BEREICH.equals(spalte.getText())) {
                 // die einzige wachsende Spalte: sie möchte den längsten Chip zeigen, nimmt aber nur den freien Platz; ein langer Name bricht im Chip um
                 // (nie "…"), deshalb ist sie mindestens so breit wie das längste Wort
                 double wort = zeilen.stream().map(PlanerZeile::bereichName).filter(n -> n != null && !n.isBlank()).distinct()
@@ -903,7 +910,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
     private Runnable lernplanRueckweg;
 
     /**
-     * Der Weg zurück, den "Abbrechen" im Formular "Versuch einplanen" geht (der Ort, von dem man kam); nach dem ersten Speichern oder Abbrechen entfällt er,
+     * Der Weg zurück, den Sprache.t("Abbrechen", "Cancel") im Formular "Versuch einplanen" geht (der Ort, von dem man kam); nach dem ersten Speichern oder Abbrechen entfällt er,
      * außer beim Einstieg aus dem Lern-Planer: Dann heißt der Knopf nach dem Speichern "Zurück zum Lern-Planer" und führt dorthin.
      */
     void abbrechenRueckwegSetzen(Runnable zurueck) {
@@ -941,7 +948,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
 
     /**
      * Öffnet das Formular "Versuch bearbeiten · Modul" für diesen Versuch, genau als hätte man ihn in der Tabelle zum Bearbeiten angeklickt (Zeile gewählt);
-     * "Abbrechen" führt danach über den Rückweg zum Ausgangsort. Gibt es den Versuch im gezeigten Semester nicht, bleibt alles leer.
+     * Sprache.t("Abbrechen", "Cancel") führt danach über den Rückweg zum Ausgangsort. Gibt es den Versuch im gezeigten Semester nicht, bleibt alles leer.
      */
     void versuchBearbeiten(long versuchId) {
         if (semesterTabelle == null || aktuellesBearbeiten == null) {
@@ -1046,7 +1053,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
 
     /** Spalte "Versuch" der Semestertabelle: Text vom Service, beim letzten möglichen Versuch orange. */
     private static TableColumn<PlanerZeile, PlanerZeile> planerVersuchSpalte() {
-        TableColumn<PlanerZeile, PlanerZeile> spalte = spalte("Versuch", z -> z);
+        TableColumn<PlanerZeile, PlanerZeile> spalte = spalte(COL_VERSUCH, z -> z);
 
         spalte.setCellFactory(s -> new TableCell<>() {
             @Override
@@ -1055,7 +1062,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
                 setText(leer || z == null ? null : z.versuchText());
                 boolean letzter = !leer && z != null && z.warnstufe() == Warnstufe.LETZTER_VERSUCH;
                 setStyle(letzter ? "-fx-text-fill: -token-hinweis; -fx-font-weight: bold;" : "");
-                setTooltip(letzter ? TooltipFabrik.geteilt("Letzter möglicher Versuch") : null);
+                setTooltip(letzter ? TooltipFabrik.geteilt(Sprache.t("Letzter möglicher Versuch", "Last possible attempt")) : null);
             }
         });
         return spalte;
@@ -1067,7 +1074,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
      */
     private void tabelleEinstellen(TableView<ModulZeile> tabelle, String leerText) {
         tabelle.getColumns().add(aktionsSpalte(List.of(new TabellenAktion<ModulZeile>(
-                Symbole.BEARBEITEN, "Versuchsseite öffnen", Formularbausteine.SYMBOL_GRAU, this::versucheOeffnen))));
+                Symbole.BEARBEITEN, Sprache.t("Versuchsseite öffnen", "Open attempts page"), Formularbausteine.SYMBOL_GRAU, this::versucheOeffnen))));
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         Formularbausteine.spaltenBreiten(tabelle);
         tabelle.setPlaceholder(new Label(leerText));
@@ -1105,7 +1112,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         List<Integer> semester = modulService.semesterFuerVersuch(modul.versuchId()).stream()
                 .filter(n -> n != vonSemester || modulService.termineFuerVersuch(modul.versuchId(), n).size() > 1)
                 .toList();
-        auswahlFuellen(ziel, semester, "Semester auswählen", "kein passendes freies Semester");
+        auswahlFuellen(ziel, semester, Sprache.t("Semester auswählen", "Choose semester"), Sprache.t("kein passendes freies Semester", "no suitable free semester"));
         // Termin im Zielsemester; Vorauswahl = bisheriger Termin (soweit möglich).
         ComboBox<Integer> termin = new ComboBox<>();
         Integer bisherigerTermin = modul.versuchText().contains("2. Termin") ? 2 : 1;
@@ -1122,7 +1129,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         // Fehlerkonzept: Ohne Zielsemester ist der Knopf grau und das Feld rot; der Klick zeigt die Blase.
         Formularbausteine.GrundKnopf verschiebenKnopf = new Formularbausteine.GrundKnopf(verschieben);
         java.util.function.Supplier<List<Sprechblase.Ziel>> verschiebenFehler = () -> Pflichtfelder.ziele(
-                Pflichtfelder.Pflichtfeld.auswahl("ein Semester", ziel.getValue() != null, ziel));
+                Pflichtfelder.Pflichtfeld.auswahl(Sprache.t("ein Semester", "a semester"), ziel.getValue() != null, ziel));
         verschieben.setOnAction(event -> {
             if (!FehlerKonzept.zeigen(verschiebenFehler.get(), verschiebenKnopf)) {
                 verschieben(modul, vonSemester, ziel.getValue(), termin.getValue() == null ? 1 : termin.getValue(), verschiebenKnopf);
@@ -1149,7 +1156,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
             modulService.planungVerschieben(modul.modulId(), vonSemester, zielSemester, terminNr);
             neuLaden();
             zeigeMeldung("'" + modul.name() + "': Versuch auf " + semesterName(zielSemester)
-                            + Formularbausteine.terminZusatz(terminNr) + " verschoben.",
+                            + Formularbausteine.terminZusatz(terminNr) + Sprache.t(" verschoben.", " moved."),
                     Color.GREEN);
         } catch (IllegalArgumentException fehler) {
             FehlerKonzept.amKnopf(fehler.getMessage(), knopf);
@@ -1157,7 +1164,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
     }
 
     /**
-     * ✕: entfernt den Versuch dieser Zeile nach Rückfrage (Standard "Abbrechen").
+     * ✕: entfernt den Versuch dieser Zeile nach Rückfrage (Standard Sprache.t("Abbrechen", "Cancel")).
      * Eingeplant: rausnehmen (ausplanen, R5). Mit Ergebnis: Versuch löschen (versuchLoeschen),
      * die Rückfrage sagt "Das Ergebnis geht verloren." Danach alles neu laden.
      */
@@ -1165,7 +1172,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         boolean eingeplant = zeile.eingeplant();
         boolean ja = eingeplant
                 ? Formularbausteine.bestaetigen(de.studienplaner.service.RueckfrageText.versuchRausnehmen(zeile.name(), semesterName(semester)),
-                        "Rausnehmen", "Abbrechen", true)
+                        Sprache.t("Rausnehmen", "Take out"), Sprache.t("Abbrechen", "Cancel"), true)
                 : Formularbausteine.loeschen(VersuchLoeschenText.frage(true));
         if (!ja) {
             return;
@@ -1179,7 +1186,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
             LoeschSchutz.ausfuehren(() -> modulService.versuchLoeschen(zeile.versuchId()));
             neuLaden();
             zeigeMeldung("'" + zeile.name() + "': Versuch für " + semesterName(semester)
-                    + (eingeplant ? " ausgeplant." : " gelöscht."), Color.GREEN);
+                    + (eingeplant ? Sprache.t(" ausgeplant.", " unscheduled.") : Sprache.t(" gelöscht.", " deleted.")), Color.GREEN);
         } catch (IllegalArgumentException fehler) {
             zeigeMeldung(fehler.getMessage(), Color.RED);
         }

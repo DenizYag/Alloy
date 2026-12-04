@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.FensterText;
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.ModulZeile;
@@ -109,7 +111,7 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
                 return null;
             }
         });
-        Formularbausteine.platzhalterAuswahl(box, "Modul (optional)");
+        Formularbausteine.platzhalterAuswahl(box, Sprache.t("Modul (optional)", "Module (optional)"));
     }
 
     private ModulZeile modul(Long id) {
@@ -119,10 +121,10 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
     // ---------------------------------------------------------------- To-do
 
     private Node todoReiter() {
-        todoText.setPromptText("Neues To-do eintippen, Enter legt es an");
+        todoText.setPromptText(Sprache.t("Neues To-do eintippen, Enter legt es an", "Type a new to-do, Enter adds it"));
         todoText.setOnAction(e -> todoSpeichern());
         KalenderFormular.datumFeldEinrichten(todoFaellig);
-        Formularbausteine.optional(todoFaellig, "Leer = ohne Fälligkeit.");
+        Formularbausteine.optional(todoFaellig, Sprache.t("Leer = ohne Fälligkeit.", "Empty = no due date."));
         todoFaellig.setPrefWidth(150);
         modulAuswahl(todoModul);
         todoModul.setPrefWidth(200);
@@ -137,7 +139,7 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
         eingabe.getStyleClass().add("todo-eingabe");
 
         // Wunsch des Nutzers: „Alle“ zuerst und als Standard
-        todoFilter = new ReiterLeiste(i -> todosLaden(), "Alle", "Offen", "Erledigt");
+        todoFilter = new ReiterLeiste(i -> todosLaden(), Sprache.t("Alle", "All"), Sprache.t("Offen", "Open"), Sprache.t("Erledigt", "Done"));
         todoListe.getStyleClass().add("todo-liste");
         todoListe.setCellFactory(l -> new ToDoZelle());
         todoListe.setPlaceholder(Formularbausteine.beschriftung(ProduktivText.TODO_LEER));
@@ -154,7 +156,7 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
         todosLaden();
         todoText.textProperty().addListener((o, a, n) -> todoGrund.setFehler(n == null || n.isBlank() ? ProduktivText.TODO_TEXT_FEHLT : null));
         todoGrund.setFehler(ProduktivText.TODO_TEXT_FEHLT);
-        Label hinweis = Formularbausteine.grauerText("Kreis anklicken (oder Leertaste) hakt ab; Doppelklick bearbeitet.");
+        Label hinweis = Formularbausteine.grauerText(Sprache.t("Kreis anklicken (oder Leertaste) hakt ab; Doppelklick bearbeitet.", "Click the circle (or press Space) to tick off; double-click to edit."));
         VBox links = new VBox(10, eingabe, todoFilter, todoListe, hinweis);
         links.setPrefWidth(640);
         links.setMaxWidth(640);
@@ -171,7 +173,7 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
                 return null;
             }
         });
-        Formularbausteine.platzhalterAuswahl(todoModulFilter, "Alle Module");
+        Formularbausteine.platzhalterAuswahl(todoModulFilter, Sprache.t("Alle Module", "All modules"));
         todoModulFilter.getItems().add(0, null);
         todoModulFilter.setMaxWidth(Double.MAX_VALUE);
         todoModulFilter.valueProperty().addListener((o, a, n) -> {
@@ -181,7 +183,8 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
         });
         todoZahlen.setHgap(16);
         todoZahlen.setVgap(6);
-        VBox rechts = new VBox(10, Formularbausteine.abschnittskopf("Überblick"), todoZahlen, Formularbausteine.abschnittskopf("Nach Modul"),
+        VBox rechts = new VBox(10, Formularbausteine.abschnittskopf(Sprache.t("Überblick", "Overview")), todoZahlen,
+                Formularbausteine.abschnittskopf(Sprache.t("Nach Modul", "By module")),
                 todoModulFilter);
         rechts.setPrefWidth(300);
         rechts.setMinWidth(300);
@@ -212,7 +215,7 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
             }
             Button kreis = new Button(t.erledigt() ? Symbole.ERLEDIGT : "");
             kreis.getStyleClass().addAll("todo-kreis", t.erledigt() ? "todo-kreis-an" : "todo-kreis-aus");
-            kreis.setTooltip(TooltipFabrik.geteilt(t.erledigt() ? "Wieder offen" : "Erledigt"));
+            kreis.setTooltip(TooltipFabrik.geteilt(t.erledigt() ? Sprache.t("Wieder offen", "Reopen") : Sprache.t("Erledigt", "Done")));
             kreis.setOnAction(e -> {
                 dienst.todoErledigt(t.id(), !t.erledigt());
                 todosLaden();
@@ -225,7 +228,7 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
             HBox karte = new HBox(10, kreis, text);
             karte.setAlignment(Pos.CENTER_LEFT);
             if (t.faellig() != null) {
-                Label f = new Label((t.ueberfaellig() ? "⚠ " : t.heuteFaellig() ? "Heute · " : "") + TAG.format(t.faellig()));
+                Label f = new Label((t.ueberfaellig() ? "⚠ " : t.heuteFaellig() ? Sprache.t("Heute · ", "Today · ") : "") + TAG.format(t.faellig()));
                 f.getStyleClass().addAll("todo-schild", t.ueberfaellig() ? "todo-schild-alt" : t.heuteFaellig() ? "todo-schild-heute" : "todo-schild-normal");
                 f.setMinWidth(Region.USE_PREF_SIZE);
                 karte.getChildren().add(f);
@@ -238,9 +241,9 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
                 m.setTooltip(TooltipFabrik.geteilt(m.getText()));
                 karte.getChildren().add(m);
             }
-            Button bearbeiten = Formularbausteine.symbolKnopf(Symbole.BEARBEITEN, "Bearbeiten", Formularbausteine.SYMBOL_GRAU);
+            Button bearbeiten = Formularbausteine.symbolKnopf(Symbole.BEARBEITEN, Sprache.t("Bearbeiten", "Edit"), Formularbausteine.SYMBOL_GRAU);
             bearbeiten.setOnAction(e -> todoBearbeiten(t));
-            Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, "Löschen", Formularbausteine.SYMBOL_ROT);
+            Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, Sprache.t("Löschen", "Delete"), Formularbausteine.SYMBOL_ROT);
             weg.setOnAction(e -> todoLoeschen(t));
             karte.getChildren().addAll(bearbeiten, weg);
             karte.getStyleClass().add("todo-karte");
@@ -276,13 +279,14 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
         todoListe.setItems(FXCollections.observableArrayList(ProduktivService.gefiltert(alle, filter, modul)));
         ProduktivService.ToDoZahlen z = ProduktivService.ToDoZahlen.aus(ProduktivService.gefiltert(alle, 0, modul));
         if (todoFilter != null) {
-            todoFilter.knoepfeFuerTest().get(0).setText("Alle (" + (z.offen() + z.erledigt()) + ")");
-            todoFilter.knoepfeFuerTest().get(1).setText("Offen (" + z.offen() + ")");
-            todoFilter.knoepfeFuerTest().get(2).setText("Erledigt (" + z.erledigt() + ")");
+            todoFilter.knoepfeFuerTest().get(0).setText(Sprache.t("Alle (", "All (") + (z.offen() + z.erledigt()) + ")");
+            todoFilter.knoepfeFuerTest().get(1).setText(Sprache.t("Offen (", "Open (") + z.offen() + ")");
+            todoFilter.knoepfeFuerTest().get(2).setText(Sprache.t("Erledigt (", "Done (") + z.erledigt() + ")");
         }
         todoZahlen.getChildren().clear();
-        String[][] zeilen = {{"Offen", String.valueOf(z.offen())}, {"Davon überfällig", z.ueberfaellig() == 0 ? "0" : "⚠ " + z.ueberfaellig()},
-                {"Heute fällig", String.valueOf(z.heute())}, {"Erledigt", "✓ " + z.erledigt()}};
+        String[][] zeilen = {{Sprache.t("Offen", "Open"), String.valueOf(z.offen())},
+                {Sprache.t("Davon überfällig", "Of which overdue"), z.ueberfaellig() == 0 ? "0" : "⚠ " + z.ueberfaellig()},
+                {Sprache.t("Heute fällig", "Due today"), String.valueOf(z.heute())}, {Sprache.t("Erledigt", "Done"), "✓ " + z.erledigt()}};
         for (int i = 0; i < zeilen.length; i++) {
             Label wert = new Label(zeilen[i][1]);
             wert.getStyleClass().add(i == 1 && z.ueberfaellig() > 0 ? "todo-ueberfaellig" : "leben-wert");
@@ -318,7 +322,7 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
         todoFaellig.setValue(null);
         todoFaellig.getEditor().clear();
         todoModul.setValue(null);
-        todoKnopf.setText("Hinzufügen");
+        todoKnopf.setText(Sprache.t("Hinzufügen", "Add"));
     }
 
     private void todoBearbeiten(ToDoZeile t) {
@@ -326,12 +330,12 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
         todoText.setText(t.text());
         todoFaellig.setValue(t.faellig());
         todoModul.setValue(modul(t.modulId()));
-        todoKnopf.setText("Speichern");
+        todoKnopf.setText(Sprache.t("Speichern", "Save"));
         todoText.requestFocus();
     }
 
     private void todoLoeschen(ToDoZeile t) {
-        if (Formularbausteine.loeschen("To-do " + de.studienplaner.service.RueckfrageText.nameLoeschen(t.text()))) {
+        if (Formularbausteine.loeschen(Sprache.t("To-do ", "To-do ") +de.studienplaner.service.RueckfrageText.nameLoeschen(t.text()))) {
             dienst.todoLoeschen(t.id());
             if (Objects.equals(todoBearbeitet, t.id())) {
                 todoLeeren();
@@ -343,7 +347,7 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
     // ---------------------------------------------------------------- Notizen
 
     private Node notizReiter() {
-        suche.setPromptText("Notizen durchsuchen");
+        suche.setPromptText(Sprache.t("Notizen durchsuchen", "Search notes"));
         suche.getStyleClass().add("notiz-suche");
         suche.textProperty().addListener((o, a, n) -> notizenLaden());
         liste.getStyleClass().add("notiz-liste");
@@ -359,7 +363,7 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
                 Label t = new Label(n.titel());
                 t.getStyleClass().add("notiz-karte-titel");
                 String inhalt = n.text() == null ? "" : n.text().strip().replaceAll("\\s+", " ");
-                Label vorschau = new Label(inhalt.isEmpty() ? "Noch kein Text" : inhalt.length() > 90 ? inhalt.substring(0, 90).strip() : inhalt);
+                Label vorschau = new Label(inhalt.isEmpty() ? Sprache.t("Noch kein Text", "No text yet") : inhalt.length() > 90 ? inhalt.substring(0, 90).strip() : inhalt);
                 vorschau.getStyleClass().add("notiz-karte-vorschau");
                 vorschau.setWrapText(true);
                 vorschau.setMaxHeight(36);
@@ -399,14 +403,15 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
             }
         });
         Button export = new Button(AnsichtText.EXPORTIEREN);
-        export.setTooltip(TooltipFabrik.geteilt("Die gewählte Notiz als .txt-Datei speichern."));
+        export.setTooltip(TooltipFabrik.geteilt(Sprache.t("Die gewählte Notiz als .txt-Datei speichern.", "Save the selected note as a .txt file.")));
         export.setOnAction(e -> exportieren(false));
         Button alle = new Button(AnsichtText.ALLE_EXPORTIEREN);
-        alle.setTooltip(TooltipFabrik.geteilt("Alle Notizen als .txt-Dateien in einen Ordner speichern."));
+        alle.setTooltip(TooltipFabrik.geteilt(Sprache.t("Alle Notizen als .txt-Dateien in einen Ordner speichern.", "Save all notes as .txt files in a folder.")));
         alle.setOnAction(e -> exportieren(true));
-        Ablagefeld ziehen = new Ablagefeld("NOTIZEN IMPORTIEREN", "Textdateien (.txt), auch mehrere: jede wird eine Notiz", List.of(".txt"),
+        Ablagefeld ziehen = new Ablagefeld(Sprache.t("NOTIZEN IMPORTIEREN", "IMPORT NOTES"),
+                Sprache.t("Textdateien (.txt), auch mehrere: jede wird eine Notiz", "Text files (.txt), several allowed: each becomes a note"), List.of(".txt"),
                 () -> {
-                    List<java.io.File> dateien = LifestyleImporte.waehlen(liste, "Notizen importieren", "Textdateien", List.of(".txt"));
+                    List<java.io.File> dateien = LifestyleImporte.waehlen(liste, Sprache.t("Notizen importieren", "Import notes"), Sprache.t("Textdateien", "Text files"),List.of(".txt"));
                     if (!dateien.isEmpty()) {
                         importieren(dateien);
                     }
@@ -414,7 +419,7 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
         modulAuswahl(notizFilter);
         notizFilter.getItems().add(0, null);
         notizFilter.setMaxWidth(Double.MAX_VALUE);
-        Formularbausteine.platzhalterAuswahl(notizFilter, "Alle Module");
+        Formularbausteine.platzhalterAuswahl(notizFilter, Sprache.t("Alle Module", "All modules"));
         notizFilter.setValue(modul(startModulId));
         notizFilter.valueProperty().addListener((o, a, n) -> notizenLaden());
         VBox links = new VBox(8, suche, notizFilter, liste, new HBox(8, neu, export, alle), ziehen);
@@ -422,15 +427,16 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
         links.setPrefWidth(360);
         links.setMinWidth(360);
 
-        titel.setPromptText("Titel");
+        titel.setPromptText(Sprache.t("Titel", "Title"));
         titel.getStyleClass().add("notiz-titel");
         modulAuswahl(notizModul);
         notizModul.setPrefWidth(240);
         text.setWrapText(true);
-        text.setPromptText("Schreib hier deine Notiz.");
+        text.setPromptText(Sprache.t("Schreib hier deine Notiz.", "Write your note here."));
         text.getStyleClass().add("notiz-text");
-        HBox knoepfe = Formularbausteine.formularKnoepfe("Speichern", "Abbrechen", this::notizSpeichern,
-                () -> notizZeigen(notizId == null ? null : liste.getSelectionModel().getSelectedItem()), this::notizLoeschen, "Notiz löschen", null);
+        HBox knoepfe = Formularbausteine.formularKnoepfe(Sprache.t("Speichern", "Save"), Sprache.t("Abbrechen", "Cancel"), this::notizSpeichern,
+                () -> notizZeigen(notizId == null ? null : liste.getSelectionModel().getSelectedItem()), this::notizLoeschen,
+                Sprache.t("Notiz löschen", "Delete note"), null);
         notizSpeichern = Formularbausteine.speichernKnopf(knoepfe);
         notizGeaendert.getStyleClass().add("notiz-karte-datum");
         HBox meta = new HBox(12, notizModul, notizGeaendert);
@@ -466,8 +472,11 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
             }
         }
         notizenLaden();
-        Statusband.zeigen(MeldungBox.Typ.ERFOLG, neu + (neu == 1 ? " Notiz" : " Notizen") + " angelegt"
-                + (uebersprungen > 0 ? ", " + uebersprungen + " Datei(en) übersprungen (keine .txt oder zu groß)." : "."));
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, Sprache.englisch()
+                ? neu + (neu == 1 ? " note" : " notes") + " created"
+                        + (uebersprungen > 0 ? ", " + uebersprungen + " file(s) skipped (not .txt or too large)." : ".")
+                : neu + (neu == 1 ? " Notiz" : " Notizen") + " angelegt"
+                        + (uebersprungen > 0 ? ", " + uebersprungen + " Datei(en) übersprungen (keine .txt oder zu groß)." : "."));
         return neu;
     }
 
@@ -475,14 +484,15 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
         List<NotizZeile> wahl = alle ? dienst.notizen(profilId, "") : liste.getSelectionModel().getSelectedItem() == null ? List.of()
                 : List.of(liste.getSelectionModel().getSelectedItem());
         if (wahl.isEmpty()) {
-            FehlerKonzept.amKnopf(alle ? "Es gibt noch keine Notiz." : "Wähle links zuerst eine Notiz.", liste);
+            FehlerKonzept.amKnopf(alle ? Sprache.t("Es gibt noch keine Notiz.", "There is no note yet.")
+                    : Sprache.t("Wähle links zuerst eine Notiz.", "Choose a note on the left first."), liste);
             return;
         }
         javafx.stage.DirectoryChooser ordner = new javafx.stage.DirectoryChooser();
-        ordner.setTitle("Ordner für die .txt-Dateien");
+        ordner.setTitle(Sprache.t("Ordner für die .txt-Dateien", "Folder for the .txt files"));
         java.io.File ziel = ordner.showDialog(getScene() == null ? null : getScene().getWindow());
         if (ziel != null) {
-            Statusband.zeigen(MeldungBox.Typ.ERFOLG, exportieren(wahl, ziel.toPath()) + " Datei(en) gespeichert.");
+            Statusband.zeigen(MeldungBox.Typ.ERFOLG, exportieren(wahl, ziel.toPath()) + Sprache.t(" Datei(en) gespeichert.", " file(s) saved."));
         }
     }
 
@@ -526,7 +536,7 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
         titel.setText(n == null ? "" : n.titel());
         text.setText(n == null ? "" : n.text());
         notizModul.setValue(n == null ? notizFilter.getValue() : modul(n.modulId())); // eine neue Notiz bekommt das gefilterte Modul
-        notizGeaendert.setText(n == null || n.geaendert() == null ? "Neue Notiz" : "Zuletzt geändert am " + NOTIZ_ZEIT.format(n.geaendert()));
+        notizGeaendert.setText(n == null || n.geaendert() == null ? Sprache.t("Neue Notiz", "New note") : Sprache.t("Zuletzt geändert am ", "Last changed on ") +NOTIZ_ZEIT.format(n.geaendert()));
         notizAusgang = notizStand();
         notizSpeichern.setFehler(titel.getText().isBlank() ? ProduktivText.NOTIZ_TITEL_FEHLT : null);
     }
@@ -563,7 +573,7 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
             notizZeigen(null);
             return;
         }
-        if (Formularbausteine.loeschen("Notiz " + de.studienplaner.service.RueckfrageText.nameLoeschen(titel.getText()))) {
+        if (Formularbausteine.loeschen(Sprache.t("Notiz ", "Note ") +de.studienplaner.service.RueckfrageText.nameLoeschen(titel.getText()))) {
             dienst.notizLoeschen(notizId);
             notizZeigen(null);
             notizenLaden();

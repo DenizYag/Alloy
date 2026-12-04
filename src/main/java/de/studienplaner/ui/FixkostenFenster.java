@@ -5,6 +5,7 @@ import de.studienplaner.service.FinanzFix;
 import de.studienplaner.service.FinanzMuster;
 import de.studienplaner.service.LebenRechnung;
 import de.studienplaner.service.LebenService;
+import de.studienplaner.service.Sprache;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -56,12 +57,12 @@ final class FixkostenFenster {
     private static final double BREITE = 720;
     private static final double HOEHE = 780;
     private static final javafx.css.PseudoClass ZIEL = javafx.css.PseudoClass.getPseudoClass("ziel");
-    static final String NEU_ABLEGEN = "Ablegen, um ein Bündel zu erstellen";
-    static final String DAZU_ABLEGEN = "Ablegen, um es zum Bündel hinzuzufügen";
+    static final String NEU_ABLEGEN = Sprache.t("Ablegen, um ein Bündel zu erstellen", "Drop to create a bundle");
+    static final String DAZU_ABLEGEN = Sprache.t("Ablegen, um es zum Bündel hinzuzufügen", "Drop to add it to the bundle");
 
     /** Die Rückfrage vor dem Auflösen (Tests ersetzen sie). */
     static Predicate<String> rueckfrage = name -> Formularbausteine.bestaetigen(de.studienplaner.service.RueckfrageText.buendelAufloesen(name),
-            "Auflösen", "Abbrechen", false);
+            Sprache.t("Auflösen", "Dissolve"), Sprache.t("Abbrechen", "Cancel"), false);
 
     private final Stage fenster = new Stage();
     private final LebenService dienst;
@@ -95,10 +96,10 @@ final class FixkostenFenster {
     }
 
     private void aufbauen(Window besitzer) {
-        TableColumn<FinanzFix.Posten, String> wer = Formularbausteine.spalte("Name", FinanzFix.Posten::name);
-        TableColumn<FinanzFix.Posten, String> betrag = Formularbausteine.spalte("Betrag (Ø)", FixkostenFenster::euro);
-        TableColumn<FinanzFix.Posten, String> tag = Formularbausteine.spalte("Tag", p -> p.tag() + ".");
-        TableColumn<FinanzFix.Posten, String> anzahl = Formularbausteine.spalte("Buchungen", p -> String.valueOf(p.anzahl()));
+        TableColumn<FinanzFix.Posten, String> wer = Formularbausteine.spalte(Sprache.t("Name", "Name"), FinanzFix.Posten::name);
+        TableColumn<FinanzFix.Posten, String> betrag = Formularbausteine.spalte(Sprache.t("Betrag (Ø)", "Amount (avg)"), FixkostenFenster::euro);
+        TableColumn<FinanzFix.Posten, String> tag = Formularbausteine.spalte(Sprache.t("Tag", "Day"), p -> p.tag() + ".");
+        TableColumn<FinanzFix.Posten, String> anzahl = Formularbausteine.spalte(Sprache.t("Buchungen", "Entries"), p -> String.valueOf(p.anzahl()));
         tabelle.getColumns().add(wer);
         tabelle.getColumns().add(betrag);
         tabelle.getColumns().add(tag);
@@ -109,27 +110,29 @@ final class FixkostenFenster {
         tabelle.getStyleClass().addAll("fix-frei", "fix-tabelle");
         tabelle.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         tabelle.getSelectionModel().getSelectedItems().addListener((javafx.collections.ListChangeListener<FinanzFix.Posten>) c -> markiert());
-        tabelle.setPlaceholder(Formularbausteine.grauerText("Keine weiteren Fixkosten. Setz den Haken „Fix“ unter Einnahmen und Ausgaben."));
+        tabelle.setPlaceholder(Formularbausteine.grauerText(Sprache.t("Keine weiteren Fixkosten. Setz den Haken „Fix“ unter Einnahmen und Ausgaben.",
+                "No more fixed costs. Tick “Fixed” under Income and expenses.")));
         tabelle.setRowFactory(t -> zeile());
         VBox.setVgrow(tabelle, Priority.ALWAYS);
         markiert();
 
         Region luecke = new Region();
         HBox.setHgrow(luecke, Priority.ALWAYS);
-        HBox tabellenKopf = new HBox(8, Formularbausteine.abschnittskopf("Weitere Fixkosten"), luecke, zusammen);
+        HBox tabellenKopf = new HBox(8, Formularbausteine.abschnittskopf(Sprache.t("Weitere Fixkosten", "Other fixed costs")), luecke, zusammen);
         HBox.setHgrow(tabellenKopf.getChildren().get(0), Priority.ALWAYS);
         tabellenKopf.setAlignment(Pos.BOTTOM_LEFT);
-        VBox inhalt = new VBox(10, Formularbausteine.ueberschrift("Fixkosten"),
-                Formularbausteine.grauerText("Klick markiert Zeilen. Zieh sie auf „Bündel“ oder markiere zwei und klick „Zusammenführen“."),
-                Formularbausteine.abschnittskopf("Empfohlen"), rollend(empfohlen, "fix-empfohlen"),
-                Formularbausteine.abschnittskopf("Bündel"), rollend(buendelListe, "fix-buendel"), tabellenKopf, tabelle);
+        VBox inhalt = new VBox(10, Formularbausteine.ueberschrift(Sprache.t("Fixkosten", "Fixed costs")),
+                Formularbausteine.grauerText(Sprache.t("Klick markiert Zeilen. Zieh sie auf „Bündel“ oder markiere zwei und klick „Zusammenführen“.",
+                        "Click selects rows. Drag them onto “Bundle” or select two and click “Merge”.")),
+                Formularbausteine.abschnittskopf(Sprache.t("Empfohlen", "Recommended")), rollend(empfohlen, "fix-empfohlen"),
+                Formularbausteine.abschnittskopf(Sprache.t("Bündel", "Bundles")), rollend(buendelListe, "fix-buendel"), tabellenKopf, tabelle);
         inhalt.setPadding(new Insets(16));
         Scene szene = new Scene(new StackPane(inhalt, Sprechblase.installieren()), BREITE, HOEHE);
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
         FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
         fenster.setResizable(false);
-        fenster.setTitle("Fixkosten");
+        fenster.setTitle(Sprache.t("Fixkosten", "Fixed costs"));
         if (besitzer != null) {
             fenster.initOwner(besitzer);
             fenster.initModality(Modality.WINDOW_MODAL);
@@ -195,7 +198,8 @@ final class FixkostenFenster {
 
     private void markiert() {
         int n = tabelle.getSelectionModel().getSelectedItems().size();
-        zusammen.setGrund(n >= 2 ? null : n == 1 ? "Markiere noch eine Zeile (Klick)." : "Markiere mindestens zwei Zeilen (Klick).");
+        zusammen.setGrund(n >= 2 ? null : n == 1 ? Sprache.t("Markiere noch eine Zeile (Klick).", "Select one more row (click).")
+                : Sprache.t("Markiere mindestens zwei Zeilen (Klick).", "Select at least two rows (click)."));
     }
 
     private void zusammenfuehren() {
@@ -271,18 +275,18 @@ final class FixkostenFenster {
         for (FinanzMuster.Wiederkehrend w : FinanzMuster.wiederkehrend(alle, dienst.heute())) {
             ohneHaken.stream().filter(p -> p.einnahme() == w.einnahme() && p.name().equalsIgnoreCase(w.name()) && p.anzahl() > 1).findFirst()
                     .filter(p -> empfohlen.getChildren().size() < 3)
-                    .ifPresent(p -> empfohlen.getChildren().add(vorschlagZeile(p.name() + " " + euro(p) + " · " + w.rhythmus().text() + " erkannt",
-                            "Fix", () -> {
+                    .ifPresent(p -> empfohlen.getChildren().add(vorschlagZeile(p.name() + " " + euro(p) + " · " + w.rhythmus().text() + Sprache.t(" erkannt", " detected"),
+                            Sprache.t("Fix", "Fixed"), () -> {
                                 p.ids().forEach(id -> dienst.fixSetzen(profilId, id, true));
                                 fertig();
                             })));
         }
         for (FinanzFix.Vorschlag v : FinanzFix.vorschlaege(frei, 3)) {
             String text = String.join(" + ", v.posten().stream().map(p -> p.name() + " " + euro(p)).toList()) + " · " + v.grund();
-            empfohlen.getChildren().add(vorschlagZeile(text, "Bündeln", () -> neuesBuendel(v.posten())));
+            empfohlen.getChildren().add(vorschlagZeile(text, Sprache.t("Bündeln", "Bundle"), () -> neuesBuendel(v.posten())));
         }
         if (empfohlen.getChildren().isEmpty()) {
-            empfohlen.getChildren().add(Formularbausteine.grauerText("Gerade nichts."));
+            empfohlen.getChildren().add(Formularbausteine.grauerText(Sprache.t("Gerade nichts.", "Nothing right now.")));
         }
         // 2. die Bündel, jedes eine Ablagefläche; darunter (oder allein) die Fläche für ein neues Bündel
         buendelListe.getChildren().clear();
@@ -297,7 +301,7 @@ final class FixkostenFenster {
     private VBox buendelZeile(FinanzFix.Buendel b, List<LebenRechnung.Buchung> alle) {
         String schluessel = b.name().toLowerCase(java.util.Locale.GERMAN);
         boolean auf = offen.contains(schluessel);
-        Button klappen = Formularbausteine.symbolKnopf(auf ? "▾" : "▸", auf ? "Posten zuklappen" : "Posten zeigen", "symbol-knopf");
+        Button klappen = Formularbausteine.symbolKnopf(auf ? "▾" : "▸", auf ? Sprache.t("Posten zuklappen", "Collapse items") : Sprache.t("Posten zeigen", "Show items"), "symbol-knopf");
         klappen.setOnAction(e -> {
             if (!offen.remove(schluessel)) {
                 offen.add(schluessel);
@@ -336,7 +340,7 @@ final class FixkostenFenster {
         Formularbausteine.sichtbar(ablage, false);
         Region l = new Region();
         HBox.setHgrow(l, Priority.ALWAYS);
-        Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, "Bündel auflösen (die Buchungen bleiben Fix)", "symbol-knopf");
+        Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, Sprache.t("Bündel auflösen (die Buchungen bleiben Fix)", "Dissolve bundle (the entries stay fixed)"), "symbol-knopf");
         weg.getStyleClass().add(Formularbausteine.SYMBOL_ROT);
         weg.setOnAction(e -> aufloesen(b));
         HBox kopf = new HBox(6, klappen, name, marke, ablage, l, rhythmus, summe, weg);
@@ -353,7 +357,7 @@ final class FixkostenFenster {
                 pb.setMinWidth(Region.USE_PREF_SIZE);
                 Region pl = new Region();
                 HBox.setHgrow(pl, Priority.ALWAYS);
-                Button raus = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, "Aus dem Bündel nehmen (bleibt Fix)", "symbol-knopf");
+                Button raus = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, Sprache.t("Aus dem Bündel nehmen (bleibt Fix)", "Remove from bundle (stays fixed)"), "symbol-knopf");
                 raus.setOnAction(e -> {
                     dienst.ausBuendel(profilId, p.ids());
                     fertig();
@@ -370,7 +374,8 @@ final class FixkostenFenster {
 
     /** Die freie Fläche: ohne Bündel der ganze Bereich, sonst „Neues Bündel“ unter den Bündeln. */
     private VBox neuFlaeche(boolean allein) {
-        Label text = new Label(allein ? "Noch keine Bündel. Zieh Zeilen aus der Tabelle hierher." : "Neues Bündel");
+        Label text = new Label(allein ? Sprache.t("Noch keine Bündel. Zieh Zeilen aus der Tabelle hierher.", "No bundles yet. Drag rows from the table here.")
+                : Sprache.t("Neues Bündel", "New bundle"));
         text.getStyleClass().add("ablage-ruhe");
         text.setWrapText(true);
         VBox flaeche = new VBox(text);

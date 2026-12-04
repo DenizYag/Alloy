@@ -39,18 +39,22 @@ public class WunschService {
         /** Runde 10: der sichtbare Stand des Abrufs (nie die Adresse, nie Werte). */
         public String abrufText() {
             if (wirdGelesen) {
-                return "Wird gelesen";
+                return Sprache.t("Wird gelesen", "Being read");
             }
             if (abrufStatus == null) {
-                return link == null ? "" : "Wird bald gelesen";
+                return link == null ? "" : Sprache.t("Wird bald gelesen", "Will be read soon");
             }
             return switch (abrufStatus) {
-                case OK -> "Zuletzt gelesen am " + java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy").format(abrufZeit);
-                case KEIN_PREIS -> "Auf der Seite steht gerade kein Preis (z. B. nicht lieferbar). Wird morgen erneut versucht.";
-                case GESPERRT -> "Der Shop erlaubt Programmen nicht, diese Seite zu lesen (robots.txt). Trag den Preis von Hand ein.";
-                case ROBOTERSPERRE -> "Der Shop lehnt den automatischen Abruf ab (Roboter-Prüfung). Die App umgeht das nicht: "
-                        + "trag den Preis von Hand ein.";
-                default -> "Seite nicht erreichbar, wird morgen erneut versucht.";
+                case OK -> Sprache.t("Zuletzt gelesen am ", "Last read on ") + java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy").format(abrufZeit);
+                case KEIN_PREIS -> Sprache.t("Auf der Seite steht gerade kein Preis (z. B. nicht lieferbar). Wird morgen erneut versucht.",
+                        "The page shows no price right now (e.g. not in stock). Will be tried again tomorrow.");
+                case GESPERRT -> Sprache.t("Der Shop erlaubt Programmen nicht, diese Seite zu lesen (robots.txt). Trag den Preis von Hand ein.",
+                        "The shop does not allow programs to read this page (robots.txt). Enter the price by hand.");
+                case ROBOTERSPERRE -> Sprache.t("Der Shop lehnt den automatischen Abruf ab (Roboter-Prüfung). Die App umgeht das nicht: "
+                        + "trag den Preis von Hand ein.",
+                        "The shop rejects automatic access (bot check). The app does not bypass this: "
+                        + "enter the price by hand.");
+                default -> Sprache.t("Seite nicht erreichbar, wird morgen erneut versucht.", "Page not reachable, will be tried again tomorrow.");
             };
         }
     }
@@ -121,23 +125,23 @@ public class WunschService {
                           BigDecimal gespart) {
         String n = name == null ? "" : name.strip();
         if (n.isEmpty() || n.length() > 80) {
-            throw new IllegalArgumentException("Gib dem Artikel einen Namen (höchstens 80 Zeichen).");
+            throw new IllegalArgumentException(Sprache.t("Gib dem Artikel einen Namen (höchstens 80 Zeichen).", "Give the item a name (at most 80 characters)."));
         }
         if (preis == null || preis.signum() <= 0 || preis.compareTo(BigDecimal.valueOf(1_000_000)) > 0) {
-            throw new IllegalArgumentException("Der Preis liegt über 0 und höchstens bei 1.000.000 €.");
+            throw new IllegalArgumentException(Sprache.t("Der Preis liegt über 0 und höchstens bei 1.000.000 €.", "The price is above 0 and at most €1,000,000."));
         }
         if (wunschpreis != null && (wunschpreis.signum() <= 0 || wunschpreis.compareTo(preis) > 0)) {
-            throw new IllegalArgumentException("Der Wunschpreis liegt über 0 und höchstens beim Preis.");
+            throw new IllegalArgumentException(Sprache.t("Der Wunschpreis liegt über 0 und höchstens beim Preis.", "The target price is above 0 and at most the price."));
         }
         if (gespart != null && (gespart.signum() < 0 || gespart.compareTo(preis) > 0)) {
-            throw new IllegalArgumentException("Schon gespart: zwischen 0 und dem Preis.");
+            throw new IllegalArgumentException(Sprache.t("Schon gespart: zwischen 0 und dem Preis.", "Already saved: between 0 and the price."));
         }
         if (kaufdatum != null && kaufdatum.isBefore(leben.heute())) {
-            throw new IllegalArgumentException("Das Kaufdatum liegt in der Vergangenheit.");
+            throw new IllegalArgumentException(Sprache.t("Das Kaufdatum liegt in der Vergangenheit.", "The purchase date is in the past."));
         }
         String l = link == null || link.isBlank() ? null : link.strip();
         if (l != null && (!l.matches("(?i)https?://\\S+") || l.length() > 500)) {
-            throw new IllegalArgumentException("Der Link beginnt mit http:// oder https://.");
+            throw new IllegalArgumentException(Sprache.t("Der Link beginnt mit http:// oder https://.", "The link starts with http:// or https://."));
         }
         Wunsch w = id == null ? new Wunsch(profilId) : eigener(profilId, id);
         boolean neu = id == null;
@@ -167,7 +171,7 @@ public class WunschService {
     public void preisEintragen(Long profilId, Long id, BigDecimal preis, LocalDate tag, String quelle) {
         Wunsch w = eigener(profilId, id);
         if (preis == null || preis.signum() <= 0) {
-            throw new IllegalArgumentException("Der Preis liegt über 0.");
+            throw new IllegalArgumentException(Sprache.t("Der Preis liegt über 0.", "The price is above 0."));
         }
         Optional<WunschPreis> gleich = preise.findByWunschId(w.getId()).stream().filter(p -> p.getDatum().equals(tag)).findFirst();
         if (gleich.isPresent()) {
@@ -183,7 +187,7 @@ public class WunschService {
     /** Ein Preis von Hand für heute, auch so von der Shop-Seite kopiert („47,99 €“, „1.299,00“). */
     public void preisVonHand(Long profilId, Long id, String eingabe) {
         BigDecimal preis = PreisLeser.zahl(eingabe == null ? "" : eingabe)
-                .orElseThrow(() -> new IllegalArgumentException("Gib den Preis als Zahl ein, z. B. 47,99."));
+                .orElseThrow(() -> new IllegalArgumentException(Sprache.t("Gib den Preis als Zahl ein, z. B. 47,99.", "Enter the price as a number, e.g. 47.99.")));
         preisEintragen(profilId, id, preis, leben.heute(), WunschPreis.HAND);
     }
 
@@ -292,11 +296,11 @@ public class WunschService {
     public Long anlegen(Long profilId, String link) {
         String l = link == null ? "" : link.strip();
         if (!l.matches("(?i)https?://\\S+") || l.length() > 500) {
-            throw new IllegalArgumentException("Füg einen Link ein, der mit http:// oder https:// beginnt.");
+            throw new IllegalArgumentException(Sprache.t("Füg einen Link ein, der mit http:// oder https:// beginnt.", "Paste a link that starts with http:// or https://."));
         }
         Wunsch w = new Wunsch(profilId);
         String host = URI.create(l.replace(" ", "%20")).getHost();
-        w.setName(host == null || host.isBlank() ? "Neuer Artikel" : host.length() > 80 ? host.substring(0, 80) : host);
+        w.setName(host == null || host.isBlank() ? Sprache.t("Neuer Artikel", "New item") : host.length() > 80 ? host.substring(0, 80) : host);
         w.setNameVorlaeufig(true);
         w.setLink(l);
         w.setReihenfolge(wuensche.findByStudiengangId(profilId).size());
@@ -311,7 +315,7 @@ public class WunschService {
             return;
         }
         if (n.length() > 80) {
-            throw new IllegalArgumentException("Der Name hat höchstens 80 Zeichen.");
+            throw new IllegalArgumentException(Sprache.t("Der Name hat höchstens 80 Zeichen.", "The name has at most 80 characters."));
         }
         w.setName(n);
         w.setNameVorlaeufig(false);
@@ -417,14 +421,14 @@ public class WunschService {
     public void alsAufgabe(Long profilId, Long id) {
         Wunsch w = eigener(profilId, id);
         LocalDate tag = w.getKaufdatum() == null || w.getKaufdatum().isBefore(leben.heute()) ? leben.heute() : w.getKaufdatum();
-        kalender.eintragAnlegen(profilId, new KalenderEingabe(KalenderArt.SONSTIGE_FRIST, "Kaufen: " + w.getName(), null, null, null, null, null,
+        kalender.eintragAnlegen(profilId, new KalenderEingabe(KalenderArt.SONSTIGE_FRIST, Sprache.t("Kaufen: ", "Buy: ") + w.getName(), null, null, null, null, null,
                 null, null, null, null, null, null, null, tag, LocalTime.of(18, 0), null), false);
     }
 
     private Wunsch eigener(Long profilId, Long id) {
-        Wunsch w = wuensche.findById(id).orElseThrow(() -> new IllegalArgumentException("Den Artikel gibt es nicht mehr."));
+        Wunsch w = wuensche.findById(id).orElseThrow(() -> new IllegalArgumentException(Sprache.t("Den Artikel gibt es nicht mehr.", "The item no longer exists.")));
         if (!w.getStudiengangId().equals(profilId)) {
-            throw new IllegalArgumentException("Den Artikel gibt es nicht mehr.");
+            throw new IllegalArgumentException(Sprache.t("Den Artikel gibt es nicht mehr.", "The item no longer exists."));
         }
         return w;
     }

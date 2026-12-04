@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.FehlerText;
 import de.studienplaner.service.KlausurGruppen;
 import de.studienplaner.service.Leistungseinheit;
@@ -56,7 +58,7 @@ import static de.studienplaner.ui.Formularbausteine.sichtbar;
 
 /**
  * Das gemeinsame Versuch-Formular: EINE Komponente für die Klausurübersicht, das Modul ("Versuche des Moduls"), den
- * Kalender (Doppelklick auf eine Klausur) und den Planer (eingebetteter Abschnitt "Versuch einplanen").
+ * Kalender (Doppelklick auf eine Klausur) und den Planer (eingebetteter Abschnitt Sprache.t("Versuch einplanen", "Schedule attempt")).
  * Überall dieselben Felder und dieselben Prüfungen: Modul, Semester, Termin, Datum (nur Prüfungsphase), Uhrzeit, Ort,
  * Ergebnis, Note, Kommentar, Änderungsvermerk und (bei Ergebnis) der Notenspiegel.
  * <p>
@@ -118,9 +120,9 @@ class VersuchFormular extends VBox {
     private final java.util.Map<Node, Tooltip> sperrTipps = new java.util.HashMap<>();
     private Formularbausteine.GrundKnopf speichernKnopf;
     private final ToggleGroup ergebnisGruppe = new ToggleGroup();
-    private final RadioButton geplantWahl = new RadioButton("Geplant");
-    private final RadioButton nichtBestandenWahl = new RadioButton("Nicht bestanden");
-    private final RadioButton bestandenWahl = new RadioButton("Bestanden");
+    private final RadioButton geplantWahl = new RadioButton(Sprache.t("Geplant", "Planned"));
+    private final RadioButton nichtBestandenWahl = new RadioButton(Sprache.t("Nicht bestanden", "Failed"));
+    private final RadioButton bestandenWahl = new RadioButton(Sprache.t("Bestanden", "Passed"));
     private final TextField note = new TextField();
     private final TextArea kommentar = new TextArea();
     private final Label zaehler = new Label();
@@ -220,7 +222,7 @@ class VersuchFormular extends VBox {
         }
         try {
             modulService.fruehereAbschliessen(bearbeitet.id());
-            gespeichert.accept("Der " + fruehereFolge.altTermin() + ". Termin steht auf Nicht bestanden.");
+            gespeichert.accept(Sprache.englisch() ? "Date slot " + fruehereFolge.altTermin() + " is set to Failed." : "Der " + fruehereFolge.altTermin() + ". Termin steht auf Nicht bestanden.");
         } catch (IllegalArgumentException fehler) {
             FehlerKonzept.amKnopf(fehler.getMessage(), knopfBereich);
         }
@@ -288,7 +290,7 @@ class VersuchFormular extends VBox {
             if (wirdGefuellt) {
                 return;
             }
-            // "unbekannt" gibt es nur, wenn das Ergebnis nicht "Geplant" ist.
+            // "unbekannt" gibt es nur, wenn das Ergebnis nicht Sprache.t("Geplant", "Planned") ist.
             if (bearbeitet != null) {
                 semesterFuerBearbeitenFuellen(gewaehltesSemester());
             }
@@ -374,7 +376,7 @@ class VersuchFormular extends VBox {
 
         // Datum: Tippen erlaubt; gelesen wird der Text des Feldes (Datumsformat.datumLesen). Leer = kein Termin.
         datumFeld.setEditable(true);
-        Formularbausteine.optional(datumFeld, "Format TT.MM.JJJJ. Leer = noch kein Termin.");
+        Formularbausteine.optional(datumFeld, Sprache.t("Format TT.MM.JJJJ. Leer = noch kein Termin.", "Format DD.MM.YYYY. Empty = no date yet."));
         datumFeld.setMaxWidth(Double.MAX_VALUE);
         datumFeld.setConverter(new StringConverter<>() {
             @Override
@@ -407,7 +409,7 @@ class VersuchFormular extends VBox {
         semesterAuswahl.valueProperty().addListener((o, a, b) -> fehlerLoeschen());
         terminAuswahl.valueProperty().addListener((o, a, b) -> fehlerLoeschen());
         terminAuswahl.valueProperty().addListener((o, a, b) -> freigabeAktualisieren());
-        Formularbausteine.optional(ortFeld, "Höchstens 100 Zeichen.");
+        Formularbausteine.optional(ortFeld, Sprache.t("Höchstens 100 Zeichen.", "At most 100 characters."));
         artAuswahl.getItems().setAll(de.studienplaner.model.Pruefungsform.values());
         artAuswahl.setConverter(new javafx.util.StringConverter<>() {
             @Override
@@ -429,8 +431,8 @@ class VersuchFormular extends VBox {
                 setTooltip(leer || form == null ? null : TooltipFabrik.geteilt(form.getAnzeigename()));
             }
         });
-        artAuswahl.setTooltip(TooltipFabrik.geteilt("Art der Prüfung"));
-        artAuswahl.valueProperty().addListener((o, a, b) -> artAuswahl.setTooltip(TooltipFabrik.geteilt(b == null ? "Art der Prüfung" : b.getAnzeigename())));
+        artAuswahl.setTooltip(TooltipFabrik.geteilt(Sprache.t("Art der Prüfung", "Type of exam")));
+        artAuswahl.valueProperty().addListener((o, a, b) -> artAuswahl.setTooltip(TooltipFabrik.geteilt(b == null ? Sprache.t("Art der Prüfung", "Type of exam") : b.getAnzeigename())));
         artAuswahl.getStyleClass().add("zellen-auswahl"); // kompakt (24 px), damit die Zeile mit Ergebnis nicht höher wird
 
         // Notenspiegel: einklappbar, standardmäßig zu, 11 kleine Zahlenfelder.
@@ -449,7 +451,7 @@ class VersuchFormular extends VBox {
         }
         notenspiegelZeile.setWrapText(true);
         VBox inhalt = new VBox(6, felder, notenspiegelZeile, notenspiegelWarnung);
-        notenspiegelPane.setText("Notenspiegel (optional)");
+        notenspiegelPane.setText(Sprache.t("Notenspiegel (optional)", "Grade distribution (optional)"));
         notenspiegelPane.setContent(inhalt);
         notenspiegelPane.setExpanded(false);
         notenspiegelPane.setAnimated(false);
@@ -524,8 +526,8 @@ class VersuchFormular extends VBox {
 
     /**
      * Gibt die Felder nacheinander frei (FormularSchritte): Modul, dann Semester und Termin, dann Datum, dann Uhrzeit
-     * und Ort. Gesperrte Felder sind ausgegraut; der Tooltip am Wrapper nennt den Grund. "Einplanen" bzw.
-     * "Aktualisieren" sind erst mit Modul, Semester und Termin aktiv.
+     * und Ort. Gesperrte Felder sind ausgegraut; der Tooltip am Wrapper nennt den Grund. Sprache.t("Einplanen", "Schedule") bzw.
+     * Sprache.t("Aktualisieren", "Update") sind erst mit Modul, Semester und Termin aktiv.
      */
     private void freigabeAktualisieren() {
         boolean hatModul = modul != null;
@@ -545,7 +547,7 @@ class VersuchFormular extends VBox {
         datumFeld.setDisable(!datumFrei);
         datumFeld.setStyle(datumFrei ? "" : "-fx-opacity: 1;");
         String datumGrund = datumFrei ? null : frei.contains(FormularSchritte.Feld.DATUM)
-                ? "Ohne Semester gibt es kein Datum."
+                ? Sprache.t("Ohne Semester gibt es kein Datum.", "Without a semester there is no date.")
                 : FormularSchritte.grund(FormularSchritte.Feld.DATUM, hatModul, hatSemester, hatTermin, hatDatum);
         tippSetzen(datumBox, datumGrund);
         sperren(uhrzeitBox, uhrzeitFeld, frei, FormularSchritte.Feld.UHRZEIT, hatModul, hatSemester, hatTermin,
@@ -599,14 +601,14 @@ class VersuchFormular extends VBox {
 
     /** Baut die Felder je nach Layout zusammen. */
     private Node inhaltBauen() {
-        modulLabel = Formularbausteine.beschriftung("Modul");
-        semesterLabel = Formularbausteine.beschriftung("Semester");
-        terminLabel = Formularbausteine.beschriftung("Termin");
-        uhrzeitLabel = Formularbausteine.beschriftung("Uhrzeit");
-        ergebnisLabel = Formularbausteine.beschriftung("Ergebnis");
-        noteLabel = Formularbausteine.beschriftung("Note");
-        kommentarLabel = Formularbausteine.beschriftung("Kommentar");
-        vermerkLabel = Formularbausteine.beschriftung("Letzte Änderung");
+        modulLabel = Formularbausteine.beschriftung(Sprache.t("Modul", "Module"));
+        semesterLabel = Formularbausteine.beschriftung(Sprache.t("Semester", "Semester"));
+        terminLabel = Formularbausteine.beschriftung(Sprache.t("Termin", "Date slot"));
+        uhrzeitLabel = Formularbausteine.beschriftung(Sprache.t("Uhrzeit", "Time"));
+        ergebnisLabel = Formularbausteine.beschriftung(Sprache.t("Ergebnis", "Result"));
+        noteLabel = Formularbausteine.beschriftung(Sprache.t("Note", "Grade"));
+        kommentarLabel = Formularbausteine.beschriftung(Sprache.t("Kommentar", "Comment"));
+        vermerkLabel = Formularbausteine.beschriftung(Sprache.t("Letzte Änderung", "Last change"));
         ergebnisAuswahl = new FlowPane(15, 4, geplantWahl, nichtBestandenWahl, bestandenWahl);
         ergebnisBox.getChildren().setAll(ergebnisAuswahl);
         kommentarBox = new VBox(2, kommentar, zaehler);
@@ -630,9 +632,9 @@ class VersuchFormular extends VBox {
         zeileAdd(raster, zeile, modulLabel, modulFeld);
         zeileAdd(raster, zeile, semesterLabel, semesterAuswahl);
         zeileAdd(raster, zeile, terminLabel, terminAuswahl);
-        zeileAdd(raster, zeile, Formularbausteine.beschriftung("Datum"), datumFeldBox);
+        zeileAdd(raster, zeile, Formularbausteine.beschriftung(Sprache.t("Datum", "Date")), datumFeldBox);
         zeileAdd(raster, zeile, uhrzeitLabel, uhrzeitFeld);
-        zeileAdd(raster, zeile, Formularbausteine.beschriftung("Ort"), ortFeld);
+        zeileAdd(raster, zeile, Formularbausteine.beschriftung(Sprache.t("Ort", "Place")), ortFeld);
         zeileAdd(raster, zeile, ergebnisLabel, ergebnisAuswahl);
         VBox artZelle = zelle(artLabel, artAuswahl);
         HBox.setHgrow(artZelle, Priority.ALWAYS);
@@ -661,7 +663,7 @@ class VersuchFormular extends VBox {
         kommentar.setPrefRowCount(2);
         Node[] zellen = {
                 zelle(modulLabel, modulFeld), zelle(semesterLabel, semesterBox), zelle(terminLabel, terminBox),
-                zelle(Formularbausteine.beschriftung("Datum"), datumFeldBox), zelle(uhrzeitLabel, uhrzeitBox), zelle(Formularbausteine.beschriftung("Ort"), ortBox),
+                zelle(Formularbausteine.beschriftung(Sprache.t("Datum", "Date")), datumFeldBox), zelle(uhrzeitLabel, uhrzeitBox), zelle(Formularbausteine.beschriftung(Sprache.t("Ort", "Place")), ortBox),
                 new HBox(16, zelle(ergebnisLabel, ergebnisBox), zelle(noteLabel, note)), null,
                 zelle(kommentarLabel, kommentarBox), zelle(vermerkLabel, vermerk), artZeile()};
         for (int i = 0; i < zellen.length; i++) {
@@ -763,7 +765,7 @@ class VersuchFormular extends VBox {
     }
 
     /**
-     * Aus dem Lern-Planer mit einem Versuch ohne Datum (Nachbesserung 6): Das Feld "Datum" ist gleich rot markiert, die Blase erscheint nach dem Anzeigen. Bewusste
+     * Aus dem Lern-Planer mit einem Versuch ohne Datum (Nachbesserung 6): Das Feld Sprache.t("Datum", "Date") ist gleich rot markiert, die Blase erscheint nach dem Anzeigen. Bewusste
      * Ausnahme von "Rand erst nach Berührung": Der Nutzer kommt genau wegen des fehlenden Datums.
      */
     void datumFehltZeigen(String text) {
@@ -811,7 +813,7 @@ class VersuchFormular extends VBox {
     }
 
     /**
-     * Wählt das Feld vor, das in der Tabelle angeklickt wurde ("Datum", "Uhrzeit", "Ort"; sonst null = nichts): Fokus und alles markiert,
+     * Wählt das Feld vor, das in der Tabelle angeklickt wurde (Sprache.t("Datum", "Date"), Sprache.t("Uhrzeit", "Time"), Sprache.t("Ort", "Place"); sonst null = nichts): Fokus und alles markiert,
      * damit man sofort tippen kann.
      */
     void feldVorwaehlen(String spalte) {
@@ -839,7 +841,7 @@ class VersuchFormular extends VBox {
         VersuchZeile v = bearbeitet;
 
         wirdGefuellt = true;
-        titel.setText("Versuch bearbeiten · " + modul.name());
+        titel.setText(Sprache.t("Versuch bearbeiten", "Edit attempt") + " · " + modul.name());
         modulName.setText(modul.name());
         // Das Modul ist beim Bearbeiten nicht änderbar (nur Anzeige).
         zeigen(true, modulLabel, modulName);
@@ -882,7 +884,7 @@ class VersuchFormular extends VBox {
 
         ergebnisAbhaengigesAnpassen();
         zaehlerAktualisieren();
-        knoepfeSetzen("Aktualisieren",
+        knoepfeSetzen(Sprache.t("Aktualisieren", "Update"),
                 loeschen == null ? null : () -> loeschen.accept(bearbeitet));
         zustandMerken();
     }
@@ -917,7 +919,7 @@ class VersuchFormular extends VBox {
 
     /** Neuer Versuch für ein festes Modul (Versuchsseite des Moduls). */
     void neu(ModulZeile neuesModul) {
-        neuVorbereiten(Modus.NEU_FEST, "Versuch einplanen");
+        neuVorbereiten(Modus.NEU_FEST, Sprache.t("Versuch einplanen", "Schedule attempt"));
         modul = neuesModul;
         modulName.setText(neuesModul.name());
         zeigen(true, modulLabel, modulName);
@@ -948,10 +950,10 @@ class VersuchFormular extends VBox {
         gesperrteModule.clear();
         kandidaten.stream().filter(EinplanKandidat::gesperrt).forEach(k -> gesperrteModule.put(k.modul().id(), k.sperrgrund()));
         List<ModulZeile> module = kandidaten.stream().map(EinplanKandidat::modul).toList();
-        neuVorbereiten(Modus.NEU_AUSWAHL, layout == Layout.EINGEBETTET ? "Versuch einplanen" : "Versuch eintragen");
+        neuVorbereiten(Modus.NEU_AUSWAHL, layout == Layout.EINGEBETTET ? Sprache.t("Versuch einplanen", "Schedule attempt") : Sprache.t("Versuch eintragen", "Add attempt"));
         this.vorSemester = vorSemesterNr;
         wirdGefuellt = true;
-        Formularbausteine.auswahlFuellen(modulAuswahl, module, "Modul auswählen", "keine Module zum Einplanen");
+        Formularbausteine.auswahlFuellen(modulAuswahl, module, Sprache.t("Modul auswählen", "Choose module"), Sprache.t("keine Module zum Einplanen", "no modules to schedule"));
         zeigen(true, modulLabel, modulAuswahl);
         zeigen(false, modulName);
         zeigen(true, ergebnisLabel, ergebnisBox);
@@ -1018,7 +1020,7 @@ class VersuchFormular extends VBox {
         ortFeld.setText("");
         artAuswahl.setValue(de.studienplaner.model.Pruefungsform.KLAUSUR);
         wirdGefuellt = false;
-        knoepfeSetzen("Einplanen", null);
+        knoepfeSetzen(Sprache.t("Einplanen", "Schedule"), null);
     }
 
     /** Ein Modul wurde gewählt (nur "Neu mit Auswahl"): Semester und Termine dieses Moduls laden. */
@@ -1048,10 +1050,10 @@ class VersuchFormular extends VBox {
             werte.add(0);
         }
         werte.addAll(passend);
-        Formularbausteine.auswahlFuellen(semesterAuswahl, werte, "Semester auswählen",
-                modus == Modus.NEU_AUSWAHL && modul == null ? "Wähle zuerst ein Modul"
+        Formularbausteine.auswahlFuellen(semesterAuswahl, werte, Sprache.t("Semester auswählen", "Choose semester"),
+                modus == Modus.NEU_AUSWAHL && modul == null ? Sprache.t("Wähle zuerst ein Modul", "Choose a module first")
                         : modul != null && gesperrteModule.containsKey(modul.id()) ? gesperrteModule.get(modul.id())
-                        : "kein passendes freies Semester");
+                        : Sprache.t("kein passendes freies Semester", "no suitable free semester"));
         Integer wunsch = vorbelegung == null ? Integer.valueOf(0) : vorbelegung;
         if (werte.contains(wunsch)) {
             semesterAuswahl.setValue(wunsch);
@@ -1112,7 +1114,7 @@ class VersuchFormular extends VBox {
         }
         Versuchsergebnis ziel = zielErgebnis();
         zeigen(ziel == Versuchsergebnis.BESTANDEN, noteLabel, note);
-        // Der Notenspiegel gehört nur zu Klausuren mit Ergebnis; bei "Geplant" bleiben die Daten erhalten.
+        // Der Notenspiegel gehört nur zu Klausuren mit Ergebnis; bei Sprache.t("Geplant", "Planned") bleiben die Daten erhalten.
         zeigen(ziel != Versuchsergebnis.GEPLANT, notenspiegelPane);
         notenspiegelAktualisieren();
     }
@@ -1154,7 +1156,7 @@ class VersuchFormular extends VBox {
         }
         sichtbar(notenspiegelZeile, true);
         String notenText = eigene == null ? "" : " · Deine Note " + Notenformat.formatieren(eigene);
-        notenspiegelZeile.setText("Teilnehmer: " + rang.teilnehmer() + notenText + " → " + rang.satz());
+        notenspiegelZeile.setText(Sprache.t("Teilnehmer: ", "Participants: ") + rang.teilnehmer() + notenText + " → " + rang.satz());
         String warnung = rang.warnung();
         notenspiegelWarnung.zeigen(MeldungBox.Typ.WARNUNG, warnung == null ? "" : warnung);
     }
@@ -1176,7 +1178,7 @@ class VersuchFormular extends VBox {
             return;
         }
         Node feld = null;
-        if (text.contains("Uhrzeit")) {
+        if (text.contains("Uhrzeit") || text.toLowerCase(java.util.Locale.ROOT).contains("time")) {
             feld = uhrzeitFeld;
         } else if (text.contains("Prüfungsphase") || text.contains("Datum")) {
             feld = datumFeld;
@@ -1237,7 +1239,7 @@ class VersuchFormular extends VBox {
         return wahl;
     }
 
-    /** Speichert wie "Aktualisieren"/"Einplanen"; true = gelungen (bei einem Fehler steht die Meldung im Formular). */
+    /** Speichert wie Sprache.t("Aktualisieren", "Update")/Sprache.t("Einplanen", "Schedule"); true = gelungen (bei einem Fehler steht die Meldung im Formular). */
     boolean speichern() {
         fehlerLoeschen();
         freigabeAktualisieren();
@@ -1263,7 +1265,7 @@ class VersuchFormular extends VBox {
             } else {
                 versuchSpeichern(datum, uhrzeit, ort, spiegel, meldungen);
             }
-            gespeichert.accept(meldungen.isEmpty() ? "Keine Änderung." : String.join(" ", meldungen));
+            gespeichert.accept(meldungen.isEmpty() ? Sprache.t("Keine Änderung.", "No change.") : String.join(" ", meldungen));
             String zwei = bearbeitet == null ? modulService.zweiGeplantText(modul.id()) : klausurService.zweiGeplantText(bearbeitet.id());
             if (zwei != null) {
                 Statusband.zeigen(MeldungBox.Typ.WARNUNG, zwei); // erlaubt, nur ein Hinweis; ohne zweiten geplanten Versuch erscheint er nie
@@ -1297,11 +1299,11 @@ class VersuchFormular extends VBox {
     private void einplanen(LocalDate datum, LocalTime uhrzeit, String ort, Map<String, Integer> spiegel,
                            List<String> meldungen) {
         if (modul == null) {
-            throw new IllegalArgumentException("Bitte ein Modul auswählen.");
+            throw new IllegalArgumentException(Sprache.t("Bitte ein Modul auswählen.", "Please choose a module."));
         }
         Integer semester = gewaehltesSemester();
         if (semester == null) {
-            throw new IllegalArgumentException("Bitte ein Semester auswählen.");
+            throw new IllegalArgumentException(Sprache.t("Bitte ein Semester auswählen.", "Please choose a semester."));
         }
         int termin = gewaehlterTermin();
         Versuchsergebnis ziel = zielErgebnis();
@@ -1369,14 +1371,14 @@ class VersuchFormular extends VBox {
         neu = kommentarSpeichern(modulService, modul.id(), v, kommentar.getText(), meldungen, neu);
         if (nurTerminAendert) {
             neu = modulService.versuchTerminAendern(v.id(), termin);
-            meldungen.add("Termin auf " + termin + ". Termin geändert.");
+            meldungen.add(Sprache.englisch() ? "Date slot changed to " + termin + "." : "Termin auf " + termin + ". Termin geändert.");
         }
 
         // 3. Semester und Ergebnis.
         if (v.ergebnis() == Versuchsergebnis.GEPLANT) {
             if (semesterAendert) {
                 if (semester == null) {
-                    throw new IllegalArgumentException("Ein eingeplanter Versuch braucht ein Semester.");
+                    throw new IllegalArgumentException(Sprache.t("Ein eingeplanter Versuch braucht ein Semester.", "A scheduled attempt needs a semester."));
                 }
                 neu = modulService.versuchSemesterAendern(v.id(), semester, termin);
                 meldungen.add("Versuch auf " + semesterMitLage(studiengang, semester)
@@ -1387,11 +1389,11 @@ class VersuchFormular extends VBox {
             }
         } else if (ziel == Versuchsergebnis.GEPLANT) {
             if (v.semester() == null && semester == null) {
-                throw new IllegalArgumentException("Bitte ein Semester auswählen.");
+                throw new IllegalArgumentException(Sprache.t("Bitte ein Semester auswählen.", "Please choose a semester."));
             }
             if (v.semester() != null && semesterAendert) {
                 if (semester == null) {
-                    throw new IllegalArgumentException("Ein eingeplanter Versuch braucht ein Semester.");
+                    throw new IllegalArgumentException(Sprache.t("Ein eingeplanter Versuch braucht ein Semester.", "A scheduled attempt needs a semester."));
                 }
                 neu = modulService.versuchSemesterAendern(v.id(), semester, termin);
             }
@@ -1407,7 +1409,7 @@ class VersuchFormular extends VBox {
             if (semesterAendert) {
                 modulService.versuchSemesterAendern(v.id(), semester, termin);
                 String ziel2 = semester == null ? "unbekannt" : semesterMitLage(studiengang, semester);
-                meldungen.add("Semester des Versuchs auf " + ziel2 + " geändert.");
+                meldungen.add(Sprache.englisch() ? "Semester of the attempt changed to " + ziel2 + "." : "Semester des Versuchs auf " + ziel2 + " geändert.");
             }
         }
 
@@ -1417,18 +1419,18 @@ class VersuchFormular extends VBox {
                 || !Objects.equals(bereinigterOrt, v.ort())) {
             // Regel "Ergebnis ändern": Wurde die Rückfrage bestätigt und das Ergebnis nicht neu gesetzt, ist der Versuch danach wieder geplant
             klausurService.terminSetzen(v.id(), datum, uhrzeit, ort, bestaetigt, ergebnisBestaetigt && ziel == v.ergebnis());
-            meldungen.add(datum == null ? "Termin entfernt." : "Klausurtermin gespeichert.");
+            meldungen.add(datum == null ? Sprache.t("Termin entfernt.", "Date removed.") : Sprache.t("Klausurtermin gespeichert.", "Exam date saved."));
         }
         if (artAuswahl.getValue() != klausurService.art(v.id())) {
             klausurService.artSetzen(v.id(), artAuswahl.getValue());
-            meldungen.add("Art gespeichert.");
+            meldungen.add(Sprache.t("Art gespeichert.", "Type saved."));
         }
-        // 5. Notenspiegel: nur bei einem Ergebnis; bei "Geplant" bleiben die Daten unverändert.
+        // 5. Notenspiegel: nur bei einem Ergebnis; bei Sprache.t("Geplant", "Planned") bleiben die Daten unverändert.
         if (ziel != Versuchsergebnis.GEPLANT) {
             Map<String, Integer> alt = v.notenspiegel() == null ? Map.of() : v.notenspiegel();
             if (!alt.equals(spiegel)) {
                 klausurService.notenspiegelSetzen(v.id(), spiegel);
-                meldungen.add("Notenspiegel gespeichert.");
+                meldungen.add(Sprache.t("Notenspiegel gespeichert.", "Grade distribution saved."));
             }
         }
     }
@@ -1453,7 +1455,7 @@ class VersuchFormular extends VBox {
         if (textOderLeer(neuerKommentar).strip().equals(textOderLeer(v.kommentar()))) {
             return aktuell;
         }
-        meldungen.add("Kommentar gespeichert.");
+        meldungen.add(Sprache.t("Kommentar gespeichert.", "Comment saved."));
         return modulService.kommentarAendern(modulId, v.id(), neuerKommentar);
     }
 
@@ -1464,10 +1466,10 @@ class VersuchFormular extends VBox {
     static ModulZeile ergebnisSetzen(ModulService modulService, Studiengang studiengang, Long modulId, VersuchZeile v, Versuchsergebnis ziel,
                                      Double wert, ErgebnisFolgen folgen, ModulZeile aktuell,
                                      List<String> meldungen) {
-        String wo = v.semester() == null ? "unbekanntes Semester" : semesterMitLage(studiengang, v.semester());
+        String wo = v.semester() == null ? Sprache.t("unbekanntes Semester", "unknown semester") : semesterMitLage(studiengang, v.semester());
         if (ziel == v.ergebnis()) {
             if (ziel == Versuchsergebnis.NICHT_BESTANDEN) {
-                meldungen.add("Der Versuch ist schon 'Nicht bestanden'.");
+                meldungen.add(Sprache.t("Der Versuch ist schon 'Nicht bestanden'.", "The attempt is already 'Failed'."));
             } else if (!Objects.equals(v.note(), wert)) {
                 // Schon bestanden: nur die Note ändern.
                 ModulZeile neu = modulService.noteKorrigieren(modulId, wert, null);
@@ -1478,14 +1480,14 @@ class VersuchFormular extends VBox {
             return aktuell;
         }
         ModulZeile neu = modulService.ergebnisAendern(v.id(), ziel, wert);
-        String anfang = "Ergebnis für " + wo + " gespeichert: " + ziel.getAnzeigename()
+        String anfang = (Sprache.englisch() ? "Result for " + wo + " saved: " : "Ergebnis für " + wo + " gespeichert: ") + ziel.getAnzeigename()
                 + (ziel == Versuchsergebnis.BESTANDEN ? " (" + Notenformat.anzeige(true, wert) + ")" : "");
         meldungen.add(folgen == null ? anfang + "." : erfolgText(studiengang, anfang, folgen));
         return neu;
     }
 
     /**
-     * Rückfrage vor einem Ergebnis, wenn es Folgen hat (frühere werden "Nicht bestanden", spätere werden
+     * Rückfrage vor einem Ergebnis, wenn es Folgen hat (frühere werden Sprache.t("Nicht bestanden", "Failed"), spätere werden
      * gelöscht, mit Liste) oder bei einem Fehlversuch der letzte mögliche Versuch ist. Standard ist "Abbrechen".
      *
      * @return die Vorschau, wenn eingetragen werden soll; null, wenn der Nutzer abgebrochen hat
@@ -1499,18 +1501,18 @@ class VersuchFormular extends VBox {
         // Runde 13c: Frage als Titel, darunter je Folge ein Punkt (gelöschte Versuche als Liste, frühere, letzter Versuch).
         List<String> teile = new ArrayList<>();
         if (!vorschau.geloeschteVersuche().isEmpty()) {
-            teile.add("Gelöscht:\n" + vorschau.geloeschteVersuche().stream()
+            teile.add(Sprache.t("Gelöscht:", "Deleted:") + "\n" + vorschau.geloeschteVersuche().stream()
                     .map(g -> semesterText(studiengang, g) + " " + Notenformat.ergebnisAnzeigeLang(g.ergebnis(), g.note()))
                     .collect(Collectors.joining("\n")));
         }
         if (!vorschau.semesterAufNichtBestanden().isEmpty()) {
-            teile.add("Nicht bestanden: " + liste(studiengang, vorschau.semesterAufNichtBestanden()));
+            teile.add(Sprache.t("Nicht bestanden: ", "Failed: ") + liste(studiengang, vorschau.semesterAufNichtBestanden()));
         }
         if (letzter) {
-            teile.add("Letzter möglicher Versuch.");
+            teile.add(Sprache.t("Letzter möglicher Versuch.", "Last possible attempt."));
         }
-        boolean ja = bestaetigen(bestanden ? "Bestanden eintragen?" : "Fehlversuch eintragen?",
-                String.join("\n\n", teile), "Eintragen");
+        boolean ja = bestaetigen(bestanden ? Sprache.t("Bestanden eintragen?", "Record pass?") : Sprache.t("Fehlversuch eintragen?", "Record failed attempt?"),
+                String.join("\n\n", teile), Sprache.t("Eintragen", "Add"));
         return ja ? vorschau : null;
     }
 
@@ -1524,12 +1526,12 @@ class VersuchFormular extends VBox {
         List<String> teile = new ArrayList<>();
         if (!folgen.semesterAufNichtBestanden().isEmpty()) {
             teile.add(liste(studiengang, folgen.semesterAufNichtBestanden())
-                    + (folgen.semesterAufNichtBestanden().size() == 1 ? " wurde" : " wurden")
-                    + " auf 'Nicht bestanden' gesetzt");
+                    + (Sprache.englisch() ? (folgen.semesterAufNichtBestanden().size() == 1 ? " was" : " were") : folgen.semesterAufNichtBestanden().size() == 1 ? " wurde" : " wurden")
+                    + Sprache.t(" auf 'Nicht bestanden' gesetzt", " set to 'Failed'"));
         }
         if (!folgen.geloeschteSemester().isEmpty()) {
             teile.add(liste(studiengang, folgen.geloeschteSemester())
-                    + (folgen.geloeschteSemester().size() == 1 ? " wurde" : " wurden") + " gelöscht");
+                    + (Sprache.englisch() ? (folgen.geloeschteSemester().size() == 1 ? " was" : " were") : folgen.geloeschteSemester().size() == 1 ? " wurde" : " wurden") + Sprache.t(" gelöscht", " deleted"));
         }
         return anfang + "." + (teile.isEmpty() ? "" : " " + String.join(", ", teile) + ".");
     }

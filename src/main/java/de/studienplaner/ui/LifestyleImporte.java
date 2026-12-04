@@ -5,6 +5,7 @@ import de.studienplaner.service.KontoauszugLeser;
 import de.studienplaner.service.LaufImport;
 import de.studienplaner.service.LebenService;
 import de.studienplaner.service.LifestyleService;
+import de.studienplaner.service.Sprache;
 
 import java.io.File;
 import java.io.IOException;
@@ -24,15 +25,22 @@ import java.util.function.Function;
 final class LifestyleImporte {
 
     static final List<String> APPLE_ENDUNGEN = List.of(".zip", ".xml");
-    static final String APPLE_FORMATE = "export.zip aus Apple Health (Schritte, Ernährung, Gewicht, Schlaf)";
-    static final String APPLE_HILFE = "Auf dem iPhone: Health › Profilbild › „Alle Gesundheitsdaten exportieren“, die export.zip auf den Rechner"
-            + " übertragen und hierher ziehen. Übernommen wird alles, was darin steht; fehlt etwas (z. B. Ernährung), kommt der Rest trotzdem.";
+    static final String APPLE_FORMATE = Sprache.t("export.zip aus Apple Health (Schritte, Ernährung, Gewicht, Schlaf)",
+            "export.zip from Apple Health (steps, nutrition, weight, sleep)");
+    static final String APPLE_HILFE = Sprache.t("Auf dem iPhone: Health › Profilbild › „Alle Gesundheitsdaten exportieren“, die export.zip auf den Rechner"
+            + " übertragen und hierher ziehen. Übernommen wird alles, was darin steht; fehlt etwas (z. B. Ernährung), kommt der Rest trotzdem.",
+            "On the iPhone: Health › profile picture › “Export All Health Data”, copy export.zip to this computer"
+            + " and drop it here. Everything in it is imported; if something is missing (e.g. nutrition), the rest still comes in.");
     static final List<String> LAUF_ENDUNGEN = List.of(".gpx", ".tcx", ".csv", ".gz", ".zip");
-    static final String LAUF_FORMATE = "Strava-Export (.zip), GPX oder TCX";
-    static final String LAUF_HILFE = "Strava ohne Abo: im Browser Einstellungen › Mein Konto › „Konto herunterladen oder löschen“ › Archiv"
-            + " anfordern; die .zip aus der Mail hierher ziehen. Einzelne Läufe: bei der Aktivität ⋯ › „GPX exportieren“. Doppelte erkennt die App.";
+    static final String LAUF_FORMATE = Sprache.t("Strava-Export (.zip), GPX oder TCX", "Strava export (.zip), GPX or TCX");
+    static final String LAUF_HILFE = Sprache.t("Strava ohne Abo: im Browser Einstellungen › Mein Konto › „Konto herunterladen oder löschen“ › Archiv"
+            + " anfordern; die .zip aus der Mail hierher ziehen. Einzelne Läufe: bei der Aktivität ⋯ › „GPX exportieren“. Doppelte erkennt die App.",
+            "Strava without subscription: in the browser, Settings › My Account › “Download or Delete Your Account” › request the archive;"
+            + " drop the .zip from the email here. Single runs: on the activity ⋯ › “Export GPX”. The app detects duplicates.");
     static final List<String> KONTO_ENDUNGEN = List.of(".pdf", ".csv", ".txt");
-    static final String KONTO_FORMATE = "Kontoauszüge als PDF oder CSV, auch mehrere";
+    static final String KONTO_FORMATE = Sprache.t("Kontoauszüge als PDF oder CSV, auch mehrere", "Bank statements as PDF or CSV, several allowed");
+    private static final String DATEI_NICHT_LESBAR = Sprache.t("Die Datei ließ sich nicht lesen. Wähle export.zip oder export.xml aus Apple Health.",
+            "The file could not be read. Choose export.zip or export.xml from Apple Health.");
     private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
     private LifestyleImporte() {
@@ -44,13 +52,14 @@ final class LifestyleImporte {
         try {
             g = AppleHealthDatei.lesen(datei, xml -> AppleHealthImport.lesen(xml, ZoneId.systemDefault()));
         } catch (IOException | IllegalArgumentException falsch) {
-            throw new IllegalArgumentException("Die Datei ließ sich nicht lesen. Wähle export.zip oder export.xml aus Apple Health.");
+            throw new IllegalArgumentException(DATEI_NICHT_LESBAR);
         }
         if (g.leer()) {
-            throw new IllegalArgumentException("Im Export stehen keine Schritte, kein Essen, kein Gewicht und kein Schlaf.");
+            throw new IllegalArgumentException(Sprache.t("Im Export stehen keine Schritte, kein Essen, kein Gewicht und kein Schlaf.",
+                    "The export contains no steps, no food, no weight and no sleep."));
         }
         LifestyleService.AppleZahlen z = dienst.appleHealthImportieren(profilId, g);
-        return "Apple Health übernommen. " + z.text(g) + ".";
+        return Sprache.t("Apple Health übernommen. ", "Apple Health imported. ") + z.text(g) + ".";
     }
 
     /**
@@ -58,13 +67,12 @@ final class LifestyleImporte {
      * Danach Meldung im Statusband und {@code danach} (neu laden), ein Fehler steht am Feld.
      */
     static void appleHealthStarten(LifestyleService dienst, Long profilId, File datei, Ablagefeld feld, Runnable danach) {
-        imHintergrund(feld, () -> appleHealth(dienst, profilId, datei), danach,
-                "Die Datei ließ sich nicht lesen. Wähle export.zip oder export.xml aus Apple Health.");
+        imHintergrund(feld, () -> appleHealth(dienst, profilId, datei), danach, DATEI_NICHT_LESBAR);
     }
 
     /** Läufe im Hintergrund (ein Strava-Archiv mit allen Spuren kann mehrere hundert MB groß sein). */
     static void laeufeStarten(LebenService dienst, Long profilId, List<File> dateien, Ablagefeld feld, Runnable danach) {
-        imHintergrund(feld, () -> laeufe(dienst, profilId, dateien), danach, "Die Dateien ließen sich nicht lesen.");
+        imHintergrund(feld, () -> laeufe(dienst, profilId, dateien), danach, Sprache.t("Die Dateien ließen sich nicht lesen.", "The files could not be read."));
     }
 
     /** Ein langer Import: Feld gesperrt mit „Wird gelesen“, danach Meldung und {@code danach}; Fehler am Feld (nie ein Rohtext der Datei). */
@@ -101,9 +109,13 @@ final class LifestyleImporte {
             }
         }
         if (gelesen.isEmpty()) {
-            throw new IllegalArgumentException("In den Dateien steht kein Lauf mit Zeit und Strecke.");
+            throw new IllegalArgumentException(Sprache.t("In den Dateien steht kein Lauf mit Zeit und Strecke.", "The files contain no run with time and distance."));
         }
         LebenService.ImportZahlen z = dienst.laufImportieren(profilId, gelesen);
+        if (Sprache.englisch()) {
+            return z.neu() + (z.neu() == 1 ? " run" : " runs") + " imported" + (z.doppelt() > 0 ? ", " + z.doppelt() + " already there" : "")
+                    + (unlesbar > 0 ? ", " + unlesbar + " file(s) unreadable." : ".");
+        }
         return z.neu() + (z.neu() == 1 ? " Lauf" : " Läufe") + " übernommen" + (z.doppelt() > 0 ? ", " + z.doppelt() + " schon vorhanden" : "")
                 + (unlesbar > 0 ? ", " + unlesbar + " Datei(en) nicht lesbar." : ".");
     }
@@ -157,22 +169,28 @@ final class LifestyleImporte {
     static Optional<Konto> kontoauszugUebernehmen(LebenService dienst, Long profilId, KontoauszugLeser.Ergebnis e, Function<String, Optional<String>> kontoWahl) {
         LocalDate von = e.buchungen().stream().map(KontoauszugLeser.Buchung::datum).min(LocalDate::compareTo).orElseThrow();
         LocalDate bis = e.buchungen().stream().map(KontoauszugLeser.Buchung::datum).max(LocalDate::compareTo).orElseThrow();
-        Optional<String> ziel = kontoWahl.apply(e.buchungen().size() + " Buchungen vom " + TAG.format(von) + " bis " + TAG.format(bis) + ". In welches Konto?");
+        Optional<String> ziel = kontoWahl.apply(Sprache.englisch()
+                ? e.buchungen().size() + " entries from " + TAG.format(von) + " to " + TAG.format(bis) + ". Which account?"
+                : e.buchungen().size() + " Buchungen vom " + TAG.format(von) + " bis " + TAG.format(bis) + ". In welches Konto?");
         if (ziel.isEmpty()) {
             return Optional.empty();
         }
         LebenService.ImportZahlen z = dienst.kontoauszugImportieren(profilId, ziel.get(), e);
-        return Optional.of(new Konto(z.neu() + " Buchungen übernommen" + (z.doppelt() > 0 ? ", " + z.doppelt() + " schon vorhanden" : "")
-                + (e.uebersprungen() > 0 ? ", " + e.uebersprungen() + " Zeilen nicht lesbar." : "."), ziel.get().strip(), bis));
+        String meldung = Sprache.englisch()
+                ? z.neu() + " entries imported" + (z.doppelt() > 0 ? ", " + z.doppelt() + " already there" : "")
+                        + (e.uebersprungen() > 0 ? ", " + e.uebersprungen() + " rows unreadable." : ".")
+                : z.neu() + " Buchungen übernommen" + (z.doppelt() > 0 ? ", " + z.doppelt() + " schon vorhanden" : "")
+                        + (e.uebersprungen() > 0 ? ", " + e.uebersprungen() + " Zeilen nicht lesbar." : ".");
+        return Optional.of(new Konto(meldung, ziel.get().strip(), bis));
     }
 
     /** Fragt nach dem Konto (vorhandene zur Wahl, ein neues lässt sich eintippen). */
     static Optional<String> kontoFragen(LebenService dienst, Long profilId, String vorgabe, String frage) {
-        javafx.scene.control.ChoiceDialog<String> dialog = new javafx.scene.control.ChoiceDialog<>(vorgabe != null ? vorgabe : "Mein Konto",
+        javafx.scene.control.ChoiceDialog<String> dialog = new javafx.scene.control.ChoiceDialog<>(vorgabe != null ? vorgabe : "Mein Konto", // bleibt deutsch: gespeicherter Kontoname (Tests)
                 java.util.stream.Stream.concat(java.util.stream.Stream.of("Mein Konto", "Gemeinsames Konto"), dienst.konten(profilId).stream()).distinct().toList());
-        dialog.setTitle("Kontoauszug importieren");
+        dialog.setTitle(Sprache.t("Kontoauszug importieren", "Import bank statement"));
         dialog.setHeaderText(frage);
-        dialog.setContentText("Konto");
+        dialog.setContentText(Sprache.t("Konto", "Account"));
         javafx.scene.control.ComboBox<?> feld = (javafx.scene.control.ComboBox<?>) dialog.getDialogPane().lookup(".combo-box");
         if (feld != null) {
             feld.setEditable(true); // ein neues Konto einfach eintippen

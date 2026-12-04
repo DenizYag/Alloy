@@ -16,7 +16,9 @@ public final class KontoBalken {
     /** Wie viele abgeschlossene Monate das Diagramm zeigt. */
     public static final int ABGESCHLOSSENE = 6;
 
-    private static final String[] KUERZEL = {"Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"};
+    private static final String[] KUERZEL = Sprache.englisch()
+            ? new String[] {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}
+            : new String[] {"Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"};
 
     /**
      * Ein Balken.
@@ -33,7 +35,7 @@ public final class KontoBalken {
 
         /** Tooltip: "Oktober 2026: −54,17 h" bzw. mit Zusatz "(Prognose)" im laufenden Monat. */
         public String tooltip() {
-            return ArbeitRechnung.monatText(monat) + ": " + Stundenkonto.vorzeichenText(minuten) + (laeuft ? " (Prognose)" : "");
+            return ArbeitRechnung.monatText(monat) + ": " + Stundenkonto.vorzeichenText(minuten) + (laeuft ? Sprache.t(" (Prognose)", " (forecast)") : "");
         }
     }
 

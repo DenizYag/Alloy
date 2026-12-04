@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import javafx.scene.layout.HBox;
 
 /**
@@ -8,7 +10,7 @@ import javafx.scene.layout.HBox;
  */
 final class TabellenHinweis {
 
-    static final String DOPPELKLICK = "Doppelklick auf einen Eintrag zum Bearbeiten.";
+    static final String DOPPELKLICK = Sprache.t("Doppelklick auf einen Eintrag zum Bearbeiten.", "Double-click an entry to edit it.");
 
     private TabellenHinweis() {
     }

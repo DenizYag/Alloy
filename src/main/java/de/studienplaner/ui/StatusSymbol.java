@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.model.ArbeitStatus;
 import javafx.geometry.Pos;
 import javafx.geometry.Side;
@@ -142,7 +144,7 @@ final class StatusSymbol {
         // Markierung für Tabellen: Klicks auf dieses Symbol dürfen nie von der Zeile verschluckt werden.
         huelle.getProperties().put("statusSymbol", true);
         Tooltip tipp = TooltipFabrik.neu((erinnerung == null ? "" : "⚠ " + erinnerung + "\n") + StatusText.tooltip(status, daten, heute)
-                + "\nKlick zum Ändern");
+                + Sprache.t("\nKlick zum Ändern", "\nClick to change"));
         Tooltip.install(huelle, tipp);
         // Klicks verbrauchen: Das Symbol wählt den Eintrag nicht aus und öffnet ihn nicht.
         huelle.addEventHandler(MouseEvent.MOUSE_PRESSED, MouseEvent::consume);

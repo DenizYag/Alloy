@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.FensterText;
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.LebenService;
@@ -65,8 +67,9 @@ final class KontenFenster {
         GridPane raster = new GridPane();
         raster.setHgap(8);
         raster.setVgap(8);
-        raster.addRow(0, Formularbausteine.beschriftung("Konto"), Formularbausteine.erklaertesLabel("IBAN-Teil",
-                "Erste und letzte 4 Zeichen der IBAN. Die App übernimmt sie aus deinen Kontoauszügen; mehr speichert sie nie."));
+        raster.addRow(0, Formularbausteine.beschriftung(Sprache.t("Konto", "Account")), Formularbausteine.erklaertesLabel(Sprache.t("IBAN-Teil", "IBAN part"),
+                Sprache.t("Erste und letzte 4 Zeichen der IBAN. Die App übernimmt sie aus deinen Kontoauszügen; mehr speichert sie nie.",
+                        "First and last 4 characters of the IBAN. The app takes them from your bank statements; it never stores more.")));
         int z = 1;
         java.util.Set<String> namen = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         namen.addAll(dienst.konten(profilId));
@@ -76,12 +79,12 @@ final class KontenFenster {
             felder.put(konto, f);
             raster.addRow(z++, new Label(konto), f);
         }
-        neuName.setPromptText("Weiteres Konto, z. B. gemeinsames Konto");
+        neuName.setPromptText(Sprache.t("Weiteres Konto, z. B. gemeinsames Konto", "Another account, e.g. joint account"));
         Formularbausteine.feldBreite(neuName, Formularbausteine.Feldbreite.LANG);
         Formularbausteine.feldBreite(neuIban, Formularbausteine.Feldbreite.MITTEL);
         neuName.textProperty().addListener((o, a, n) -> pruefen());
         raster.addRow(z, neuName, neuIban);
-        neuIban.setPromptText("Erste und letzte 4 Zeichen");
+        neuIban.setPromptText(Sprache.t("Erste und letzte 4 Zeichen", "First and last 4 characters"));
         neuIban.textProperty().addListener((o, a, n) -> pruefen());
         Button abbrechen = new Button(FensterText.ABBRECHEN);
         abbrechen.setOnAction(e -> schliessenFragen());
@@ -90,22 +93,25 @@ final class KontenFenster {
         neuPruefen.setOnAction(e -> {
             int n = dienst.bestandAbgleichen(profilId);
             gespeichert.run();
-            Statusband.zeigen(MeldungBox.Typ.ERFOLG, n == 0 ? "Neu geprüft: keine weitere Umbuchung gefunden."
+            Statusband.zeigen(MeldungBox.Typ.ERFOLG, n == 0 ? Sprache.t("Neu geprüft: keine weitere Umbuchung gefunden.", "Rechecked: no further transfers found.")
+                    : Sprache.englisch() ? "Rechecked: " + n + (n == 1 ? " entry" : " entries") + " no longer count."
                     : "Neu geprüft: " + n + (n == 1 ? " Buchung zählt" : " Buchungen zählen") + " jetzt nicht mehr mit.");
         });
-        neuPruefen.setTooltip(TooltipFabrik.neu("Sucht in allen Buchungen nach Umbuchungen und Sparen, auch in alten ohne IBAN-Teil."));
+        neuPruefen.setTooltip(TooltipFabrik.neu(Sprache.t("Sucht in allen Buchungen nach Umbuchungen und Sparen, auch in alten ohne IBAN-Teil.",
+                "Searches all entries for transfers and savings, including old ones without an IBAN part.")));
         HBox knoepfe = new HBox(8, speichern, abbrechen, neuPruefen);
         knoepfe.setAlignment(Pos.CENTER_LEFT);
-        VBox inhalt = new VBox(12, Formularbausteine.ueberschrift("Deine Konten"),
-                Formularbausteine.grauerText("Geld zwischen diesen Konten ist eine Umbuchung und zählt nicht als Einnahme oder Ausgabe. "
-                        + "Den IBAN-Teil übernimmt die App beim Import aus dem Kontoauszug."), raster, knoepfe);
+        VBox inhalt = new VBox(12, Formularbausteine.ueberschrift(Sprache.t("Deine Konten", "Your accounts")),
+                Formularbausteine.grauerText(Sprache.t("Geld zwischen diesen Konten ist eine Umbuchung und zählt nicht als Einnahme oder Ausgabe. "
+                        + "Den IBAN-Teil übernimmt die App beim Import aus dem Kontoauszug.", "Money between these accounts is a transfer and does not count as income or expense. "
+                        + "The app takes the IBAN part from the bank statement on import.")), raster, knoepfe);
         inhalt.setPadding(new Insets(16));
         inhalt.setPrefWidth(520);
         Scene szene = new Scene(new StackPane(inhalt, Sprechblase.installieren()));
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
         FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
-        fenster.setTitle("Konten");
+        fenster.setTitle(Sprache.t("Konten", "Accounts"));
         fenster.setResizable(false);
         fenster.setOnCloseRequest(e -> {
             e.consume();
@@ -121,7 +127,7 @@ final class KontenFenster {
 
     private TextField ibanFeld(String wert) {
         TextField f = new TextField(wert == null ? "" : wert);
-        f.setPromptText("Kommt mit dem nächsten Kontoauszug"); // Runde 12: vorher „DE12…3456“, sah aus wie ein Wert
+        f.setPromptText(Sprache.t("Kommt mit dem nächsten Kontoauszug", "Comes with the next bank statement")); // Runde 12: vorher „DE12…3456“, sah aus wie ein Wert
         Formularbausteine.feldBreite(f, Formularbausteine.Feldbreite.MITTEL); // Runde 10 (4.4)
         f.textProperty().addListener((o, a, n) -> pruefen());
         return f;
@@ -136,7 +142,7 @@ final class KontenFenster {
             fehler = Umbuchungen.fehler(neuIban.getText()).orElse(null);
         }
         if (fehler == null && !neuIban.getText().isBlank() && neuName.getText().isBlank()) {
-            fehler = "Gib dem weiteren Konto einen Namen.";
+            fehler = Sprache.t("Gib dem weiteren Konto einen Namen.", "Give the additional account a name.");
         }
         speichern.setFehler(fehler);
     }
@@ -171,7 +177,8 @@ final class KontenFenster {
         ausgang = stand();
         fenster.close();
         gespeichert.run();
-        Statusband.zeigen(MeldungBox.Typ.ERFOLG, umbuchungen == 0 ? "Konten gespeichert."
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, umbuchungen == 0 ? Sprache.t("Konten gespeichert.", "Accounts saved.")
+                : Sprache.englisch() ? "Accounts saved. " + umbuchungen + (umbuchungen == 1 ? " entry is" : " entries are") + " now a transfer."
                 : "Konten gespeichert. " + umbuchungen + (umbuchungen == 1 ? " Buchung ist" : " Buchungen sind") + " jetzt eine Umbuchung.");
         return true;
     }

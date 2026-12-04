@@ -51,7 +51,7 @@ public class PrognoseService {
     @Transactional(readOnly = true)
     public PrognoseDaten datenVon(Long studiengangId) {
         Studiengang studiengang = studiengangRepository.findById(studiengangId)
-                .orElseThrow(() -> new IllegalArgumentException("Das Profil wurde nicht gefunden."));
+                .orElseThrow(() -> new IllegalArgumentException(Sprache.t("Das Profil wurde nicht gefunden.", "The profile was not found.")));
         return berechne(studiengang);
     }
 
@@ -70,7 +70,7 @@ public class PrognoseService {
     @Transactional(readOnly = true)
     public List<WertungsGruppe> wertungenVon(Long studiengangId) {
         return wertungen(studiengangRepository.findById(studiengangId)
-                .orElseThrow(() -> new IllegalArgumentException("Das Profil wurde nicht gefunden.")));
+                .orElseThrow(() -> new IllegalArgumentException(Sprache.t("Das Profil wurde nicht gefunden.", "The profile was not found."))));
     }
 
     /** Ohne Datenbank: die Bereiche (in ihrer Reihenfolge) mit ihren Modulen, zuletzt "Ohne Bereich" (nur wenn es solche Module gibt). */
@@ -171,7 +171,7 @@ public class PrognoseService {
                 continue;
             }
             if (note.compareTo(new BigDecimal("1.0")) < 0 || note.compareTo(new BigDecimal("4.0")) > 0) {
-                throw new IllegalArgumentException("Eine Note liegt zwischen 1,0 und 4,0.");
+                throw new IllegalArgumentException(Sprache.t("Eine Note liegt zwischen 1,0 und 4,0.", "A grade is between 1.0 and 4.0."));
             }
             alle.add(new Notenrechnung.Eintrag(note, modul.cp(), modul.faktor()));
             gezaehlt++;

@@ -9,35 +9,38 @@ import java.util.List;
  */
 public final class VoraussetzungText {
 
-    public static final String ABSCHNITT = "Verbindliche Voraussetzungen";
-    public static final String ERKLAERUNG = "Diese Module musst du vorher bestehen.";
-    public static final String KEINE = "Keine Voraussetzungen.";
-    public static final String MODUL_HINZUFUEGEN = "Modul hinzufügen";
-    public static final String KEINE_MODULE = "keine weiteren Module";
-    public static final String MODUL_ENTFERNEN = "Modul entfernen";
-    public static final String UND = "und";
-    public static final String ODER = "oder";    public static final String PANEL_ZEILE = "Setzt voraus:";
-    public static final String TIPP_PANEL = "Diese Module musst du vorher bestehen.";
+    public static final String ABSCHNITT = Sprache.t("Verbindliche Voraussetzungen", "Mandatory prerequisites");
+    public static final String ERKLAERUNG = Sprache.t("Diese Module musst du vorher bestehen.", "You must pass these modules first.");
+    public static final String KEINE = Sprache.t("Keine Voraussetzungen.", "No prerequisites.");
+    public static final String MODUL_HINZUFUEGEN = Sprache.t("Modul hinzufügen", "Add module");
+    public static final String KEINE_MODULE = Sprache.t("keine weiteren Module", "no more modules");
+    public static final String MODUL_ENTFERNEN = Sprache.t("Modul entfernen", "Remove module");
+    public static final String UND = Sprache.t("und", "and");
+    public static final String ODER = Sprache.t("oder", "or");
+    public static final String PANEL_ZEILE = Sprache.t("Setzt voraus:", "Requires:");
+    public static final String TIPP_PANEL = Sprache.t("Diese Module musst du vorher bestehen.", "You must pass these modules first.");
 
-    public static final String SELBSTVERWEIS = "Ein Modul kann nicht sich selbst voraussetzen.";
-    public static final String DOPPELT = "Ein Modul steht nur einmal in den Voraussetzungen.";
-    public static final String FREMDES_PROFIL = "Voraussetzungen können nur Module dieses Profils sein.";
-    public static final String KREIS = "Diese Module setzen sich gegenseitig voraus. Prüfe die Auswahl.";
+    public static final String SELBSTVERWEIS = Sprache.t("Ein Modul kann nicht sich selbst voraussetzen.", "A module cannot require itself.");
+    public static final String DOPPELT = Sprache.t("Ein Modul steht nur einmal in den Voraussetzungen.", "A module can appear only once in the prerequisites.");
+    public static final String FREMDES_PROFIL = Sprache.t("Voraussetzungen können nur Module dieses Profils sein.", "Prerequisites can only be modules of this profile.");
+    public static final String KREIS = Sprache.t("Diese Module setzen sich gegenseitig voraus. Prüfe die Auswahl.", "These modules require each other. Check the selection.");
 
     private VoraussetzungText() {
     }
 
     /** "Mindestens bestandene LP" (mit der Bezeichnung des Profils). */
     public static String mindestCp() {
-        return "Mindestens bestandene " + Leistungseinheit.name();
+        return Sprache.t("Mindestens bestandene ", "Minimum passed ") + Leistungseinheit.name();
     }
 
     public static String tippMindestCp() {
-        return "Zum Beispiel 120: Du brauchst mindestens so viele erreichte " + Leistungseinheit.name() + ".";
+        return Sprache.englisch() ? "For example 120: you need at least this many earned " + Leistungseinheit.name() + "."
+                : "Zum Beispiel 120: Du brauchst mindestens so viele erreichte " + Leistungseinheit.name() + ".";
     }
 
     public static String schwelleBereich() {
-        return "Die Mindest-" + Leistungseinheit.name() + " müssen zwischen 1 und " + Voraussetzungen.MAX_CP + " liegen.";
+        return Sprache.englisch() ? "The minimum " + Leistungseinheit.name() + " must be between 1 and " + Voraussetzungen.MAX_CP + "."
+                : "Die Mindest-" + Leistungseinheit.name() + " müssen zwischen 1 und " + Voraussetzungen.MAX_CP + " liegen.";
     }
 
     /** Die Module einer Zeile als Alternativen: "A oder B". */
@@ -59,7 +62,7 @@ public final class VoraussetzungText {
             ausdruecke.add(namen.size() > 1 && teile > 1 ? "(" + text + ")" : text);
         }
         if (mindestLp != null) {
-            ausdruecke.add("mind. " + mindestLp + " " + Leistungseinheit.name());
+            ausdruecke.add(Sprache.t("mind. ", "min. ") + mindestLp + " " + Leistungseinheit.name());
         }
         return ausdruecke.isEmpty() ? null : String.join(" " + UND + " ", ausdruecke);
     }
@@ -72,12 +75,14 @@ public final class VoraussetzungText {
         String module = moduleAusdruck(fehlt, name);
         Voraussetzungen.Teil schwelle = fehlt.stream().filter(Voraussetzungen.Teil::istSchwelle).findFirst().orElse(null);
         StringBuilder text = new StringBuilder();
+        boolean en = Sprache.englisch();
         if (module != null) {
-            text.append("Zuerst musst du ").append(module).append(" bestehen.");
+            text.append(en ? "First you must pass " : "Zuerst musst du ").append(module).append(en ? "." : " bestehen.");
         }
         if (schwelle != null) {
-            text.append(text.length() > 0 ? " Dafür brauchst du außerdem mindestens " : "Dafür brauchst du mindestens ")
-                    .append(schwelle.mindestCp()).append(" ").append(Leistungseinheit.name()).append(" (bisher ")
+            text.append(en ? (text.length() > 0 ? " You also need at least " : "You need at least ")
+                            : (text.length() > 0 ? " Dafür brauchst du außerdem mindestens " : "Dafür brauchst du mindestens "))
+                    .append(schwelle.mindestCp()).append(" ").append(Leistungseinheit.name()).append(en ? " (so far " : " (bisher ")
                     .append(schwelle.erreichteCp()).append(" ").append(Leistungseinheit.name()).append(").");
         }
         return text.toString();
@@ -91,13 +96,13 @@ public final class VoraussetzungText {
         StringBuilder text = new StringBuilder();
         String module = moduleAusdruck(fehlt, name);
         if (module != null) {
-            text.append("Voraussetzung nicht erfüllt: ").append(module).append(".");
+            text.append(Sprache.t("Voraussetzung nicht erfüllt: ", "Prerequisite not met: ")).append(module).append(".");
         }
         fehlt.stream().filter(Voraussetzungen.Teil::istSchwelle).findFirst().ifPresent(schwelle -> {
             if (text.length() > 0) {
                 text.append(" ");
             }
-            text.append("Dir fehlen noch ").append(schwelle.mindestCp() - schwelle.erreichteCp()).append(" ")
+            text.append(Sprache.t("Dir fehlen noch ", "You still need ")).append(schwelle.mindestCp() - schwelle.erreichteCp()).append(" ")
                     .append(Leistungseinheit.name()).append(".");
         });
         return text.toString();
@@ -111,9 +116,10 @@ public final class VoraussetzungText {
             teile.add(module);
         }
         fehlt.stream().filter(Voraussetzungen.Teil::istSchwelle).findFirst().ifPresent(schwelle -> teile.add(
-                "mind. " + schwelle.mindestCp() + " " + Leistungseinheit.name() + " (bisher " + schwelle.erreichteCp() + " "
-                        + Leistungseinheit.name() + ")"));
-        return "Voraussetzung fehlt: " + String.join(" " + UND + " ", teile) + ". Plane das Modul erst nach dem Bestehen.";
+                Sprache.t("mind. ", "min. ") + schwelle.mindestCp() + " " + Leistungseinheit.name() + Sprache.t(" (bisher ", " (so far ")
+                        + schwelle.erreichteCp() + " " + Leistungseinheit.name() + ")"));
+        return Sprache.t("Voraussetzung fehlt: ", "Prerequisite missing: ") + String.join(" " + UND + " ", teile)
+                + Sprache.t(". Plane das Modul erst nach dem Bestehen.", ". Plan the module only after passing them.");
     }
 
     /** Die unerfüllten Zeilen als Ausdruck ("A und (B oder C)"); null, wenn keine Zeile fehlt. */
@@ -128,6 +134,7 @@ public final class VoraussetzungText {
         if (abhaengige.isEmpty()) {
             return null;
         }
-        return "Dieses Modul ist Voraussetzung für " + String.join(", ", abhaengige) + ". Die Voraussetzung wird entfernt.";
+        return Sprache.englisch() ? "This module is a prerequisite for " + String.join(", ", abhaengige) + ". The prerequisite will be removed."
+                : "Dieses Modul ist Voraussetzung für " + String.join(", ", abhaengige) + ". Die Voraussetzung wird entfernt.";
     }
 }

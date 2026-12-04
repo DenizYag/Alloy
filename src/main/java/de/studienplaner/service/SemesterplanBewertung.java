@@ -19,8 +19,10 @@ public final class SemesterplanBewertung {
 
     /** Die Wünsche aus Schritt 1, in der Reihenfolge der Anzeige. */
     public enum Wunsch {
-        WENIG_TAGE("Wenig Tage"), TAGE_NAH("Tage nah beieinander"), WUNSCHTAGE("Wunschtage"), AUSGESCHLOSSEN("Ausgeschlossene Tage"),
-        FRUEHESTE("Früheste Uhrzeit"), SPAETESTE("Späteste Uhrzeit"), PAUSE("Mindestpause");
+        WENIG_TAGE(Sprache.t("Wenig Tage", "Few days")), TAGE_NAH(Sprache.t("Tage nah beieinander", "Days close together")),
+        WUNSCHTAGE(Sprache.t("Wunschtage", "Preferred days")), AUSGESCHLOSSEN(Sprache.t("Ausgeschlossene Tage", "Excluded days")),
+        FRUEHESTE(Sprache.t("Früheste Uhrzeit", "Earliest time")), SPAETESTE(Sprache.t("Späteste Uhrzeit", "Latest time")),
+        PAUSE(Sprache.t("Mindestpause", "Minimum break"));
 
         private final String titel;
 

@@ -117,7 +117,7 @@ public class KalenderService {
     }
 
     /** Fehlertext, wenn ein Arbeits-Eintrag ohne Job-Profil angelegt werden soll. */
-    public static final String TAETIGKEIT_FEHLT = "Wähle ein Job-Profil aus oder lege ein neues an.";
+    public static final String TAETIGKEIT_FEHLT = Sprache.t("Wähle ein Job-Profil aus oder lege ein neues an.", "Choose a job profile or create a new one.");
 
     // ---------- Anlegen, Ändern, Löschen ----------
 
@@ -140,7 +140,7 @@ public class KalenderService {
      */
     public EintragZeile eintragAnlegen(Long studiengangId, KalenderEingabe eingabe, boolean titelOptional, Job job) {
         Studiengang studiengang = studiengangRepository.findById(studiengangId)
-                .orElseThrow(() -> new IllegalArgumentException("Das Profil wurde nicht gefunden."));
+                .orElseThrow(() -> new IllegalArgumentException(Sprache.t("Das Profil wurde nicht gefunden.", "The profile was not found.")));
         eingabe = mitStandardTitel(eingabe);
         pruefen(studiengangId, eingabe, titelOptional, null);
         if (eingabe.art() == KalenderArt.ARBEIT && job == null) {
@@ -312,7 +312,8 @@ public class KalenderService {
     public void lernStandSetzen(Long eintragId, String stand) {
         String text = stand == null ? null : stand.strip();
         if (text != null && text.length() > LERN_STAND_MAX) {
-            throw new IllegalArgumentException("Der Stand ist zu lang (höchstens " + LERN_STAND_MAX + " Zeichen).");
+            throw new IllegalArgumentException(Sprache.t("Der Stand ist zu lang (höchstens " + LERN_STAND_MAX + " Zeichen).",
+                    "The status is too long (at most " + LERN_STAND_MAX + " characters)."));
         }
         laden(eintragId).setLernStand(text == null || text.isEmpty() ? null : text);
     }
@@ -372,7 +373,7 @@ public class KalenderService {
     public void semesterplanSerieBeenden(Long id, LocalDate letzterTag) {
         Kalendereintrag e = laden(id);
         if (!QUELLE_SEMESTERPLAN.equals(e.getImportQuelle())) {
-            throw new IllegalArgumentException("Der Eintrag gehört zu keinem Semesterplan.");
+            throw new IllegalArgumentException(Sprache.t("Der Eintrag gehört zu keinem Semesterplan.", "The entry does not belong to any semester plan."));
         }
         e.setEnddatum(letzterTag);
     }
@@ -391,7 +392,7 @@ public class KalenderService {
     public void importZuordnen(Long id, Long modulId, boolean blockiert) {
         Kalendereintrag e = laden(id);
         if (!e.istImportiert()) {
-            throw new IllegalArgumentException("Der Eintrag stammt nicht aus dem Kalender-Import.");
+            throw new IllegalArgumentException(Sprache.t("Der Eintrag stammt nicht aus dem Kalender-Import.", "The entry does not come from the calendar import."));
         }
         KalenderEingabe alt = zeile(e).eingabe();
         eintragAendern(id, new KalenderEingabe(alt.art(), alt.titel(), modulId, alt.kommentar(), alt.ort(), alt.wochentage(), alt.beginn(), alt.ende(),
@@ -474,12 +475,13 @@ public class KalenderService {
     public void abweichungSetzen(Long eintragId, LocalDate datum, VorkommenZusammenbau.Werte gewuenscht) {
         Kalendereintrag eintrag = laden(eintragId);
         if (eintrag.getTyp() == KalenderTyp.EINMALIGE_FRIST) {
-            throw new IllegalArgumentException("Nur bei wiederholenden Einträgen lässt sich ein einzelner Tag ändern.");
+            throw new IllegalArgumentException(Sprache.t("Nur bei wiederholenden Einträgen lässt sich ein einzelner Tag ändern.",
+                    "A single day can only be changed for repeating entries."));
         }
         vorkommenPruefen(eintrag, datum);
         if (eintrag.getTyp() == KalenderTyp.FESTER_TERMIN) {
             if (gewuenscht.beginn() == null || gewuenscht.ende() == null) {
-                throw new IllegalArgumentException("Gib Beginn und Ende an.");
+                throw new IllegalArgumentException(Sprache.t("Gib Beginn und Ende an.", "Enter the start and end."));
             }
             zeitenPruefen(eintrag.getArt(), gewuenscht.beginn(), gewuenscht.ende());
             LocalDate tag = abweichungRepository.findByEintragIdAndDatum(eintragId, datum).filter(EinsatzAbweichung::istVerschoben)
@@ -488,21 +490,21 @@ public class KalenderService {
         } else {
             // Aufgabe: Uhrzeit von "Verfügbar ab" und (falls es eine Frist gibt) der Frist.
             if (gewuenscht.beginn() == null) {
-                throw new IllegalArgumentException("Gib die Uhrzeit für 'Verfügbar ab' an.");
+                throw new IllegalArgumentException(Sprache.t("Gib die Uhrzeit für 'Verfügbar ab' an.", "Enter the time for 'Available from'."));
             }
             if (eintrag.getFristWochentag() == null && gewuenscht.ende() != null) {
-                throw new IllegalArgumentException("Diese Aufgabe hat keine Frist.");
+                throw new IllegalArgumentException(Sprache.t("Diese Aufgabe hat keine Frist.", "This task has no deadline."));
             }
         }
         if (gewuenscht.titel() != null && gewuenscht.titel().strip().length() > Kalendereintrag.MAX_TITEL_LAENGE) {
-            throw new IllegalArgumentException("Der Titel darf höchstens 80 Zeichen haben.");
+            throw new IllegalArgumentException(Sprache.t("Der Titel darf höchstens 80 Zeichen haben.", "The title may have at most 80 characters."));
         }
         if (gewuenscht.ort() != null && gewuenscht.ort().strip().length() > Kalendereintrag.MAX_ORT_LAENGE) {
-            throw new IllegalArgumentException("Der Ort darf höchstens 100 Zeichen haben.");
+            throw new IllegalArgumentException(Sprache.t("Der Ort darf höchstens 100 Zeichen haben.", "The location may have at most 100 characters."));
         }
         if (gewuenscht.kommentar() != null
                 && gewuenscht.kommentar().strip().length() > Kalendereintrag.MAX_KOMMENTAR_LAENGE) {
-            throw new IllegalArgumentException("Der Kommentar darf höchstens 300 Zeichen haben.");
+            throw new IllegalArgumentException(Sprache.t("Der Kommentar darf höchstens 300 Zeichen haben.", "The comment may have at most 300 characters."));
         }
         VorkommenZusammenbau.Abweichung neu = VorkommenZusammenbau.abweichungVon(serienWerte(eintrag), gewuenscht);
         var vorhanden = abweichungRepository.findByEintragIdAndDatum(eintragId, datum);
@@ -525,10 +527,11 @@ public class KalenderService {
     public void entfaelltSetzen(Long eintragId, LocalDate datum, boolean entfaellt) {
         Kalendereintrag eintrag = laden(eintragId);
         if (eintrag.getArt() == KalenderArt.ARBEIT) {
-            throw new IllegalArgumentException("Einen Einsatz sagt man mit dem Status 'Ausgefallen' ab.");
+            throw new IllegalArgumentException(Sprache.t("Einen Einsatz sagt man mit dem Status 'Ausgefallen' ab.", "A shift is cancelled with the status 'Cancelled'."));
         }
         if (eintrag.getTyp() == KalenderTyp.EINMALIGE_FRIST) {
-            throw new IllegalArgumentException("Nur bei wiederholenden Einträgen kann ein einzelner Tag entfallen.");
+            throw new IllegalArgumentException(Sprache.t("Nur bei wiederholenden Einträgen kann ein einzelner Tag entfallen.",
+                    "A single day can only be skipped for repeating entries."));
         }
         vorkommenPruefen(eintrag, datum);
         var vorhanden = abweichungRepository.findByEintragIdAndDatum(eintragId, datum);
@@ -566,7 +569,8 @@ public class KalenderService {
     public void vorkommenVerschieben(Long eintragId, LocalDate ursprung, LocalDate neuesDatum) {
         Kalendereintrag eintrag = laden(eintragId);
         if (eintrag.getTyp() == KalenderTyp.EINMALIGE_FRIST) {
-            throw new IllegalArgumentException("Nur bei wiederholenden Einträgen lässt sich ein einzelnes Vorkommen verschieben.");
+            throw new IllegalArgumentException(Sprache.t("Nur bei wiederholenden Einträgen lässt sich ein einzelnes Vorkommen verschieben.",
+                    "A single occurrence can only be moved for repeating entries."));
         }
         vorkommenPruefen(eintrag, ursprung);
         LocalDate ziel = neuesDatum == null ? ursprung : neuesDatum;
@@ -601,10 +605,11 @@ public class KalenderService {
     public void dauerAusnahmeSetzen(Long eintragId, LocalDate datum, Integer minuten) {
         Kalendereintrag eintrag = laden(eintragId);
         if (eintrag.getArt() != KalenderArt.UEBUNGSBLATT) {
-            throw new IllegalArgumentException("Die Bearbeitungszeit gibt es nur beim Übungsblatt.");
+            throw new IllegalArgumentException(Sprache.t("Die Bearbeitungszeit gibt es nur beim Übungsblatt.", "The working time exists only for an assignment sheet."));
         }
         if (eintrag.getTyp() == KalenderTyp.EINMALIGE_FRIST) {
-            throw new IllegalArgumentException("Nur bei wiederholenden Einträgen lässt sich ein einzelner Tag ändern.");
+            throw new IllegalArgumentException(Sprache.t("Nur bei wiederholenden Einträgen lässt sich ein einzelner Tag ändern.",
+                    "A single day can only be changed for repeating entries."));
         }
         if (!Bearbeitungszeit.gueltig(minuten)) {
             throw new IllegalArgumentException(Bearbeitungszeit.FEHLER);
@@ -645,14 +650,15 @@ public class KalenderService {
                                             LocalDate fristDatum) {
         Kalendereintrag e = laden(eintragId);
         if (e.getTyp() != KalenderTyp.WOECHENTLICHE_AUFGABE) {
-            throw new IllegalArgumentException("Nur bei wiederholenden Aufgaben lässt sich ein einzelner Termin ändern.");
+            throw new IllegalArgumentException(Sprache.t("Nur bei wiederholenden Aufgaben lässt sich ein einzelner Termin ändern.",
+                    "A single event can only be changed for repeating tasks."));
         }
         if (verfuegbarDatum == null) {
-            throw new IllegalArgumentException("Gib das Datum für 'Verfügbar ab' an.");
+            throw new IllegalArgumentException(Sprache.t("Gib das Datum für 'Verfügbar ab' an.", "Enter the date for 'Available from'."));
         }
         boolean mitFrist = e.getFristWochentag() != null;
         if (!mitFrist && fristDatum != null) {
-            throw new IllegalArgumentException("Diese Aufgabe hat keine Frist.");
+            throw new IllegalArgumentException(Sprache.t("Diese Aufgabe hat keine Frist.", "This task has no deadline."));
         }
         pruefenDatum(verfuegbarDatum);
         if (fristDatum != null) {
@@ -737,7 +743,7 @@ public class KalenderService {
     /** Das Vorkommen muss es in der Serie (ohne Ausnahmen) geben. */
     private void vorkommenPruefen(Kalendereintrag eintrag, LocalDate datum) {
         if (vorkommen(eintrag, datum, datum, false).stream().noneMatch(t -> t.start().toLocalDate().equals(datum))) {
-            throw new IllegalArgumentException("Dieses Vorkommen gibt es nicht.");
+            throw new IllegalArgumentException(Sprache.t("Dieses Vorkommen gibt es nicht.", "This occurrence does not exist."));
         }
     }
 
@@ -751,11 +757,11 @@ public class KalenderService {
     public void erledigtSetzen(Long eintragId, LocalDateTime beginn, boolean erledigt) {
         Kalendereintrag eintrag = laden(eintragId);
         if (!eintrag.getArt().hatErledigtHaken()) {
-            throw new IllegalArgumentException("Nur Aufgaben, Fristen und Lerneinheiten lassen sich abhaken.");
+            throw new IllegalArgumentException(Sprache.t("Nur Aufgaben, Fristen und Lerneinheiten lassen sich abhaken.", "Only tasks, deadlines and study sessions can be ticked off."));
         }
         if (vorkommen(eintrag, beginn.toLocalDate(), beginn.toLocalDate(), true).stream()
                 .noneMatch(t -> t.start().equals(beginn))) {
-            throw new IllegalArgumentException("Dieses Vorkommen gibt es nicht.");
+            throw new IllegalArgumentException(Sprache.t("Dieses Vorkommen gibt es nicht.", "This occurrence does not exist."));
         }
         var vorhanden = erledigtRepository.findByEintragIdAndVorkommenBeginn(eintragId, beginn);
         if (erledigt && vorhanden.isEmpty()) {
@@ -879,7 +885,7 @@ public class KalenderService {
 
     private Kalendereintrag laden(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Der Eintrag wurde nicht gefunden."));
+                .orElseThrow(() -> new IllegalArgumentException(Sprache.t("Der Eintrag wurde nicht gefunden.", "The entry was not found.")));
     }
 
     // ---------- Prüfung ----------
@@ -890,35 +896,36 @@ public class KalenderService {
      */
     private void pruefen(Long studiengangId, KalenderEingabe e, boolean titelOptional, Long bisherModulId) {
         if (e.art() == null) {
-            throw new IllegalArgumentException("Wähle eine Art.");
+            throw new IllegalArgumentException(Sprache.t("Wähle eine Art.", "Choose a type."));
         }
         if (e.art() == KalenderArt.LERNEINHEIT && e.modulId() == null) {
             throw new IllegalArgumentException(LernplanText.MODUL_FEHLT);
         }
         boolean titelLeer = e.titel() == null || e.titel().isBlank();
         if (titelLeer && !(titelOptional && e.art() == KalenderArt.ARBEIT)) {
-            throw new IllegalArgumentException("Gib einen Titel ein.");
+            throw new IllegalArgumentException(Sprache.t("Gib einen Titel ein.", "Enter a title."));
         }
         if (!titelLeer && e.titel().strip().length() > Kalendereintrag.MAX_TITEL_LAENGE) {
-            throw new IllegalArgumentException("Der Titel darf höchstens 80 Zeichen haben.");
+            throw new IllegalArgumentException(Sprache.t("Der Titel darf höchstens 80 Zeichen haben.", "The title may have at most 80 characters."));
         }
         if (e.kommentar() != null && e.kommentar().strip().length() > Kalendereintrag.MAX_KOMMENTAR_LAENGE) {
-            throw new IllegalArgumentException("Der Kommentar darf höchstens 300 Zeichen haben.");
+            throw new IllegalArgumentException(Sprache.t("Der Kommentar darf höchstens 300 Zeichen haben.", "The comment may have at most 300 characters."));
         }
         if (e.modulId() != null && !e.art().isModulErlaubt()) {
-            throw new IllegalArgumentException("Dieser Eintrag kann keinem Modul zugeordnet werden.");
+            throw new IllegalArgumentException(Sprache.t("Dieser Eintrag kann keinem Modul zugeordnet werden.", "This entry cannot be assigned to a module."));
         }
         if (e.ort() != null && !e.ort().isBlank()) {
             if (!e.art().isOrtErlaubt()) {
-                throw new IllegalArgumentException("Bei dieser Art gibt es keinen Ort.");
+                throw new IllegalArgumentException(Sprache.t("Bei dieser Art gibt es keinen Ort.", "This type has no location."));
             }
             if (e.ort().strip().length() > Kalendereintrag.MAX_ORT_LAENGE) {
-                throw new IllegalArgumentException("Der Ort darf höchstens 100 Zeichen haben.");
+                throw new IllegalArgumentException(Sprache.t("Der Ort darf höchstens 100 Zeichen haben.", "The location may have at most 100 characters."));
             }
         }
         // Die geplante Bearbeitungszeit gibt es nur beim Übungsblatt (30 bis 480 Minuten oder leer).
         if (e.dauerMinuten() != null && e.art() != KalenderArt.UEBUNGSBLATT) {
-            throw new IllegalArgumentException("Die Angaben passen nicht zur Art '" + e.art().getAnzeigename() + "'.");
+            throw new IllegalArgumentException(Sprache.t("Die Angaben passen nicht zur Art '" + e.art().getAnzeigename() + "'.",
+                    "The details do not match the type '" + e.art().getAnzeigename() + "'."));
         }
         if (!Bearbeitungszeit.gueltig(e.dauerMinuten())) {
             throw new IllegalArgumentException(Bearbeitungszeit.FEHLER);
@@ -937,8 +944,8 @@ public class KalenderService {
                     || e.fristWochentag() != null || e.fristUhrzeit() != null;
         };
         if (fremd) {
-            throw new IllegalArgumentException("Die Angaben passen nicht zur Art '"
-                    + e.art().getAnzeigename() + "'.");
+            throw new IllegalArgumentException(Sprache.t("Die Angaben passen nicht zur Art '"
+                    + e.art().getAnzeigename() + "'.", "The details do not match the type '" + e.art().getAnzeigename() + "'."));
         }
         switch (typ) {
             case FESTER_TERMIN -> {
@@ -952,9 +959,9 @@ public class KalenderService {
         }
         if (e.modulId() != null) {
             Modul modul = modulRepository.findById(e.modulId())
-                    .orElseThrow(() -> new IllegalArgumentException("Das Modul wurde nicht gefunden."));
+                    .orElseThrow(() -> new IllegalArgumentException(Sprache.t("Das Modul wurde nicht gefunden.", "The module was not found.")));
             if (!modul.getStudiengang().getId().equals(studiengangId)) {
-                throw new IllegalArgumentException("Das Modul gehört nicht zu diesem Profil.");
+                throw new IllegalArgumentException(Sprache.t("Das Modul gehört nicht zu diesem Profil.", "The module does not belong to this profile."));
             }
             // Zu einem bestandenen (abgeschlossenen) Modul gibt es keine neuen Einträge; vorhandene bleiben änderbar.
             if (modul.getStatus() == ModulStatus.BESTANDEN && !e.modulId().equals(bisherModulId)) {
@@ -969,10 +976,10 @@ public class KalenderService {
 
     private void pruefenFesterTermin(KalenderEingabe e) {
         if (!hatWochentage(e)) {
-            throw new IllegalArgumentException("Wähle mindestens einen Wochentag.");
+            throw new IllegalArgumentException(Sprache.t("Wähle mindestens einen Wochentag.", "Choose at least one weekday."));
         }
         if (e.beginn() == null || e.ende() == null) {
-            throw new IllegalArgumentException("Gib Beginn und Ende an.");
+            throw new IllegalArgumentException(Sprache.t("Gib Beginn und Ende an.", "Enter the start and end."));
         }
         zeitenPruefen(e.art(), e.beginn(), e.ende());
         pruefenZeitraum(e);
@@ -987,7 +994,7 @@ public class KalenderService {
             throw new IllegalArgumentException(ArbeitRechnung.ENDE_GLEICH_BEGINN);
         }
         if (art != KalenderArt.ARBEIT && !ende.isAfter(beginn)) {
-            throw new IllegalArgumentException("Das Ende muss nach dem Beginn liegen.");
+            throw new IllegalArgumentException(Sprache.t("Das Ende muss nach dem Beginn liegen.", "The end must be after the start."));
         }
     }
 
@@ -1001,27 +1008,27 @@ public class KalenderService {
 
     private void pruefenAufgabe(KalenderEingabe e) {
         if (e.verfuegbarWochentag() == null || e.verfuegbarUhrzeit() == null) {
-            throw new IllegalArgumentException("Gib Wochentag und Uhrzeit für 'Verfügbar ab' an.");
+            throw new IllegalArgumentException(Sprache.t("Gib Wochentag und Uhrzeit für 'Verfügbar ab' an.", "Enter the weekday and time for 'Available from'."));
         }
         boolean fristTeil = e.fristWochentag() != null || e.fristUhrzeit() != null;
         if (e.art() == KalenderArt.FOLIEN && fristTeil) {
-            throw new IllegalArgumentException("Folien haben keine Frist.");
+            throw new IllegalArgumentException(Sprache.t("Folien haben keine Frist.", "Slides have no deadline."));
         }
         if (fristTeil && (e.fristWochentag() == null || e.fristUhrzeit() == null)) {
-            throw new IllegalArgumentException("Eine Frist braucht Wochentag und Uhrzeit.");
+            throw new IllegalArgumentException(Sprache.t("Eine Frist braucht Wochentag und Uhrzeit.", "A deadline needs a weekday and a time."));
         }
         pruefenZeitraum(e);
     }
 
     private void pruefenZeitraum(KalenderEingabe e) {
         if (e.startdatum() == null) {
-            throw new IllegalArgumentException("Gib ein Startdatum an.");
+            throw new IllegalArgumentException(Sprache.t("Gib ein Startdatum an.", "Enter a start date."));
         }
         pruefenDatum(e.startdatum());
         if (e.enddatum() != null) {
             pruefenDatum(e.enddatum());
             if (e.enddatum().isBefore(e.startdatum())) {
-                throw new IllegalArgumentException("Das Enddatum darf nicht vor dem Startdatum liegen.");
+                throw new IllegalArgumentException(Sprache.t("Das Enddatum darf nicht vor dem Startdatum liegen.", "The end date must not be before the start date."));
             }
         }
     }
@@ -1032,28 +1039,28 @@ public class KalenderService {
      */
     private void pruefenFrist(KalenderEingabe e) {
         if (e.faelligDatum() == null || e.faelligUhrzeit() == null) {
-            throw new IllegalArgumentException("Gib Datum und Uhrzeit für die Frist an.");
+            throw new IllegalArgumentException(Sprache.t("Gib Datum und Uhrzeit für die Frist an.", "Enter the date and time for the deadline."));
         }
         pruefenDatum(e.faelligDatum());
         if (e.verfuegbarDatum() == null) {
             if (e.verfuegbarUhrzeit() != null) {
-                throw new IllegalArgumentException("Gib das Datum für 'Verfügbar ab' an.");
+                throw new IllegalArgumentException(Sprache.t("Gib das Datum für 'Verfügbar ab' an.", "Enter the date for 'Available from'."));
             }
             return;
         }
         if (e.verfuegbarUhrzeit() == null) {
-            throw new IllegalArgumentException("Gib die Uhrzeit für 'Verfügbar ab' an.");
+            throw new IllegalArgumentException(Sprache.t("Gib die Uhrzeit für 'Verfügbar ab' an.", "Enter the time for 'Available from'."));
         }
         pruefenDatum(e.verfuegbarDatum());
         if (LocalDateTime.of(e.faelligDatum(), e.faelligUhrzeit())
                 .isBefore(LocalDateTime.of(e.verfuegbarDatum(), e.verfuegbarUhrzeit()))) {
-            throw new IllegalArgumentException("Die Frist darf nicht vor 'Verfügbar ab' liegen.");
+            throw new IllegalArgumentException(Sprache.t("Die Frist darf nicht vor 'Verfügbar ab' liegen.", "The deadline must not be before 'Available from'."));
         }
     }
 
     private static void pruefenDatum(LocalDate datum) {
         if (datum.isBefore(FRUEHESTES_DATUM) || datum.isAfter(SPAETESTES_DATUM)) {
-            throw new IllegalArgumentException("Das Datum ist ungültig.");
+            throw new IllegalArgumentException(Sprache.t("Das Datum ist ungültig.", "The date is invalid."));
         }
     }
 
@@ -1312,9 +1319,9 @@ public class KalenderService {
                 String symbol = v.getErgebnis() == Versuchsergebnis.BESTANDEN ? "✓ "
                         : v.getErgebnis() == Versuchsergebnis.NICHT_BESTANDEN ? "✗ "
                         : ganztaegig ? "⚠ " : "";
-                KalenderTermin.KlausurInfo info = new KalenderTermin.KlausurInfo(v.getId(), v.getTermin() + ". Termin",
+                KalenderTermin.KlausurInfo info = new KalenderTermin.KlausurInfo(v.getId(), Sprache.englisch() ? "Exam date " + v.getTermin() : v.getTermin() + ". Termin",
                         FehlversuchService.versuchNummer(modul, v), modul.getMaxVersuche(), v.getErgebnis(), ganztaegig);
-                String zeit = ganztaegig ? "ganztägig" : UHRZEIT.format(start) + "–" + UHRZEIT.format(ende);
+                String zeit = ganztaegig ? Sprache.t("ganztägig", "all day") : UHRZEIT.format(start) + "–" + UHRZEIT.format(ende);
                 ergebnis.add(new KalenderTermin(-v.getId(), symbol + modul.getName(), KalenderArt.KLAUSUR,
                         KalenderArt.KLAUSUR.getAnzeigename(), ganztaegig ? KalenderTyp.EINMALIGE_FRIST
                         : KalenderTyp.FESTER_TERMIN, modul.getName(), v.getPruefungsort(), start, ende, false,
@@ -1411,8 +1418,8 @@ public class KalenderService {
 
     /** "ab 08:00" bzw. "ab 08:00, Frist So 23:59" (der Wochentag der Frist folgt dem tatsächlichen Datum). */
     private static String aufgabenZeitText(LocalDateTime start, LocalDateTime ende) {
-        return "ab " + UHRZEIT.format(start)
-                + (ende == null ? "" : ", Frist " + kurz(ende.getDayOfWeek()) + " " + UHRZEIT.format(ende));
+        return Sprache.t("ab ", "from ") + UHRZEIT.format(start)
+                + (ende == null ? "" : Sprache.t(", Frist ", ", due ") + kurz(ende.getDayOfWeek()) + " " + UHRZEIT.format(ende));
     }
 
     private void fristTermin(Kalendereintrag e, LocalDate von, LocalDate bis, List<KalenderTermin> ergebnis,
@@ -1424,7 +1431,7 @@ public class KalenderService {
         if (frist.toLocalDate().isBefore(von) || start.toLocalDate().isAfter(bis)) {
             return;
         }
-        ergebnis.add(termin(e, e.getTitel(), e.getOrt(), start, frist, true, "Frist " + UHRZEIT.format(frist),
+        ergebnis.add(termin(e, e.getTitel(), e.getOrt(), start, frist, true, Sprache.t("Frist ", "Due ") + UHRZEIT.format(frist),
                 zusatz));
     }
 
@@ -1440,7 +1447,7 @@ public class KalenderService {
     private static String anzeigeTitel(Kalendereintrag e, String titel) {
         boolean leer = titel == null || titel.isBlank();
         if (e.getArt() == KalenderArt.ARBEIT && leer) {
-            return e.getJob() == null ? "Arbeit" : e.getJob().getName();
+            return e.getJob() == null ? Sprache.t("Arbeit", "Work") : e.getJob().getName();
         }
         return titel;
     }
@@ -1489,16 +1496,16 @@ public class KalenderService {
     private String zeitplanText(Kalendereintrag e) {
         return switch (e.getTyp()) {
             case FESTER_TERMIN -> tageText(e) + " " + UHRZEIT.format(e.getBeginn()) + "–"
-                    + UHRZEIT.format(e.getEnde()) + ", wöchentlich " + zeitraumText(e);
-            case WOECHENTLICHE_AUFGABE -> "Verfügbar ab " + kurz(e.getVerfuegbarWochentag())
+                    + UHRZEIT.format(e.getEnde()) + Sprache.t(", wöchentlich ", ", weekly ") + zeitraumText(e);
+            case WOECHENTLICHE_AUFGABE -> Sprache.t("Verfügbar ab ", "Available from ") + kurz(e.getVerfuegbarWochentag())
                     + " " + UHRZEIT.format(e.getVerfuegbarUhrzeit())
-                    + (e.getFristWochentag() == null ? "" : ", Frist " + kurz(e.getFristWochentag()) + " "
+                    + (e.getFristWochentag() == null ? "" : Sprache.t(", Frist ", ", due ") + kurz(e.getFristWochentag()) + " "
                     + UHRZEIT.format(e.getFristUhrzeit()))
-                    + ", wöchentlich " + zeitraumText(e);
+                    + Sprache.t(", wöchentlich ", ", weekly ") + zeitraumText(e);
             case EINMALIGE_FRIST -> e.getVerfuegbarDatum() == null
-                    ? "Fällig " + DATUM.format(e.abgabeDatum()) + " " + UHRZEIT.format(e.getFaelligUhrzeit())
-                    : "Verfügbar ab " + DATUM.format(e.getVerfuegbarDatum()) + " "
-                    + UHRZEIT.format(e.getVerfuegbarUhrzeit()) + ", Frist " + DATUM.format(e.abgabeDatum())
+                    ? Sprache.t("Fällig ", "Due ") + DATUM.format(e.abgabeDatum()) + " " + UHRZEIT.format(e.getFaelligUhrzeit())
+                    : Sprache.t("Verfügbar ab ", "Available from ") + DATUM.format(e.getVerfuegbarDatum()) + " "
+                    + UHRZEIT.format(e.getVerfuegbarUhrzeit()) + Sprache.t(", Frist ", ", due ") + DATUM.format(e.abgabeDatum())
                     + " " + UHRZEIT.format(e.getFaelligUhrzeit());
         };
     }
@@ -1520,7 +1527,7 @@ public class KalenderService {
     private static String uhrzeitText(Kalendereintrag e) {
         return switch (e.getTyp()) {
             case FESTER_TERMIN -> UHRZEIT.format(e.getBeginn()) + "–" + UHRZEIT.format(e.getEnde());
-            case WOECHENTLICHE_AUFGABE -> "ab " + UHRZEIT.format(e.getVerfuegbarUhrzeit());
+            case WOECHENTLICHE_AUFGABE -> Sprache.t("ab ", "from ") + UHRZEIT.format(e.getVerfuegbarUhrzeit());
             case EINMALIGE_FRIST -> UHRZEIT.format(e.getFaelligUhrzeit());
         };
     }
@@ -1545,7 +1552,7 @@ public class KalenderService {
     @Transactional(readOnly = true)
     public List<SemesterDatum> semesterOptionen(Long studiengangId) {
         Studiengang studiengang = studiengangRepository.findById(studiengangId)
-                .orElseThrow(() -> new IllegalArgumentException("Das Profil wurde nicht gefunden."));
+                .orElseThrow(() -> new IllegalArgumentException(Sprache.t("Das Profil wurde nicht gefunden.", "The profile was not found.")));
         int aktuell = Math.max(1, studiengang.getAktuellesSemester());
         // P2: Obergrenze wie überall Studienverlauf.MAX_SEMESTER (vorher fest 12)
         int bis = Math.min(Studienverlauf.MAX_SEMESTER, Math.max(studiengang.getRegelstudienzeit(), aktuell + 1) + 2);
@@ -1563,8 +1570,8 @@ public class KalenderService {
     }
 
     private static String zeitraumText(Kalendereintrag e) {
-        return "ab " + DATUM.format(e.getStartdatum())
-                + (e.getEnddatum() == null ? " ohne Ende" : " bis " + DATUM.format(e.getEnddatum()));
+        return Sprache.t("ab ", "from ") + DATUM.format(e.getStartdatum())
+                + (e.getEnddatum() == null ? Sprache.t(" ohne Ende", " with no end") : Sprache.t(" bis ", " until ") + DATUM.format(e.getEnddatum()));
     }
 
     /** "Mo", "Di", ... */

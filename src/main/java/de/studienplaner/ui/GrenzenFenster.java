@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.FensterText;
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.ArbeitRechnung;
@@ -94,18 +96,19 @@ final class GrenzenFenster {
         raster.setHgap(8);
         raster.setVgap(10);
         int z = 0;
-        raster.addRow(z++, Formularbausteine.beschriftung("Schlaf gut ab"), schlafAb, einheit("h"), Formularbausteine.beschriftung("bis"), schlafBis,
-                einheit("h"));
-        raster.addRow(z++, Formularbausteine.beschriftung("Schritte am Tag"), schritte, einheit("Ziel"));
-        raster.addRow(z++, Formularbausteine.beschriftung("Gewicht"), gewicht);
+        raster.addRow(z++, Formularbausteine.beschriftung(Sprache.t("Schlaf gut ab", "Good sleep from")), schlafAb, einheit("h"),
+                Formularbausteine.beschriftung(Sprache.t("bis", "to")), schlafBis, einheit("h"));
+        raster.addRow(z++, Formularbausteine.beschriftung(Sprache.t("Schritte am Tag", "Steps per day")), schritte, einheit(Sprache.t("Ziel", "Goal")));
+        raster.addRow(z++, Formularbausteine.beschriftung(Sprache.t("Gewicht", "Weight")), gewicht);
         GridPane.setColumnSpan(gewicht, 3);
-        Label tage = einheit("Tage je Woche");
-        raster.addRow(z++, Formularbausteine.beschriftung("Training"), training, tage);
+        Label tage = einheit(Sprache.t("Tage je Woche", "days per week"));
+        raster.addRow(z++, Formularbausteine.beschriftung(Sprache.t("Training", "Training")), training, tage);
         GridPane.setColumnSpan(tage, 3);
-        Label prozent = einheit("% der Einnahmen");
-        raster.addRow(z, Formularbausteine.beschriftung("Sparquote"), sparquote, prozent);
+        Label prozent = einheit(Sprache.t("% der Einnahmen", "% of income"));
+        raster.addRow(z, Formularbausteine.beschriftung(Sprache.t("Sparquote", "Savings rate")), sparquote, prozent);
         GridPane.setColumnSpan(prozent, 3);
-        Label hinweis = Formularbausteine.grauerText("Mit Zielgewicht (Stammdaten › Körper) zählt das Ziel, sonst die Richtung.");
+        Label hinweis = Formularbausteine.grauerText(Sprache.t("Mit Zielgewicht (Stammdaten › Körper) zählt das Ziel, sonst die Richtung.",
+                "With a target weight (Personal details › Body) the goal counts, otherwise the direction."));
         hinweis.setWrapText(true);
         for (TextField f : List.of(schlafAb, schlafBis, schritte, training, sparquote)) {
             f.textProperty().addListener((o, a, n) -> pruefen());
@@ -123,17 +126,17 @@ final class GrenzenFenster {
             training.setText(String.valueOf(s.trainingstage()));
             sparquote.setText(String.valueOf(s.sparquote()));
         });
-        javafx.scene.control.Tooltip.install(standard, TooltipFabrik.neu("Schlaf 7 bis 9 h, 7.000 Schritte, 2 Trainingstage, 10 % sparen."));
+        javafx.scene.control.Tooltip.install(standard, TooltipFabrik.neu(Sprache.t("Schlaf 7 bis 9 h, 7.000 Schritte, 2 Trainingstage, 10 % sparen.", "Sleep 7 to 9 h, 7,000 steps, 2 training days, save 10 %.")));
         HBox knoepfe = new HBox(8, speichern, abbrechen, standard);
         knoepfe.setAlignment(Pos.CENTER_LEFT);
-        VBox inhalt = new VBox(12, Formularbausteine.ueberschrift("Was ist für dich gut?"), raster, hinweis, knoepfe);
+        VBox inhalt = new VBox(12, Formularbausteine.ueberschrift(Sprache.t("Was ist für dich gut?", "What is good for you?")), raster, hinweis, knoepfe);
         inhalt.setPadding(new Insets(16));
         inhalt.setPrefWidth(460);
         Scene szene = new Scene(new StackPane(inhalt, Sprechblase.installieren()));
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
         FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
-        fenster.setTitle("Auf einen Blick");
+        fenster.setTitle(Sprache.t("Auf einen Blick", "At a glance"));
         fenster.setOnCloseRequest(e -> {
             e.consume();
             schliessenFragen();
@@ -166,18 +169,18 @@ final class GrenzenFenster {
 
     // Gemeinsame Zahl-Lesung der App (Komma, Punkt, Leerzeichen, „h“, „%“); leer ist hier unlesbar.
     private static double dbl(TextField f) {
-        return java.util.Objects.requireNonNull(ArbeitRechnung.zahlLesen(f.getText(), false, "Zahl")).doubleValue();
+        return java.util.Objects.requireNonNull(ArbeitRechnung.zahlLesen(f.getText(), false, Sprache.t("Zahl", "Number"))).doubleValue();
     }
 
     // In ganzen Zahlen ist der Punkt ein Tausenderpunkt („7.000“).
     private static int ganz(TextField f) {
-        return java.util.Objects.requireNonNull(ArbeitRechnung.zahlLesen(f.getText().replace(".", ""), false, "Zahl")).intValueExact();
+        return java.util.Objects.requireNonNull(ArbeitRechnung.zahlLesen(f.getText().replace(".", ""), false, Sprache.t("Zahl", "Number"))).intValueExact();
     }
 
     private void pruefen() {
         // Runde 9 (B1): map(… orElse(null)) machte aus „kein Fehler“ ein leeres Optional und damit immer den Satz „Trag in jedes Feld …“
         java.util.Optional<Grenzen> g = gelesen();
-        speichern.setFehler(g.isEmpty() ? "Trag in jedes Feld eine Zahl ein." : g.get().fehler().orElse(null));
+        speichern.setFehler(g.isEmpty() ? Sprache.t("Trag in jedes Feld eine Zahl ein.", "Enter a number in every field.") : g.get().fehler().orElse(null));
     }
 
     private String stand() {
@@ -207,7 +210,7 @@ final class GrenzenFenster {
         ausgang = stand();
         fenster.close();
         gespeichert.run();
-        Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Grenzen gespeichert.");
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, Sprache.t("Grenzen gespeichert.", "Limits saved."));
         return true;
     }
 

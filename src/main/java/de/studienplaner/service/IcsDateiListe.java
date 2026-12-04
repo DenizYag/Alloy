@@ -218,8 +218,12 @@ public final class IcsDateiListe {
 
     // ---------- Texte je Zeile (nur Zahlen, nie ein Titel) ----------
 
-    private static final String[] MONATE = {"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"};
-    private static final String[] MONATE_KURZ = {"Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"};
+    private static final String[] MONATE = Sprache.englisch()
+            ? new String[] {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"}
+            : new String[] {"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"};
+    private static final String[] MONATE_KURZ = Sprache.englisch()
+            ? new String[] {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}
+            : new String[] {"Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"};
 
     /** "November 2026", wenn alles in einem Monat liegt, sonst "02.11.–29.11.2026" (über den Jahreswechsel mit beiden Jahren). */
     public static String zeitraum(LocalDate von, LocalDate bis) {
@@ -244,7 +248,7 @@ public final class IcsDateiListe {
             return "";
         }
         long vergangen = d.ergebnis.termine().stream().filter(t -> t.beginn().toLocalDate().isBefore(heute)).count();
-        return d.ergebnis.erkannt() + (vergangen > 0 ? " (" + vergangen + " vergangen)" : "");
+        return d.ergebnis.erkannt() + (vergangen > 0 ? " (" + vergangen + Sprache.t(" vergangen)", " past)") : "");
     }
 
     public static String status(Datei d) {

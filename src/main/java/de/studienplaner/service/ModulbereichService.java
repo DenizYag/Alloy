@@ -242,24 +242,26 @@ public class ModulbereichService {
                            int erreichteCp) {
         // --- Einzelne Felder prüfen ---
         if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Bitte einen Namen für den Modulbereich angeben.");
+            throw new IllegalArgumentException(Sprache.t("Bitte einen Namen für den Modulbereich angeben.", "Please enter a name for the module area."));
         }
         String bereinigterName = name.strip();
         if (mindestCp < 0) {
-            throw new IllegalArgumentException(Leistungseinheit.text("Die nötigen {LP} dürfen nicht negativ sein."));
+            throw new IllegalArgumentException(Leistungseinheit.text(Sprache.t("Die nötigen {LP} dürfen nicht negativ sein.", "The required {LP} must not be negative.")));
         }
         if (erreichteCp < 0) {
-            throw new IllegalArgumentException(Leistungseinheit.text("Die erreichten {LP} dürfen nicht negativ sein."));
+            throw new IllegalArgumentException(Leistungseinheit.text(Sprache.t("Die erreichten {LP} dürfen nicht negativ sein.", "The earned {LP} must not be negative.")));
         }
         if (mindestModule != null && mindestModule < 0) {
-            throw new IllegalArgumentException("Die Mindestanzahl Module darf nicht negativ sein.");
+            throw new IllegalArgumentException(Sprache.t("Die Mindestanzahl Module darf nicht negativ sein.", "The minimum number of modules must not be negative."));
         }
         if (maximalModule != null && maximalModule < 0) {
-            throw new IllegalArgumentException("Die Höchstanzahl Module darf nicht negativ sein.");
+            throw new IllegalArgumentException(Sprache.t("Die Höchstanzahl Module darf nicht negativ sein.", "The maximum number of modules must not be negative."));
         }
         // Nur vergleichen, wenn beide Werte gesetzt sind.
         if (mindestModule != null && maximalModule != null && mindestModule > maximalModule) {
-            throw new IllegalArgumentException("Die Mindestanzahl Module (" + mindestModule
+            throw new IllegalArgumentException(Sprache.englisch()
+                    ? "The minimum number of modules (" + mindestModule + ") must not be larger than the maximum (" + maximalModule + ")."
+                    : "Die Mindestanzahl Module (" + mindestModule
                     + ") darf nicht größer sein als die Höchstanzahl (" + maximalModule + ").");
         }
 
@@ -272,13 +274,17 @@ public class ModulbereichService {
             }
             // equalsIgnoreCase: "Pflicht" und "pflicht" gelten als gleicher Name.
             if (vorhanden.getName().equalsIgnoreCase(bereinigterName)) {
-                throw new IllegalArgumentException(
-                        "Einen Modulbereich \"" + vorhanden.getName() + "\" gibt es in diesem Studiengang schon.");
+                throw new IllegalArgumentException(Sprache.englisch()
+                        ? "A module area \"" + vorhanden.getName() + "\" already exists in this degree program."
+                        : "Einen Modulbereich \"" + vorhanden.getName() + "\" gibt es in diesem Studiengang schon.");
             }
             summeMindestCp += vorhanden.getMindestCp();
         }
         if (summeMindestCp > studiengang.getGesamtCp()) {
-            throw new IllegalArgumentException(Leistungseinheit.text("Die nötigen {LP} aller Modulbereiche (" + summeMindestCp
+            throw new IllegalArgumentException(Leistungseinheit.text(Sprache.englisch()
+                    ? "The required {LP} of all module areas (" + summeMindestCp + ") would exceed the total {LP} of the degree program ("
+                            + studiengang.getGesamtCp() + "). Lower the required {LP} or raise the total {LP} of the profile."
+                    : "Die nötigen {LP} aller Modulbereiche (" + summeMindestCp
                     + ") wären größer als die Gesamt-{LP} des Studiengangs (" + studiengang.getGesamtCp() + "). "
                     + "Senke die nötigen {LP} oder erhöhe die Gesamt-{LP} des Profils."));
         }
@@ -303,21 +309,21 @@ public class ModulbereichService {
     /** Lädt den Studiengang oder meldet verständlich, dass es ihn nicht gibt. */
     private Studiengang studiengangLaden(Long studiengangId) {
         if (studiengangId == null) {
-            throw new IllegalArgumentException("Bitte zuerst einen Studiengang auswählen.");
+            throw new IllegalArgumentException(Sprache.t("Bitte zuerst einen Studiengang auswählen.", "Please choose a degree program first."));
         }
         // findById liefert ein Optional: entweder den Studiengang oder "nichts gefunden".
         return studiengangRepository.findById(studiengangId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Der Studiengang wurde nicht gefunden."));
+                        Sprache.t("Der Studiengang wurde nicht gefunden.", "The degree program was not found.")));
     }
 
     /** Lädt den Modulbereich oder meldet verständlich, dass es ihn nicht gibt. */
     private Modulbereich modulbereichLaden(Long modulbereichId) {
         if (modulbereichId == null) {
-            throw new IllegalArgumentException("Bitte zuerst einen Modulbereich auswählen.");
+            throw new IllegalArgumentException(Sprache.t("Bitte zuerst einen Modulbereich auswählen.", "Please choose a module area first."));
         }
         return modulbereichRepository.findById(modulbereichId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Der Modulbereich wurde nicht gefunden."));
+                        Sprache.t("Der Modulbereich wurde nicht gefunden.", "The module area was not found.")));
     }
 }

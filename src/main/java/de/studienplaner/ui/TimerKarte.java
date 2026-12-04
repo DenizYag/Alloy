@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.LernTimer;
 import de.studienplaner.service.LernTimerService.OffeneSache;
@@ -75,7 +77,7 @@ final class TimerKarte extends VBox {
                     return "";
                 }
                 String text = s.titel() + (s.modulName() == null || s.titel().contains(s.modulName()) ? "" : " · " + s.modulName());
-                return (s.ueberfaellig() ? "Überfällig: " : "") + text + (s.stand() == null ? "" : " (" + s.stand() + ")");
+                return (s.ueberfaellig() ? Sprache.t("Überfällig: ", "Overdue: ") : "") + text + (s.stand() == null ? "" : " (" + s.stand() + ")");
             }
 
             @Override
@@ -96,7 +98,7 @@ final class TimerKarte extends VBox {
                 return null;
             }
         });
-        Formularbausteine.platzhalterAuswahl(modul, "Modul");
+        Formularbausteine.platzhalterAuswahl(modul, Sprache.t("Modul", "Module"));
         modul.setMaxWidth(420);
         sache.valueProperty().addListener((o, a, n) -> anzeigen());
         modul.valueProperty().addListener((o, a, n) -> anzeigen());
@@ -223,7 +225,7 @@ final class TimerKarte extends VBox {
         sache.setDisable(da);
         modul.setDisable(da);
         Formularbausteine.sichtbar(modul, !da && lernzeit());
-        String grund = profil.get() == null ? "Öffne zuerst ein Profil." : sache.getValue() == null ? ProduktivText.ERST_WAEHLEN : null;
+        String grund = profil.get() == null ? Sprache.t("Öffne zuerst ein Profil.", "Open a profile first.") : sache.getValue() == null ? ProduktivText.ERST_WAEHLEN : null;
         startGrund.setFehler(da ? null : grund);
         Formularbausteine.sichtbar(startGrund, !da);
         Formularbausteine.sichtbar(pause, da && !fragt);
@@ -276,14 +278,14 @@ final class TimerKarte extends VBox {
         frage.getChildren().addAll(text, zeile);
         if (t.eintragId() != null) {
             Button fertig = new Button(ProduktivText.FERTIG);
-            fertig.setTooltip(TooltipFabrik.neu("Speichert die Lernzeit und hakt die Sache im Kalender ab."));
+            fertig.setTooltip(TooltipFabrik.neu(Sprache.t("Speichert die Lernzeit und hakt die Sache im Kalender ab.", "Saves the study time and ticks the item off in the calendar.")));
             fertig.setOnAction(e -> speichern(true, null));
             zeile.getChildren().add(1, fertig);
             TextField bis = new TextField();
-            bis.setPromptText("z. B. Seite 12");
+            bis.setPromptText(Sprache.t("z. B. Seite 12", "e.g. page 12"));
             bis.setPrefColumnCount(10);
             Button bisSpeichern = new Button(AnsichtText.STAND_SPEICHERN);
-            bisSpeichern.setTooltip(TooltipFabrik.geteilt("Speichert die Lernzeit und merkt, wie weit du gekommen bist."));
+            bisSpeichern.setTooltip(TooltipFabrik.geteilt(Sprache.t("Speichert die Lernzeit und merkt, wie weit du gekommen bist.", "Saves the study time and remembers how far you got.")));
             bisSpeichern.setOnAction(e -> speichern(false, bis.getText()));
             HBox standZeile = new HBox(6, Formularbausteine.beschriftung(ProduktivText.BIS), bis, bisSpeichern);
             standZeile.setAlignment(Pos.CENTER);

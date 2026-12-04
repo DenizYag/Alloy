@@ -4,6 +4,8 @@ import de.studienplaner.model.FinanzEintrag;
 import de.studienplaner.model.GewichtEintrag;
 import de.studienplaner.model.SchlafEintrag;
 import de.studienplaner.model.TrainingSatz;
+import de.studienplaner.model.VertragDanach;
+import de.studienplaner.model.VertragKuendigung;
 import de.studienplaner.repository.FinanzEintragRepository;
 import de.studienplaner.repository.GewichtEintragRepository;
 import de.studienplaner.repository.SchlafEintragRepository;
@@ -47,6 +49,7 @@ public class LebenService {
 
     public record ImportZahlen(int neu, int doppelt) { }
 
+    // bleibt deutsch: Kategorienamen werden gespeichert und mit Buchungen verglichen
     public static final List<String> STANDARD_KATEGORIEN = List.of("Miete", "Essen", "Lernmaterial", "Mobilität", "Freizeit", "Job", "Sonstiges");
     public static final BigDecimal BETRAG_MAX = new BigDecimal("1000000");
     private static final String KOERPER = "KOERPER";
@@ -159,7 +162,7 @@ public class LebenService {
     /** @throws IllegalArgumentException bei unmöglichem Gewicht oder ohne Datum */
     public Long gewichtSpeichern(Long profilId, Long id, LocalDate datum, double kg) {
         if (datum == null) {
-            throw new IllegalArgumentException("Wähle ein Datum.");
+            throw new IllegalArgumentException(Sprache.t("Wähle ein Datum.", "Choose a date."));
         }
         LebenRechnung.gewichtFehler(kg).ifPresent(f -> {
             throw new IllegalArgumentException(f);
@@ -229,13 +232,13 @@ public class LebenService {
 
     public Long schlafSpeichern(Long profilId, Long id, LocalDate datum, LocalTime einschlafen, LocalTime aufwachen, Integer qualitaet) {
         if (datum == null || einschlafen == null || aufwachen == null) {
-            throw new IllegalArgumentException("Gib Datum, Einschlafen und Aufwachen an.");
+            throw new IllegalArgumentException(Sprache.t("Gib Datum, Einschlafen und Aufwachen an.", "Enter the date, bedtime and wake-up time."));
         }
         if (qualitaet != null && (qualitaet < 1 || qualitaet > 5)) {
-            throw new IllegalArgumentException("Die Qualität liegt zwischen 1 und 5.");
+            throw new IllegalArgumentException(Sprache.t("Die Qualität liegt zwischen 1 und 5.", "The quality is between 1 and 5."));
         }
         if (einschlafen.equals(aufwachen)) {
-            throw new IllegalArgumentException("Einschlafen und Aufwachen sind gleich.");
+            throw new IllegalArgumentException(Sprache.t("Einschlafen und Aufwachen sind gleich.", "Bedtime and wake-up time are the same."));
         }
         SchlafEintrag e = id == null ? new SchlafEintrag(profilId) : schlaf.findById(id).orElseThrow(LebenService::fehlt);
         e.setDatum(datum);
@@ -326,16 +329,16 @@ public class LebenService {
     /** Wie oben mit der Dauer der Einheit in Minuten (freiwillig, 1 bis 600); sie gilt für den ganzen Tag. */
     public void satzSpeichern(Long profilId, LocalDate datum, String uebung, double kg, int wiederholungen, int saetze, Integer dauerMin) {
         if (dauerMin != null && (dauerMin < 1 || dauerMin > 600)) {
-            throw new IllegalArgumentException("Die Dauer liegt zwischen 1 und 600 Minuten.");
+            throw new IllegalArgumentException(Sprache.t("Die Dauer liegt zwischen 1 und 600 Minuten.", "The duration is between 1 and 600 minutes."));
         }
         if (datum == null || uebung == null || uebung.isBlank()) {
-            throw new IllegalArgumentException("Gib Datum und Übung an.");
+            throw new IllegalArgumentException(Sprache.t("Gib Datum und Übung an.", "Enter the date and exercise."));
         }
         if (kg < 0 || kg > 500) {
-            throw new IllegalArgumentException("Das Gewicht liegt zwischen 0 und 500 kg.");
+            throw new IllegalArgumentException(Sprache.t("Das Gewicht liegt zwischen 0 und 500 kg.", "The weight is between 0 and 500 kg."));
         }
         if (wiederholungen < 1 || wiederholungen > 100 || saetze < 1 || saetze > 20) {
-            throw new IllegalArgumentException("Wiederholungen 1 bis 100, Sätze 1 bis 20.");
+            throw new IllegalArgumentException(Sprache.t("Wiederholungen 1 bis 100, Sätze 1 bis 20.", "Repetitions 1 to 100, sets 1 to 20."));
         }
         TrainingImport.Eintrag e = new TrainingImport.Eintrag(datum, uebung.strip(), kg, wiederholungen, saetze);
         Optional<TrainingSatz> gleich = training.findByStudiengangId(profilId).stream().filter(t -> e.schluessel().equals(t.getSchluessel())).findFirst();
@@ -427,8 +430,9 @@ public class LebenService {
         } else {
             planSpeichern(profilId, null, SPARPLAN, DEPOT_PLAN, null, e.netto(), etf.rendite(), e.jeMonat(), etf, etf.kaufkosten(), etf.laufendeKosten());
         }
-        importMerken(profilId, "Depot", e.kaeufe() + " Käufe, eingezahlt " + FinanzPrognose.euro(e.netto()) + ", im Schnitt "
-                + FinanzPrognose.euro(e.jeMonat()) + " je Monat");
+        importMerken(profilId, "Depot", Sprache.t(e.kaeufe() + " Käufe, eingezahlt " + FinanzPrognose.euro(e.netto()) + ", im Schnitt "
+                + FinanzPrognose.euro(e.jeMonat()) + " je Monat", e.kaeufe() + " purchases, paid in " + FinanzPrognose.euro(e.netto())
+                + ", on average " + FinanzPrognose.euro(e.jeMonat()) + " a month"));
         return da.isEmpty();
     }
 
@@ -475,7 +479,7 @@ public class LebenService {
                               FinanzPrognose.Anlageart anlageart, double kaufkosten, double laufendeKosten) {
         String n = name == null ? "" : name.strip();
         if (n.isEmpty() || n.length() > 60) {
-            throw new IllegalArgumentException("Gib einen Namen an (höchstens 60 Zeichen).");
+            throw new IllegalArgumentException(Sprache.t("Gib einen Namen an (höchstens 60 Zeichen).", "Enter a name (at most 60 characters)."));
         }
         Optional<String> fehler = KREDIT.equals(art) ? FinanzPrognose.kreditFehler(betrag == null ? 0 : betrag, zinsProzent, monatlich)
                 : FinanzPrognose.sparFehler(betrag, startkapital, zinsProzent, monatlich).or(() -> FinanzPrognose.kostenFehler(kaufkosten, laufendeKosten, monatlich));
@@ -542,7 +546,7 @@ public class LebenService {
 
     public void kreditExtraSetzen(Long profilId, double extra) {
         if (extra < 0 || extra > 1_000_000) {
-            throw new IllegalArgumentException("Der Zusatzbetrag liegt zwischen 0 und 1.000.000 €.");
+            throw new IllegalArgumentException(Sprache.t("Der Zusatzbetrag liegt zwischen 0 und 1.000.000 €.", "The extra amount is between 0 and 1,000,000 €."));
         }
         einstellungen.datenSetzen(profilId, KREDIT_EXTRA, extra == 0 ? null : String.valueOf(FinanzPrognose.cent(extra)));
     }
@@ -572,7 +576,7 @@ public class LebenService {
     /** @throws IllegalArgumentException ohne Datum oder bei unmöglichen Werten (Strecke, Zeit, Tempo) */
     public Long laufSpeichern(Long profilId, Long id, LocalDate datum, double km, int sekunden) {
         if (datum == null) {
-            throw new IllegalArgumentException("Wähle ein Datum.");
+            throw new IllegalArgumentException(Sprache.t("Wähle ein Datum.", "Choose a date."));
         }
         LaufRechnung.fehler(km, sekunden).ifPresent(f -> {
             throw new IllegalArgumentException(f);
@@ -669,7 +673,7 @@ public class LebenService {
             });
         }
         if (k.alter() != null && (k.alter() < 14 || k.alter() > 120)) {
-            throw new IllegalArgumentException("Das Alter liegt zwischen 14 und 120 Jahren.");
+            throw new IllegalArgumentException(Sprache.t("Das Alter liegt zwischen 14 und 120 Jahren.", "The age is between 14 and 120 years."));
         }
         einstellungen.datenSetzen(profilId, KOERPER, String.join(";", k.groesseCm() == null ? "" : k.groesseCm().toString(),
                 k.alter() == null ? "" : k.alter().toString(), k.geschlecht() == null ? "" : k.geschlecht().name(),
@@ -832,7 +836,7 @@ public class LebenService {
             throw new IllegalArgumentException(LohnBudgetText.NUR_JOB_EINNAHME);
         }
         if (jobId != null && jobProfile(profilId).stream().noneMatch(j -> j.id().equals(jobId))) {
-            throw new IllegalArgumentException("Das Job-Profil wurde nicht gefunden.");
+            throw new IllegalArgumentException(Sprache.t("Das Job-Profil wurde nicht gefunden.", "The job profile was not found."));
         }
         if (!java.util.Objects.equals(f.getJobId(), jobId)) {
             f.setJobId(jobId);
@@ -1120,7 +1124,7 @@ public class LebenService {
     public void fixSetzen(Long profilId, Long buchungId, boolean fix) {
         FinanzEintrag f = eigene(profilId, buchungId);
         if (fix && !FinanzFix.darfFix(f.isEinnahme())) {
-            throw new IllegalArgumentException("Einnahmen sind keine Fixkosten.");
+            throw new IllegalArgumentException(Sprache.t("Einnahmen sind keine Fixkosten.", "Income is not a fixed cost."));
         }
         f.setFix(fix);
         if (!fix) {
@@ -1139,14 +1143,14 @@ public class LebenService {
             throw new IllegalArgumentException(f);
         });
         if (rhythmus == null) {
-            throw new IllegalArgumentException("Wähle den Rhythmus.");
+            throw new IllegalArgumentException(Sprache.t("Wähle den Rhythmus.", "Choose the interval."));
         }
         String n = name.strip();
         List<FinanzEintrag> dazu = new java.util.ArrayList<>(buchungIds.stream().map(id -> eigene(profilId, id)).toList());
         finanzen.findByStudiengangId(profilId).stream().filter(f -> n.equalsIgnoreCase(f.getBuendel()) && !buchungIds.contains(f.getId()))
                 .forEach(dazu::add);
         if (dazu.stream().anyMatch(f -> !FinanzFix.darfFix(f.isEinnahme()))) {
-            throw new IllegalArgumentException("Einnahmen sind keine Fixkosten.");
+            throw new IllegalArgumentException(Sprache.t("Einnahmen sind keine Fixkosten.", "Income is not a fixed cost."));
         }
         for (FinanzEintrag f : dazu) {
             f.setFix(true);
@@ -1184,7 +1188,7 @@ public class LebenService {
         });
         // Runde 9: ein anderer Bündelname würde zwei Bündel still zusammenlegen
         if (!neu.strip().equalsIgnoreCase(alt) && finanzen.findByStudiengangId(profilId).stream().anyMatch(f -> neu.strip().equalsIgnoreCase(f.getBuendel()))) {
-            throw new IllegalArgumentException("Ein Bündel mit diesem Namen gibt es schon.");
+            throw new IllegalArgumentException(Sprache.t("Ein Bündel mit diesem Namen gibt es schon.", "A bundle with this name already exists."));
         }
         List<FinanzEintrag> drin = finanzen.findByStudiengangId(profilId).stream().filter(f -> alt != null && alt.equalsIgnoreCase(f.getBuendel())).toList();
         drin.forEach(f -> {
@@ -1229,21 +1233,21 @@ public class LebenService {
     public Long buchungSpeichern(Long profilId, Long id, LocalDate datum, BigDecimal betrag, boolean einnahme, String kategorie, String notiz,
                                  boolean monatlich, String konto, LocalDate monatlichBis) {
         if (datum == null) {
-            throw new IllegalArgumentException("Wähle ein Datum.");
+            throw new IllegalArgumentException(Sprache.t("Wähle ein Datum.", "Choose a date."));
         }
         if (betrag == null || betrag.signum() <= 0 || betrag.compareTo(BETRAG_MAX) > 0) {
-            throw new IllegalArgumentException("Der Betrag liegt über 0 und höchstens bei 1.000.000 €.");
+            throw new IllegalArgumentException(Sprache.t("Der Betrag liegt über 0 und höchstens bei 1.000.000 €.", "The amount is above 0 and at most 1,000,000 €."));
         }
         if (betrag.scale() > 2 && betrag.stripTrailingZeros().scale() > 2) {
-            throw new IllegalArgumentException("Beträge haben höchstens zwei Nachkommastellen.");
+            throw new IllegalArgumentException(Sprache.t("Beträge haben höchstens zwei Nachkommastellen.", "Amounts have at most two decimal places."));
         }
         String kat = kategorie == null ? "" : kategorie.strip();
         if (kat.isEmpty() || kat.length() > 60) {
-            throw new IllegalArgumentException("Wähle eine Kategorie (höchstens 60 Zeichen).");
+            throw new IllegalArgumentException(Sprache.t("Wähle eine Kategorie (höchstens 60 Zeichen).", "Choose a category (at most 60 characters)."));
         }
         String n = notiz == null ? null : notiz.strip();
         if (n != null && n.length() > 200) {
-            throw new IllegalArgumentException("Die Notiz ist zu lang (höchstens 200 Zeichen).");
+            throw new IllegalArgumentException(Sprache.t("Die Notiz ist zu lang (höchstens 200 Zeichen).", "The note is too long (at most 200 characters)."));
         }
         if (monatlich && monatlichBis != null && java.time.YearMonth.from(monatlichBis).isBefore(java.time.YearMonth.from(datum))) {
             throw new IllegalArgumentException(LebenRechnung.ABO_ENDE_ZU_FRUEH);
@@ -1279,14 +1283,51 @@ public class LebenService {
     /** Alle Verträge des Profils (monatliche Buchungen mit Laufzeit); Name wie „Wer“. */
     @Transactional(readOnly = true)
     public List<VertragsFrist.Vertrag> vertraege(Long profilId) {
-        return finanzen.findByStudiengangId(profilId).stream().filter(f -> f.isMonatlich() && f.getVertragLaufzeit() != null)
-                .map(LebenService::vertrag).toList();
+        return finanzen.findByStudiengangId(profilId).stream().filter(f -> f.isMonatlich() && f.isVertrag()).map(LebenService::vertrag).toList();
     }
 
-    /** Der Vertrag einer Buchung (leer = keiner). */
+    /**
+     * Runde 17: die Werte des Vertragsfensters zu einer Buchung. Altdaten (Laufzeit in Monaten) werden umgerechnet; eine Buchung ohne Vertrag
+     * (Vorschlag „Laufzeit fehlt“) bekommt Vorgaben: Beginn = Datum, jederzeit kündbar mit 1 Monat Frist, danach monatlich.
+     */
     @Transactional(readOnly = true)
-    public java.util.Optional<VertragsFrist.Vertrag> vertragVon(Long id) {
-        return finanzen.findById(id).filter(f -> f.isMonatlich() && f.getVertragLaufzeit() != null).map(LebenService::vertrag);
+    public VertragsFrist.Daten vertragDaten(Long profilId, Long id) {
+        FinanzEintrag f = eigene(profilId, id);
+        String name = f.getNotiz() != null && !f.getNotiz().isBlank() ? f.getNotiz() : FinanzMuster.wer(f.getRubrik());
+        FinanzMuster.Rhythmus r = VertragsFrist.rhythmus(f.getVertragRhythmus());
+        java.math.BigDecimal zahlung = VertragsFrist.zahlung(f.getBetrag(), f.getVertragZahlung(), r);
+        if (!f.isVertrag()) {
+            return new VertragsFrist.Daten(name, zahlung, r, f.getRubrik(), f.getDatum(), null, VertragKuendigung.EIN_MONAT, VertragDanach.MONATLICH);
+        }
+        VertragsFrist.Vertrag v = vertrag(f);
+        return new VertragsFrist.Daten(name, zahlung, r, f.getRubrik(), v.beginn(), v.mindestBis(),
+                f.getVertragKuendigung() != null ? f.getVertragKuendigung() : VertragsFrist.kuendigungAus(f.getVertragFrist()),
+                f.getVertragDanach() != null ? f.getVertragDanach() : VertragsFrist.danachAus(f.getVertragVerlaengerung()));
+    }
+
+    /**
+     * Runde 17: speichert das Vertragsfenster in die EINE monatliche Buchung (id null = neue, ab dem Beginn). Die Buchung trägt den Monatsanteil,
+     * Datum, Konto, Art und „Läuft bis“ einer vorhandenen bleiben. Unmögliche Werte werfen (nichts gespeichert). @return die Id der Buchung
+     */
+    public Long vertragSpeichern(Long profilId, Long id, VertragsFrist.Daten d) {
+        VertragsFrist.fehler(d).ifPresent(grund -> {
+            throw new IllegalArgumentException(grund);
+        });
+        FinanzEintrag alt = id == null ? null : eigene(profilId, id);
+        Long neu = buchungSpeichern(profilId, id, alt == null ? d.beginn() : alt.getDatum(), VertragsFrist.monatsanteil(d.betrag(), d.rhythmus()),
+                alt != null && alt.isEinnahme(), d.kategorie(), d.name(), true, null, alt == null ? null : alt.getMonatlichBis());
+        FinanzEintrag f = finanzen.findById(neu).orElseThrow(LebenService::fehlt);
+        boolean monatlich = d.rhythmus() == FinanzMuster.Rhythmus.MONATLICH;
+        f.setVertragNeu(d.beginn(), d.mindestBis(), d.kuendigung(), d.danach(), monatlich ? null : d.rhythmus().name(), monatlich ? null : d.betrag());
+        finanzen.save(f);
+        return neu;
+    }
+
+    /** Runde 17: nimmt die Vertragsdaten von der Buchung; die Buchung selbst bleibt. */
+    public void vertragEntfernen(Long profilId, Long id) {
+        FinanzEintrag f = eigene(profilId, id);
+        f.setVertragNeu(null, null, null, null, null, null);
+        finanzen.save(f);
     }
 
     /** Der Monatsbetrag eines Vertrags (ohne Vorzeichen); 0, wenn die Buchung fehlt. */
@@ -1319,9 +1360,14 @@ public class LebenService {
 
     private static VertragsFrist.Vertrag vertrag(FinanzEintrag f) {
         String text = f.getNotiz() != null && !f.getNotiz().isBlank() ? f.getNotiz() : f.getRubrik();
-        return new VertragsFrist.Vertrag(f.getId(), FinanzMuster.wer(text), f.getVertragBeginn() != null ? f.getVertragBeginn() : f.getDatum(),
-                f.getVertragLaufzeit(), f.getVertragFrist() == null ? 0 : f.getVertragFrist(),
-                f.getVertragVerlaengerung() == null ? 1 : f.getVertragVerlaengerung(), f.getMonatlichBis());
+        LocalDate beginn = f.getVertragBeginn() != null ? f.getVertragBeginn() : f.getDatum();
+        if (f.getVertragKuendigung() == null) { // Altdaten (Runde 15): Monate, der Vertrag rechnet sie in „Mindestlaufzeit bis“ um
+            return new VertragsFrist.Vertrag(f.getId(), FinanzMuster.wer(text), beginn, f.getVertragLaufzeit(),
+                    f.getVertragFrist() == null ? 0 : f.getVertragFrist(), f.getVertragVerlaengerung() == null ? 1 : f.getVertragVerlaengerung(),
+                    f.getMonatlichBis());
+        }
+        return new VertragsFrist.Vertrag(f.getId(), FinanzMuster.wer(text), beginn, f.getVertragMindestBis(), VertragsFrist.dauer(f.getVertragKuendigung()),
+                VertragsFrist.monate(f.getVertragDanach() == null ? VertragDanach.MONATLICH : f.getVertragDanach()), f.getMonatlichBis());
     }
 
     /** Macht eine monatliche Buchung zum Vertrag; {@code laufzeit} null entfernt ihn. Unmögliche Werte werfen (nichts gespeichert). */
@@ -1329,7 +1375,7 @@ public class LebenService {
         FinanzEintrag f = finanzen.findById(id).orElseThrow(LebenService::fehlt);
         if (laufzeit != null) {
             if (!f.isMonatlich()) {
-                throw new IllegalArgumentException("Nur monatliche Einträge können ein Vertrag sein.");
+                throw new IllegalArgumentException(Sprache.t("Nur monatliche Einträge können ein Vertrag sein.", "Only monthly entries can be a contract."));
             }
             VertragsFrist.pruefen(laufzeit, frist == null ? 0 : frist, verlaengerung == null ? 1 : verlaengerung);
         }
@@ -1363,9 +1409,11 @@ public class LebenService {
             return Optional.empty();
         }
         double darlehen = m.bafoegBetrag() * m.darlehenProzent() / 100;
-        return Optional.of("BAföG: davon " + FinanzPrognose.euro(darlehen) + " je Monat als Darlehen. Zurück zahlst du später höchstens "
-                + FinanzPrognose.euro(SteuerWerte.foerderung(heute().getYear()).bafoegDeckel()) + ", zinslos, ab fünf Jahre nach der"
-                + " Förderungshöchstdauer.");
+        String deckel = FinanzPrognose.euro(SteuerWerte.foerderung(heute().getYear()).bafoegDeckel());
+        return Optional.of(Sprache.t("BAföG: davon " + FinanzPrognose.euro(darlehen) + " je Monat als Darlehen. Zurück zahlst du später höchstens "
+                + deckel + ", zinslos, ab fünf Jahre nach der Förderungshöchstdauer.",
+                "BAföG: of this " + FinanzPrognose.euro(darlehen) + " a month is a loan. You repay at most " + deckel
+                + " later, interest-free, starting five years after the maximum funding period."));
     }
 
     /** Runde 10: Einnahmen je Monat aus den Stammdaten, die nicht im Kontoauszug stehen ({@link ZusatzEinnahmen}, eine Regel). */
@@ -1401,7 +1449,7 @@ public class LebenService {
     public ImportZahlen kontoauszugImportieren(Long profilId, String konto, List<KontoauszugLeser.Buchung> liste) {
         String k = konto == null ? "" : konto.strip();
         if (k.isEmpty() || k.length() > 60) {
-            throw new IllegalArgumentException("Gib dem Konto einen Namen (höchstens 60 Zeichen).");
+            throw new IllegalArgumentException(Sprache.t("Gib dem Konto einen Namen (höchstens 60 Zeichen).", "Give the account a name (at most 60 characters)."));
         }
         Map<String, String> gelernt = gelernteKategorien(profilId);
         Map<String, Long> gelernteJobs = gelernteJobs(profilId); // Runde 13b
@@ -1473,7 +1521,7 @@ public class LebenService {
     public int kontoUmbenennen(Long profilId, String alt, String neu) {
         String n = neu == null ? "" : neu.strip();
         if (n.isEmpty() || n.length() > 60) {
-            throw new IllegalArgumentException("Gib dem Konto einen Namen (höchstens 60 Zeichen).");
+            throw new IllegalArgumentException(Sprache.t("Gib dem Konto einen Namen (höchstens 60 Zeichen).", "Give the account a name (at most 60 characters)."));
         }
         List<de.studienplaner.model.FinanzEintrag> betroffen = finanzen.findByStudiengangId(profilId).stream().filter(f -> alt.equals(f.getKonto())).toList();
         betroffen.forEach(f -> f.setKonto(n));
@@ -1697,7 +1745,7 @@ public class LebenService {
     public void ausgabeUmbenennen(Long profilId, String name, String neu) {
         String n = neu == null ? "" : neu.strip();
         if (n.length() > 60) {
-            throw new IllegalArgumentException("Höchstens 60 Zeichen.");
+            throw new IllegalArgumentException(Sprache.t("Höchstens 60 Zeichen.", "At most 60 characters."));
         }
         List<de.studienplaner.model.FinanzMerker> da = merker.findByStudiengangIdAndArt(profilId, de.studienplaner.model.FinanzMerker.NAME).stream()
                 .filter(x -> x.getSchluessel().equals(name)).toList();
@@ -1750,7 +1798,7 @@ public class LebenService {
     public int kategorieUmbenennen(Long profilId, String alt, String neu) {
         String n = neu == null ? "" : neu.strip();
         if (n.isEmpty() || n.length() > 60) {
-            throw new IllegalArgumentException("Der neue Name fehlt oder ist zu lang (höchstens 60 Zeichen).");
+            throw new IllegalArgumentException(Sprache.t("Der neue Name fehlt oder ist zu lang (höchstens 60 Zeichen).", "The new name is missing or too long (at most 60 characters)."));
         }
         int anzahl = 0;
         for (FinanzEintrag f : finanzen.findByStudiengangId(profilId)) {
@@ -1769,6 +1817,6 @@ public class LebenService {
     }
 
     private static IllegalArgumentException fehlt() {
-        return new IllegalArgumentException("Der Eintrag wurde nicht gefunden.");
+        return new IllegalArgumentException(Sprache.t("Der Eintrag wurde nicht gefunden.", "The entry was not found."));
     }
 }

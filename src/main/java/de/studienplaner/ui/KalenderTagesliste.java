@@ -1,6 +1,7 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.service.AnsichtText;
+import de.studienplaner.service.Sprache;
 import de.studienplaner.service.KalenderTermin;
 import de.studienplaner.service.FristDringlichkeit;
 import de.studienplaner.service.KalenderText;
@@ -36,7 +37,7 @@ class KalenderTagesliste extends VBox {
 
     // Abschnittsköpfe (Titel, Abschnittskopf, Inhalt): oben die Tagesliste, unten "Anstehend".
     private final VBox tagKopf = Formularbausteine.abschnittskopf("");
-    private final VBox anstehendKopf = Formularbausteine.abschnittskopf("Anstehend");
+    private final VBox anstehendKopf = Formularbausteine.abschnittskopf(Sprache.t("Anstehend", "Upcoming"));
     private final ListView<TagesZeilen.TagesZeile> anstehendListe = new ListView<>();
     private LocalDate heute = LocalDate.now();
     private TagesZeilen.TagesZeile zuletzt;
@@ -73,9 +74,9 @@ class KalenderTagesliste extends VBox {
             private final Label zeit = new Label();
             private final Label titel = new Label();
             private final Label info = new Label();
-            private final Button bearbeitenKnopf = Formularbausteine.symbolKnopf(Symbole.BEARBEITEN, "Eintrag bearbeiten",
+            private final Button bearbeitenKnopf = Formularbausteine.symbolKnopf(Symbole.BEARBEITEN, Sprache.t("Eintrag bearbeiten", "Edit entry"),
                     Formularbausteine.SYMBOL_GRAU);
-            private final Button loeschenKnopf = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, "Eintrag löschen",
+            private final Button loeschenKnopf = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, Sprache.t("Eintrag löschen", "Delete entry"),
                     Formularbausteine.SYMBOL_ROT);
             private final VBox inhalt;
             private final Label pille = FristEtikett.neu();
@@ -312,7 +313,7 @@ class KalenderTagesliste extends VBox {
 
     /** Wie oben; der Eintrag mit diesem Schlüssel (VorkommenAuswahl.schluessel) bleibt in der Liste markiert. */
     void zeigen(LocalDate tag, List<KalenderTermin> termine, String gewaehlterSchluessel) {
-        Formularbausteine.abschnittskopfText(tagKopf, tag.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.GERMAN)
+        Formularbausteine.abschnittskopfText(tagKopf, tag.getDayOfWeek().getDisplayName(TextStyle.FULL, de.studienplaner.service.Sprache.locale())
                 + ", " + Datumsformat.datum(tag));
         liste.getItems().setAll(termine);
         liste.getSelectionModel().clearSelection();

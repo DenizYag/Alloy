@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.Navigationsziel;
@@ -57,7 +59,7 @@ public class JobTrackerAnsicht extends VBox implements Verlassbar {
         jobsKnopf.setToggleGroup(gruppe);
         kontoKnopf.setToggleGroup(gruppe);
         HBox leiste = new HBox(6, termineKnopf, jobsKnopf, kontoKnopf);
-        HBox kopf = new HBox(16, Formularbausteine.ueberschrift("Arbeit"), leiste, geldJahr);
+        HBox kopf = new HBox(16, Formularbausteine.ueberschrift(Sprache.t("Arbeit", "Work")), leiste, geldJahr);
         kopf.setAlignment(Pos.CENTER_LEFT);
         Formularbausteine.sichtbar(geldJahr, false);
         Formularbausteine.sichtbar(warnungen, false);
@@ -106,15 +108,15 @@ public class JobTrackerAnsicht extends VBox implements Verlassbar {
     void geldUndHinweiseSetzen(de.studienplaner.service.NettoRechnung.Netto netto, List<String> hinweise) {
         Formularbausteine.sichtbar(geldJahr, netto != null && netto.brutto() > 0);
         if (netto != null && netto.brutto() > 0) {
-            geldJahr.setText(netto.jahr() + " · Brutto " + euro(netto.brutto()) + " · Netto etwa " + euro(netto.netto()));
+            geldJahr.setText(netto.jahr() + Sprache.t(" · Brutto ", " · Gross ") + euro(netto.brutto()) + Sprache.t(" · Netto etwa ", " · Net approx. ") + euro(netto.netto()));
             geldJahr.getStyleClass().setAll("label", "geld-jahr");
-            StringBuilder t = new StringBuilder("Schätzung aus Stammdaten und Job-Profilen");
-            zeile(t, "Rente", netto.rv());
-            zeile(t, "Kranken", netto.kv());
-            zeile(t, "Pflege", netto.pv());
-            zeile(t, "Arbeitslosen", netto.av());
-            zeile(t, "Lohnsteuer", netto.lohnsteuer());
-            zeile(t, "Soli und Kirche", netto.soli() + netto.kirche());
+            StringBuilder t = new StringBuilder(Sprache.t("Schätzung aus Stammdaten und Job-Profilen", "Estimate from personal details and job profiles"));
+            zeile(t, Sprache.t("Rente", "Pension"), netto.rv());
+            zeile(t, Sprache.t("Kranken", "Health"), netto.kv());
+            zeile(t, Sprache.t("Pflege", "Care"), netto.pv());
+            zeile(t, Sprache.t("Arbeitslosen", "Unemployment"), netto.av());
+            zeile(t, Sprache.t("Lohnsteuer", "Income tax"), netto.lohnsteuer());
+            zeile(t, Sprache.t("Soli und Kirche", "Solidarity and church"), netto.soli() + netto.kirche());
             netto.hinweise().forEach(h -> t.append('\n').append(h));
             javafx.scene.control.Tooltip.install(geldJahr, TooltipFabrik.neu(t.toString()));
         }

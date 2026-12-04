@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.model.ArbeitStatus;
 import de.studienplaner.service.ArbeitRechnung;
@@ -81,7 +83,7 @@ final class TermineAnsicht extends HBox {
     private final TrackerRechts rechts = new TrackerRechts();
 
     private YearMonth monat;
-    private FilterWahl filter = new FilterWahl(JobFilter.ALLE, "Alle");
+    private FilterWahl filter = new FilterWahl(JobFilter.ALLE, Sprache.t("Alle", "All"));
     private List<JobZeile> jobs = List.of();
     // Das offene Formular (Bearbeiten oder Neu), sonst null; bearbeitetSchluessel ist null im Neu-Modus.
     private TrackerFormular formular;
@@ -114,11 +116,15 @@ final class TermineAnsicht extends HBox {
         filterZeile.setAlignment(Pos.CENTER_LEFT);
 
         VBox.setVgrow(tabelle, Priority.ALWAYS);
-        HBox tipp = InfoHinweis.tippZeile("Tipp: Doppelklick auf Titel, Datum, Zeit oder Ort ändert den Wert direkt. "
-                + "Ein Klick auf das Status-Symbol ändert den Status. Klick auf eine Monatsüberschrift wechselt zu diesem Monat.");
+        HBox tipp = InfoHinweis.tippZeile(Sprache.t("Tipp: Doppelklick auf Titel, Datum, Zeit oder Ort ändert den Wert direkt. "
+                + "Ein Klick auf das Status-Symbol ändert den Status. Klick auf eine Monatsüberschrift wechselt zu diesem Monat.",
+                "Tip: double-click a title, date, time or place to change the value directly. "
+                + "Clicking the status symbol changes the status. Clicking a month heading switches to that month."));
         // Zweiter Tipp direkt darunter (gleiche Komponente, kleiner Abstand): wie der Status der Monatszeile entsteht
-        HBox tippMonat = InfoHinweis.tippZeile("Monatszeile: Bei Lohn ergibt sich der Status aus den einzelnen Einsätzen. "
-                + "Bei Gehalt setzt du ihn selbst, weil das Geld einmal im Monat kommt.");
+        HBox tippMonat = InfoHinweis.tippZeile(Sprache.t("Monatszeile: Bei Lohn ergibt sich der Status aus den einzelnen Einsätzen. "
+                + "Bei Gehalt setzt du ihn selbst, weil das Geld einmal im Monat kommt.",
+                "Month row: for wages the status follows from the individual shifts. "
+                + "For a salary you set it yourself, because the money arrives once a month."));
         VBox tipps = new VBox(2, tipp, tippMonat);
         VBox links = new VBox(10, kopf, filterZeile, tabelle, tipps);
         HBox.setHgrow(links, Priority.ALWAYS);
@@ -239,7 +245,7 @@ final class TermineAnsicht extends HBox {
             return;
         }
         datenGeaendert(gewaehlterSchluessel(), null);
-        String text = "Gehalt " + ArbeitRechnung.monatText(e.monat()) + " ist erhalten.";
+        String text = Sprache.englisch() ? "Salary " + ArbeitRechnung.monatText(e.monat()) + " has been received." : "Gehalt " + ArbeitRechnung.monatText(e.monat()) + " ist erhalten.";
         Statusband.zeigen(hinweise.isEmpty() ? MeldungBox.Typ.ERFOLG : MeldungBox.Typ.HINWEIS,
                 hinweise.isEmpty() ? text : text + " " + String.join(" ", hinweise));
     }
@@ -311,9 +317,9 @@ final class TermineAnsicht extends HBox {
         ignoriere = true;
         try {
             filterAuswahl.getItems().clear();
-            filterAuswahl.getItems().add(new FilterWahl(JobFilter.ALLE, "Alle"));
+            filterAuswahl.getItems().add(new FilterWahl(JobFilter.ALLE, Sprache.t("Alle", "All")));
             jobs.forEach(j -> filterAuswahl.getItems().add(new FilterWahl(JobFilter.job(j.id()), j.name())));
-            filterAuswahl.getItems().add(new FilterWahl(JobFilter.OHNE_JOB, "Ohne Job-Profil"));
+            filterAuswahl.getItems().add(new FilterWahl(JobFilter.OHNE_JOB, Sprache.t("Ohne Job-Profil", "No job profile")));
             FilterWahl bleibt = filterAuswahl.getItems().stream().filter(w -> w.filter().equals(filter.filter()))
                     .findFirst().orElse(filterAuswahl.getItems().get(0));
             filter = bleibt;
@@ -335,11 +341,11 @@ final class TermineAnsicht extends HBox {
         // ⚠ steht in jeder Tabelle ganz links (TabellenAufbau).
         tabelle.getColumns().add(warnSpalte());
         tabelle.getColumns().add(statusSpalte());
-        TableColumn<TerminZeile, String> datum = spalte("Datum",
+        TableColumn<TerminZeile, String> datum = spalte(Sprache.t("Datum", "Date"),
                 z -> z.monatsZeile() ? (z.erhaltenAm() == null ? "–" : Datumsformat.datumMitWochentag(z.erhaltenAm()))
                         : Datumsformat.datumMitWochentag(z.datum()) + (z.verschoben() ? " ↷" : ""));
         fest(datum, 125);
-        TableColumn<TerminZeile, TerminZeile> job = spalte("Job-Profil", z -> z);
+        TableColumn<TerminZeile, TerminZeile> job = spalte(Sprache.t("Job-Profil", "Job profile"), z -> z);
         job.setMinWidth(90);
         job.setPrefWidth(120);
         job.setCellFactory(s -> new TableCell<>() {
@@ -354,16 +360,16 @@ final class TermineAnsicht extends HBox {
                 }
                 // Einträge ohne Job-Profil (aus dem Kalender): kursiv und grau (CSS-Klasse).
                 boolean ohne = z.jobName() == null;
-                setText(ohne ? "(aus Kalender)" : z.jobName());
+                setText(ohne ? Sprache.t("(aus Kalender)", "(from calendar)") : z.jobName());
                 if (ohne) {
                     getStyleClass().add("ohne-job-profil");
                 }
-                setTooltip(ohne ? TooltipFabrik.geteilt("Diesem Einsatz ist noch kein Job-Profil zugeordnet.")
+                setTooltip(ohne ? TooltipFabrik.geteilt(Sprache.t("Diesem Einsatz ist noch kein Job-Profil zugeordnet.", "No job profile is assigned to this shift yet."))
                         : TooltipFabrik.geteilt(z.jobName()));
             }
         });
         // Titel ist optional: leer ergibt "–" (Kalender und Listen zeigen dann den Namen der Job-Profil).
-        TableColumn<TerminZeile, String> titel = spalte("Titel", z -> z.istKopf() ? "" : z.titel());
+        TableColumn<TerminZeile, String> titel = spalte(Sprache.t("Titel", "Title"), z -> z.istKopf() ? "" : z.titel());
         titel.setMinWidth(110);
         titel.setPrefWidth(150);
         // Gruppenköpfe stehen in der Warnspalte (über alle Spalten gespannt). Die Monatszeile zeigt ihren Titel fett; bei einem
@@ -393,9 +399,9 @@ final class TermineAnsicht extends HBox {
                 }
             }
         });
-        TableColumn<TerminZeile, String> zeit = spalte("Zeit", TerminZeile::zeitText);
+        TableColumn<TerminZeile, String> zeit = spalte(Sprache.t("Zeit", "Time"), TerminZeile::zeitText);
         fest(zeit, 100);
-        TableColumn<TerminZeile, String> stunden = spalte("Stunden", TerminZeile::stundenText);
+        TableColumn<TerminZeile, String> stunden = spalte(Sprache.t("Stunden", "Hours"), TerminZeile::stundenText);
         fest(stunden, 72);
         // Bei der Monatszeile eines abgeschlossenen Monats mit Stundenkonto steht der Saldo im Tooltip ("Saldo +2,50 h").
         stunden.setCellFactory(s -> new TableCell<>() {
@@ -407,11 +413,11 @@ final class TermineAnsicht extends HBox {
                 TerminZeile z = !leer && index >= 0 && index < getTableView().getItems().size()
                         ? getTableView().getItems().get(index) : null;
                 boolean saldo = z != null && z.monatsZeile() && z.saldoMinuten() != null;
-                setTooltip(saldo ? TooltipFabrik.geteilt(z.saldoText() + " (Ist minus Soll, plus Gutschriften)") : z != null
-                        && z.monatsZeile() ? TooltipFabrik.geteilt("Ist-Stunden dieses Monats bis heute, ohne Krank und Ausgefallen") : null);
+                setTooltip(saldo ? TooltipFabrik.geteilt(z.saldoText() + Sprache.t(" (Ist minus Soll, plus Gutschriften)", " (actual minus target, plus credits)")) : z != null
+                        && z.monatsZeile() ? TooltipFabrik.geteilt(Sprache.t("Ist-Stunden dieses Monats bis heute, ohne Krank und Ausgefallen", "Actual hours this month up to today, excluding sick and cancelled")) : null);
             }
         });
-        TableColumn<TerminZeile, String> verdienst = spalte("Verdienst", TerminZeile::verdienstText);
+        TableColumn<TerminZeile, String> verdienst = spalte(Sprache.t("Verdienst", "Earnings"), TerminZeile::verdienstText);
         fest(verdienst, 95);
         verdienst.getProperties().put("ausrichtung", "rechts");
         stunden.getProperties().put("ausrichtung", "rechts");
@@ -429,7 +435,7 @@ final class TermineAnsicht extends HBox {
             }
         });
         // Bei der Monatszeile eines abgeschlossenen Monats mit Stundenkonto steht hier "Saldo +2,50 h" (mit Vorzeichen und Farbe).
-        TableColumn<TerminZeile, String> ort = spalte("Ort", z -> Formularbausteine.leerAlsStrich(z.ort()));
+        TableColumn<TerminZeile, String> ort = spalte(Sprache.t("Ort", "Place"), z -> Formularbausteine.leerAlsStrich(z.ort()));
         fest(ort, 100);
         ort.setCellFactory(s -> new TableCell<>() {
             @Override
@@ -448,9 +454,9 @@ final class TermineAnsicht extends HBox {
         // Reihenfolge: ⚠ | Status | Titel | Job-Profil | Datum | Zeit | Stunden | Verdienst | Ort | Aktionen
         tabelle.getColumns().addAll(List.of(titel, job, datum, zeit, stunden, verdienst, ort));
         tabelle.getColumns().add(Formularbausteine.aktionsSpalte(List.of(
-                new TabellenAktion<TerminZeile>(Symbole.BEARBEITEN, "Einsatz bearbeiten", Formularbausteine.SYMBOL_GRAU,
+                new TabellenAktion<TerminZeile>(Symbole.BEARBEITEN, Sprache.t("Einsatz bearbeiten", "Edit shift"), Formularbausteine.SYMBOL_GRAU,
                         this::formularOeffnen, z -> !z.istKopf() && StatusRegeln.bedienbar(z.ebene())),
-                new TabellenAktion<TerminZeile>(Symbole.ENTFERNEN, "Einsatz löschen", Formularbausteine.SYMBOL_ROT,
+                new TabellenAktion<TerminZeile>(Symbole.ENTFERNEN, Sprache.t("Einsatz löschen", "Delete shift"), Formularbausteine.SYMBOL_ROT,
                         this::terminLoeschen, z -> !z.monatsZeile() && !z.istKopf()))));
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         Formularbausteine.ausrichten(tabelle);
@@ -616,7 +622,7 @@ final class TermineAnsicht extends HBox {
 
     /** Spalte "Status": Symbol mit Menü (Tooltip mit Bedeutung); bei Einsätzen von Gehalt-Job-Profilen "–". */
     private TableColumn<TerminZeile, TerminZeile> statusSpalte() {
-        TableColumn<TerminZeile, TerminZeile> spalte = spalte("Status", z -> z);
+        TableColumn<TerminZeile, TerminZeile> spalte = spalte(Sprache.t("Status", "Status"), z -> z);
         fest(spalte, 60);
         spalte.setSortable(false);
         spalte.setCellFactory(s -> new TableCell<>() {
@@ -674,7 +680,7 @@ final class TermineAnsicht extends HBox {
     /** Tooltip der Monatszeile: Sie ist keine Einsatz-Zeile, sondern die Zusammenfassung des Monats. */
     static final String GEHALT_ERKLAERUNG =
             "Gehalt für diesen Monat. Hier trägst du ein, ob es schon abgerechnet und bezahlt wurde.";
-    static final String LOHN_ERKLAERUNG = "Lohn für diesen Monat. Der Status ergibt sich aus den Einsätzen.";
+    static final String LOHN_ERKLAERUNG = Sprache.t("Lohn für diesen Monat. Der Status ergibt sich aus den Einsätzen.", "Wages for this month. The status follows from the shifts.");
 
     private static String erklaerung(TerminZeile z) {
         // Der Titel der Monatszeile hat kein Jahr (der Gruppenkopf zeigt es): der Tooltip nennt den vollen Namen
@@ -716,7 +722,7 @@ final class TermineAnsicht extends HBox {
                     case "Datum" -> {
                         tag = Datumsformat.datumLesen(eingabe);
                         if (tag == null) {
-                            throw new IllegalArgumentException("Gib das Datum ein.");
+                            throw new IllegalArgumentException(Sprache.t("Gib das Datum ein.", "Enter the date."));
                         }
                     }
                     case "Zeit" -> {
@@ -726,7 +732,7 @@ final class TermineAnsicht extends HBox {
                     }
                     case "Ort" -> ort = ZellBearbeitung.ortLesen(eingabe);
                     case "Titel" -> titel = eingabe == null ? "" : eingabe.strip();
-                    default -> throw new IllegalArgumentException("Diese Spalte lässt sich nicht in der Tabelle bearbeiten.");
+                    default -> throw new IllegalArgumentException(Sprache.t("Diese Spalte lässt sich nicht in der Tabelle bearbeiten.", "This column cannot be edited in the table."));
                 }
                 boolean gleich = Objects.equals(tag, d.datum()) && Objects.equals(beginn, d.beginn())
                         && Objects.equals(ende, d.ende()) && Objects.equals(ort, d.ort())

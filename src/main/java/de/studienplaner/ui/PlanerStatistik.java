@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.service.BereichStatistik;
 import de.studienplaner.service.Statistik;
@@ -34,14 +36,14 @@ class PlanerStatistik extends ScrollPane {
     // Abschnitte 1 bis 3: werden bei jedem anzeigen(...) neu gefüllt.
     private final VBox inhalt = new VBox(8);
     // Abschnitt 4: eigener Platz, damit ein Knotenwechsel nur ihn ändert.
-    private final VBox eingeplantKopf = Formularbausteine.abschnittskopf("Gewähltes Semester");
+    private final VBox eingeplantKopf = Formularbausteine.abschnittskopf(Sprache.t("Gewähltes Semester", "Selected semester"));
     private final Label eingeplant = new Label();
     // Runde 15: „Rückblick ›“ an einem abgeschlossenen Semester (öffnet den Semester-Rückblick)
     private final javafx.scene.control.Hyperlink rueckblick = HilfeLink.aktion(de.studienplaner.service.SemesterRueckblickText.LINK, () -> { });
     private final VBox semesterAbschnitt = new VBox(4, eingeplantKopf, eingeplant, rueckblick);
 
     PlanerStatistik() {
-        VBox rahmen = new VBox(8, ueberschrift("Statistik"), inhalt, semesterAbschnitt);
+        VBox rahmen = new VBox(8, ueberschrift(Sprache.t("Statistik", "Statistics")), inhalt, semesterAbschnitt);
         rahmen.setPadding(new Insets(10));
         rahmen.setStyle("-fx-font-size: 12px;");
         getStyleClass().add(Leerklick.INHALTSFELD);
@@ -73,26 +75,28 @@ class PlanerStatistik extends ScrollPane {
     void anzeigen(Statistik statistik) {
         inhalt.getChildren().clear();
         if (!statistik.hatDaten()) {
-            inhalt.getChildren().add(umbruch("Noch keine Daten."));
+            inhalt.getChildren().add(umbruch(Sprache.t("Noch keine Daten.", "No data yet.")));
             return;
         }
 
         // 1. Gesamtfortschritt
-        inhalt.getChildren().addAll(Formularbausteine.abschnittskopf("Gesamtfortschritt"),
+        inhalt.getChildren().addAll(Formularbausteine.abschnittskopf(Sprache.t("Gesamtfortschritt", "Overall progress")),
                 balken(statistik.fortschrittProzent()),
-                umbruch(statistik.erreichteCp() + " von " + statistik.gesamtCp() + " " + Leistungseinheit.name()));
+                umbruch(statistik.erreichteCp() + Sprache.t(" von ", " of ") + statistik.gesamtCp() + " " + Leistungseinheit.name()));
 
         // 2. Notendurchschnitt; null heißt: noch keine Note
         // Zwei Stellen wie in der PO; der Service hat schon gekürzt, hier wird nur formatiert.
         Label schnitt = umbruch(statistik.notenschnitt() == null
                 ? "–" : "Ø " + Notenformat.formatierenZweiStellen(statistik.notenschnitt()));
-        schnitt.setTooltip(TooltipFabrik.geteilt("Nur Module mit Note, nach Leistungspunkten gewichtet, weitere "
-                + "Stellen ohne Rundung gestrichen (PO § 15). Module mit B zählen nicht mit."));
-        inhalt.getChildren().addAll(Formularbausteine.abschnittskopf("Notendurchschnitt"), schnitt);
+        schnitt.setTooltip(TooltipFabrik.geteilt(Sprache.t("Nur Module mit Note, nach Leistungspunkten gewichtet, weitere "
+                + "Stellen ohne Rundung gestrichen (PO § 15). Module mit B zählen nicht mit.",
+                "Only modules with a grade, weighted by credit points, further "
+                + "decimals cut off without rounding (exam regulations § 15). Modules marked P are not counted.")));
+        inhalt.getChildren().addAll(Formularbausteine.abschnittskopf(Sprache.t("Notendurchschnitt", "Grade average")), schnitt);
 
         // 3. Modulbereiche
         if (!statistik.bereiche().isEmpty()) {
-            inhalt.getChildren().addAll(Formularbausteine.abschnittskopf("Modulbereiche"));
+            inhalt.getChildren().addAll(Formularbausteine.abschnittskopf(Sprache.t("Modulbereiche", "Module areas")));
             for (BereichStatistik bereich : statistik.bereiche()) {
                 inhalt.getChildren().add(bereichZeile(bereich));
             }
@@ -109,8 +113,8 @@ class PlanerStatistik extends ScrollPane {
         if (zeigen) {
             Formularbausteine.abschnittskopfText(eingeplantKopf, semesterName);
             // Beide Summen rechnet der StatistikService (über den Semesterknoten des PlanerService); hier nur Text.
-            eingeplant.setText("Eingeplant: " + geplanteCp + " " + Leistungseinheit.name() + " · Bestanden: " + bestandeneCp + " "
-                    + Leistungseinheit.name());
+            eingeplant.setText(Sprache.t("Eingeplant: ", "Planned: ") + geplanteCp + " " + Leistungseinheit.name()
+                    + Sprache.t(" · Bestanden: ", " · Passed: ") + bestandeneCp + " " + Leistungseinheit.name());
         }
     }
 
@@ -129,7 +133,7 @@ class PlanerStatistik extends ScrollPane {
             name.getChildren().add(0, warn);
         }
         VBox zeile = new VBox(3, name, balken(bereich.fortschrittProzent()),
-                umbruch(bereich.erreichteCp() + " von " + bereich.mindestCp() + " " + Leistungseinheit.name()));
+                umbruch(bereich.erreichteCp() + Sprache.t(" von ", " of ") + bereich.mindestCp() + " " + Leistungseinheit.name()));
         String module = modulText(bereich);
         if (module != null) {
             zeile.getChildren().add(umbruch(module));
@@ -147,11 +151,11 @@ class PlanerStatistik extends ScrollPane {
         } else if (min != null) {
             ziel = String.valueOf(min);
         } else if (max != null) {
-            ziel = "max. " + max;
+            ziel = Sprache.t("max. ", "max. ") + max;
         } else {
             return null;
         }
-        return bereich.bestandeneModule() + " von " + ziel + " Modulen";
+        return bereich.bestandeneModule() + Sprache.t(" von ", " of ") + ziel + Sprache.t(" Modulen", " modules");
     }
 
     /** Label, dessen Text umbricht, statt über den Rand zu laufen. */

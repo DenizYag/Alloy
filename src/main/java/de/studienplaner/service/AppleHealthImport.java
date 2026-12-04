@@ -112,7 +112,7 @@ public final class AppleHealthImport {
             }
             r.close();
         } catch (XMLStreamException kaputt) {
-            throw new IllegalArgumentException("Die Datei ist kein Apple-Health-Export (export.xml).");
+            throw new IllegalArgumentException(Sprache.t("Die Datei ist kein Apple-Health-Export (export.xml).", "The file is not an Apple Health export (export.xml)."));
         }
         List<Schritte.Tag> tage = new ArrayList<>();
         schritte.forEach((tag, quellen) -> tage.add(new Schritte.Tag(tag, (int) Math.round(quellen.values().stream().mapToDouble(Double::doubleValue).max().orElse(0)))));

@@ -130,9 +130,10 @@ public final class FinanzKategorien {
     public static Optional<String> fehler(String kategorie) {
         String k = kategorie == null ? "" : kategorie.strip();
         if (k.isEmpty()) {
-            return Optional.of("Gib der Kategorie einen Namen.");
+            return Optional.of(Sprache.t("Gib der Kategorie einen Namen.", "Give the category a name."));
         }
-        return k.length() > 60 ? Optional.of("Der Name der Kategorie ist zu lang (höchstens 60 Zeichen).") : Optional.empty();
+        return k.length() > 60 ? Optional.of(Sprache.t("Der Name der Kategorie ist zu lang (höchstens 60 Zeichen).",
+                "The category name is too long (at most 60 characters).")) : Optional.empty();
     }
 
     /** Runde 7: so viele verschiedene ruhige Farben gibt es (CSS {@code kategorie-farbe-0} bis {@code -29}). */

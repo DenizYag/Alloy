@@ -20,7 +20,7 @@ public record BildZuschnitt(double breite, double hoehe, int drehung, double zoo
     /** Der Anfang: nicht gedreht, kleinster Zoom, mittig. */
     public static BildZuschnitt start(double breite, double hoehe) {
         if (breite <= 0 || hoehe <= 0) {
-            throw new IllegalArgumentException("Das Bild ist leer.");
+            throw new IllegalArgumentException(Sprache.t("Das Bild ist leer.", "The image is empty."));
         }
         return new BildZuschnitt(breite, hoehe, 0, ZOOM_MIN, 0, 0);
     }

@@ -26,11 +26,11 @@ import java.util.Set;
 public final class FinanzMuster {
 
     public enum Rhythmus {
-        WOECHENTLICH("wöchentlich", 7, 5, 9),
-        MONATLICH("monatlich", 30.44, 25, 36),
-        VIERTELJAEHRLICH("vierteljährlich", 91.31, 80, 100),
-        HALBJAEHRLICH("halbjährlich", 182.62, 165, 200),
-        JAEHRLICH("jährlich", 365.25, 350, 380);
+        WOECHENTLICH(Sprache.t("wöchentlich", "weekly"), 7, 5, 9),
+        MONATLICH(Sprache.t("monatlich", "monthly"), 30.44, 25, 36),
+        VIERTELJAEHRLICH(Sprache.t("vierteljährlich", "quarterly"), 91.31, 80, 100),
+        HALBJAEHRLICH(Sprache.t("halbjährlich", "every six months"), 182.62, 165, 200),
+        JAEHRLICH(Sprache.t("jährlich", "yearly"), 365.25, 350, 380);
 
         private final String text;
         private final double tage;
@@ -135,6 +135,7 @@ public final class FinanzMuster {
         return String.join(" ", woerter);
     }
 
+    // bleibt deutsch: Buchungsarten (Bank-Stichwörter und ihre Namen) werden mit den Kontoauszügen verglichen
     private static final Map<String, String> BUCHUNGSARTEN = new java.util.LinkedHashMap<>();
 
     static {
@@ -186,9 +187,9 @@ public final class FinanzMuster {
         return String.join(" ", woerter);
     }
 
-    private static final java.time.format.DateTimeFormatter MONAT_JAHR = java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", Locale.GERMAN);
-    private static final java.time.format.DateTimeFormatter MONAT_KURZ = java.time.format.DateTimeFormatter.ofPattern("MMM", Locale.GERMAN);
-    private static final java.time.format.DateTimeFormatter MONAT_KURZ_JAHR = java.time.format.DateTimeFormatter.ofPattern("MMM yyyy", Locale.GERMAN);
+    private static final java.time.format.DateTimeFormatter MONAT_JAHR = java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", Sprache.locale());
+    private static final java.time.format.DateTimeFormatter MONAT_KURZ = java.time.format.DateTimeFormatter.ofPattern("MMM", Sprache.locale());
+    private static final java.time.format.DateTimeFormatter MONAT_KURZ_JAHR = java.time.format.DateTimeFormatter.ofPattern("MMM yyyy", Sprache.locale());
 
     /** Monat eines Kontoauszugs: „Oktober 2026“, über zwei Monate „Okt.–Nov. 2026“, über den Jahreswechsel „Dez. 2025–Jan. 2026“. */
     public static String zeitraumText(LocalDate von, LocalDate bis) {
@@ -202,7 +203,7 @@ public final class FinanzMuster {
 
     /** Wie weit die Liste der Buchungen reicht: ein Monat, ein Vierteljahr, ein Jahr oder alles. */
     public enum Spanne {
-        MONAT("Monat"), QUARTAL("Quartal"), JAHR("Jahr"), ALLES("Alles");
+        MONAT(Sprache.t("Monat", "Month")), QUARTAL(Sprache.t("Quartal", "Quarter")), JAHR(Sprache.t("Jahr", "Year")), ALLES(Sprache.t("Alles", "All"));
 
         private final String text;
 
@@ -265,9 +266,10 @@ public final class FinanzMuster {
     public static String spanneText(Spanne spanne, YearMonth anker) {
         return switch (spanne) {
             case MONAT -> MONAT_JAHR.format(anker);
-            case QUARTAL -> ((anker.getMonthValue() - 1) / 3 + 1) + ". Quartal " + anker.getYear();
+            case QUARTAL -> Sprache.englisch() ? "Q" + ((anker.getMonthValue() - 1) / 3 + 1) + " " + anker.getYear()
+                    : ((anker.getMonthValue() - 1) / 3 + 1) + ". Quartal " + anker.getYear();
             case JAHR -> String.valueOf(anker.getYear());
-            case ALLES -> "Alle Buchungen";
+            case ALLES -> Sprache.t("Alle Buchungen", "All entries");
         };
     }
 
@@ -291,7 +293,7 @@ public final class FinanzMuster {
     /** „netflix international“ → „Netflix International“. */
     public static String anzeigename(String schluessel) {
         if (schluessel.isEmpty()) {
-            return "Ohne Namen";
+            return "Ohne Namen"; // bleibt deutsch: wird unten mit equals verglichen
         }
         StringBuilder b = new StringBuilder();
         for (String w : schluessel.split(" ")) {
@@ -574,7 +576,7 @@ public final class FinanzMuster {
             return wahl;
         }
         for (int n : LETZTE_MONATE) {
-            Zeitraeume.Zeitraum z = new Zeitraeume.Zeitraum("Letzte " + n + " Monate", YearMonth.from(stand).minusMonths(n - 1L).atDay(1), stand);
+            Zeitraeume.Zeitraum z = new Zeitraeume.Zeitraum(Sprache.t("Letzte " + n + " Monate", "Last " + n + " months"), YearMonth.from(stand).minusMonths(n - 1L).atDay(1), stand);
             if (alle.stream().anyMatch(b -> z.enthaelt(b.datum()))) {
                 wahl.add(z);
             }
@@ -582,7 +584,7 @@ public final class FinanzMuster {
         for (int jahr : jahre(alle)) {
             wahl.add(new Zeitraeume.Zeitraum(String.valueOf(jahr), LocalDate.of(jahr, 1, 1), LocalDate.of(jahr, 12, 31)));
         }
-        java.time.format.DateTimeFormatter monat = java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.GERMAN);
+        java.time.format.DateTimeFormatter monat = java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", Sprache.locale());
         alle.stream().map(b -> YearMonth.from(b.datum())).distinct().sorted(Comparator.reverseOrder())
                 .forEach(m -> wahl.add(new Zeitraeume.Zeitraum(monat.format(m), m.atDay(1), m.atEndOfMonth())));
         return wahl;

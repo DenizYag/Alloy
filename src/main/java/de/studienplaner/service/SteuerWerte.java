@@ -75,7 +75,8 @@ public final class SteuerWerte {
             0.20, 4_000, 1_200,
             19_950, 0.055, 0.08, 0.09,
             minijobGrenze(12.82), 12.82, 300,
-            "Tarif: BMF Einkommensteuer-Handbuch 2025 (§ 32a EStG). Weitere Werte siehe SteuerWerte (Stand 20.11.2026).");
+            Sprache.t("Tarif: BMF Einkommensteuer-Handbuch 2025 (§ 32a EStG). Weitere Werte siehe SteuerWerte (Stand 20.11.2026).",
+                    "Tariff: BMF income tax handbook 2025 (§ 32a EStG). More values: see SteuerWerte (as of 20.11.2026)."));
 
     private static final Werte W2026 = new Werte(2026, false,
             12_348, 17_799, 69_878, 277_825, 914.51, 173.10, 1_034.87, 11_135.63, 19_470.38,
@@ -84,7 +85,8 @@ public final class SteuerWerte {
             0.20, 4_000, 1_200,
             20_350, 0.055, 0.08, 0.09,
             minijobGrenze(13.90), 13.90, 300,
-            "Tarif: BMF Lohnsteuer-Handbuch 2026 (§ 32a EStG); Entfernungspauschale 0,38 € ab dem 1. km (Steueränderungsgesetz 2025).");
+            Sprache.t("Tarif: BMF Lohnsteuer-Handbuch 2026 (§ 32a EStG); Entfernungspauschale 0,38 € ab dem 1. km (Steueränderungsgesetz 2025).",
+                    "Tariff: BMF payroll tax handbook 2026 (§ 32a EStG); commuting allowance €0.38 from the 1st km (Steueränderungsgesetz 2025)."));
 
     /** Die Jahre mit geprüften Werten. */
     public static final List<Integer> JAHRE = List.of(2025, 2026);
@@ -126,7 +128,8 @@ public final class SteuerWerte {
                              double bafoegDeckel, double kindergeld, int kindergeldBisAlter, double famVersGrenze, double famVersMinijob, String quelle) { }
 
     private static final Foerderung F2026 = new Foerderung(2026, false, 992, 380, 59, 10_010, 259, 25, 565, 603,
-            "BAföG WS 2026/27, Kindergeld 2026, Familienversicherung 2026 (Recherche 21.11.2026)");
+            Sprache.t("BAföG WS 2026/27, Kindergeld 2026, Familienversicherung 2026 (Recherche 21.11.2026)",
+                    "BAföG winter term 2026/27, child benefit 2026, family insurance 2026 (researched 21.11.2026)"));
 
     /** Runde 10: Förderung und Familie eines Jahres; ohne geprüfte Werte die von 2026 mit {@code geschaetzt}. */
     public static Foerderung foerderung(int jahr) {
@@ -135,15 +138,18 @@ public final class SteuerWerte {
         }
         Foerderung f = F2026;
         return new Foerderung(jahr, true, f.bafoegHoechst(), f.wohnenAuswaerts(), f.wohnenEltern(), f.bafoegDeckel(), f.kindergeld(),
-                f.kindergeldBisAlter(), f.famVersGrenze(), f.famVersMinijob(), "Werte von 2026. " + f.quelle());
+                f.kindergeldBisAlter(), f.famVersGrenze(), f.famVersMinijob(), Sprache.t("Werte von 2026. ", "Values from 2026. ") + f.quelle());
     }
 
     private static final Sozial S2025 = new Sozial(2025, false, 18.6, 14.6, 14.0, 2.5, 3.6, 0.6, 2.6, 5_512.50, 8_050, 29_344, 1_900, 4_260,
-            "Sozialversicherung 2025: haufe.de, tk.de, aok.de (Recherche 21.11.2026)");
+            Sprache.t("Sozialversicherung 2025: haufe.de, tk.de, aok.de (Recherche 21.11.2026)",
+                    "Social insurance 2025: haufe.de, tk.de, aok.de (researched 21.11.2026)"));
     private static final Sozial S2026 = new Sozial(2026, false, 18.6, 14.6, 14.0, 2.9, 3.6, 0.6, 2.6, 5_812.50, 8_450, 30_826, 1_900, 4_260,
-            "Sozialversicherung 2026: haufe.de, tk.de, aok.de, finanzverwaltung.nrw.de (Recherche 21.11.2026)");
+            Sprache.t("Sozialversicherung 2026: haufe.de, tk.de, aok.de, finanzverwaltung.nrw.de (Recherche 21.11.2026)",
+                    "Social insurance 2026: haufe.de, tk.de, aok.de, finanzverwaltung.nrw.de (researched 21.11.2026)"));
     private static final Sozial S2027 = new Sozial(2027, false, 18.6, 14.6, 14.0, 2.9, 3.6, 0.6, 2.6, 5_812.50, 8_450, 30_826, 1_900, 4_260,
-            "2027: Zusatzbeitrag 2,9 % (BMG 30.10.2026), RV 18,6 % (Rentenversicherungsbericht 2026); Grenzen und Höchstbeträge von 2026");
+            Sprache.t("2027: Zusatzbeitrag 2,9 % (BMG 30.10.2026), RV 18,6 % (Rentenversicherungsbericht 2026); Grenzen und Höchstbeträge von 2026",
+                    "2027: additional contribution 2.9 % (BMG 30.10.2026), pension 18.6 % (Rentenversicherungsbericht 2026); limits and maximum amounts from 2026"));
 
     /** Runde 9: die Sozialversicherung eines Jahres; ohne geprüfte Werte die des nächsten bekannten Jahres mit {@code geschaetzt}. */
     public static Sozial sozial(int jahr) {
@@ -152,7 +158,7 @@ public final class SteuerWerte {
             return s;
         }
         return new Sozial(jahr, true, s.rv(), s.kv(), s.kvErmaessigt(), s.zusatz(), s.pv(), s.pvKinderlos(), s.av(), s.bbgKv(), s.bbgRv(),
-                s.altersvorsorgeMax(), s.sonstigeVorsorgeMax(), s.entlastungAlleinerziehend(), "Werte von " + s.jahr() + ". " + s.quelle(),
+                s.altersvorsorgeMax(), s.sonstigeVorsorgeMax(), s.entlastungAlleinerziehend(), Sprache.t("Werte von ", "Values from ") + s.jahr() + ". " + s.quelle(),
                 s.pvSachsenZusatz());
     }
 
@@ -167,7 +173,8 @@ public final class SteuerWerte {
         if (MINDESTLOHN.containsKey(jahr)) {
             return java.util.Optional.empty();
         }
-        return java.util.Optional.of("Werte für " + jahr + " fehlen, gerechnet mit " + mindestlohnJahr(jahr) + ".");
+        return java.util.Optional.of(Sprache.englisch() ? "Values for " + jahr + " are missing, calculated with " + mindestlohnJahr(jahr) + "."
+                : "Werte für " + jahr + " fehlen, gerechnet mit " + mindestlohnJahr(jahr) + ".");
     }
 
     /** P1: das Jahr, dessen Mindestlohn gilt (das Jahr selbst oder das nächste bekannte); Satz und Wert nehmen beide dieses Jahr. */
@@ -183,7 +190,8 @@ public final class SteuerWerte {
     /** Runde 9: der sichtbare Satz, wenn für ein Jahr Werte fehlen; leer, wenn sie geprüft sind. */
     public static java.util.Optional<String> fehlendText(int jahr) {
         return JAHRE.contains(jahr) ? java.util.Optional.empty()
-                : java.util.Optional.of("Werte für " + jahr + " fehlen, gerechnet mit " + bekanntesJahr(jahr) + ".");
+                : java.util.Optional.of(Sprache.englisch() ? "Values for " + jahr + " are missing, calculated with " + bekanntesJahr(jahr) + "."
+                        : "Werte für " + jahr + " fehlen, gerechnet mit " + bekanntesJahr(jahr) + ".");
     }
 
     private SteuerWerte() {
@@ -201,7 +209,8 @@ public final class SteuerWerte {
                 w.handwerkerMax(), w.soliFreigrenze(), w.soliSatz(), w.kirchensteuer8(), w.kirchensteuer9(),
                 // Runde 9: der Mindestlohn ist für mehr Jahre bekannt als der Tarif; die Minijob-Grenze folgt ihm
                 minijobGrenze(MINDESTLOHN.get(mindestlohnJahr(jahr))), MINDESTLOHN.get(mindestlohnJahr(jahr)),
-                w.spendenVereinfacht(), "Werte von " + w.jahr() + " (für " + jahr + " nicht geprüft). " + w.quelle());
+                w.spendenVereinfacht(), Sprache.englisch() ? "Values from " + w.jahr() + " (not verified for " + jahr + "). " + w.quelle()
+                        : "Werte von " + w.jahr() + " (für " + jahr + " nicht geprüft). " + w.quelle());
     }
 
     /**

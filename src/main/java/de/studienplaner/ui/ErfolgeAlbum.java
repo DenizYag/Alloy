@@ -64,11 +64,9 @@ final class ErfolgeAlbum extends VBox {
                 return;
             }
             filterName = (String) n.getUserData();
-            filter = switch (filterName) {
-                case MotivationText.FILTER_ERREICHT -> Erfolge.Abzeichen::erreicht;
-                case MotivationText.FILTER_OFFEN -> a2 -> !a2.erreicht();
-                default -> a2 -> true;
-            };
+            // kein switch: die Filtertexte sind je Sprache verschieden und keine Konstanten mehr
+            filter = filterName.equals(MotivationText.FILTER_ERREICHT) ? Erfolge.Abzeichen::erreicht
+                    : filterName.equals(MotivationText.FILTER_OFFEN) ? a2 -> !a2.erreicht() : a2 -> true;
             seite = 0;
             zeigen();
         });

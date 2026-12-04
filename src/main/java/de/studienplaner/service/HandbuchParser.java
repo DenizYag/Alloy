@@ -30,6 +30,7 @@ public final class HandbuchParser {
     // Die Bezeichnungen in der Reihenfolge, in der sie im Handbuch stehen; eine Bezeichnung zählt nur, wenn sie hinter der
     // vorigen kommt (so stört ein Satz, der zufällig mit "Dauer" beginnt, nicht).
     private static final List<Pattern> BEZEICHNUNGEN = List.of(
+            // bleibt deutsch: Überschriften und Muster des deutschen Modulhandbuchs (Eingabeformat, kein Anzeigetext)
             bez("Modultyp"), bez("Titel"), bez("Sigle"), bez("Qualifikationsziele"), bez("Inhalte"),
             bez("Lehr- und Lernformen"), bez("Unterrichtssprache"), bez("Voraussetzungen für die Teilnahme"),
             bez("Verwendbarkeit des Moduls"), bez("Modulabschluss"), bez("Arbeitsaufwand in den einzelnen"),

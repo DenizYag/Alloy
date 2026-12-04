@@ -14,6 +14,8 @@ class ArbeitUebersichtTextTest {
         assertThat(ArbeitUebersichtText.wochenSchnitt(900, 20)).isEqualTo("Ø 15 Std. (Grenze 20).");
         assertThat(ArbeitUebersichtText.naechster(java.time.LocalDate.of(2026, 12, 4), "Job")).isEqualTo("Fr. 04.12. Job.");
         assertThat(ArbeitUebersichtText.monatKurz(java.time.Month.DECEMBER)).isEqualTo("Dez");
+        assertThat(ArbeitUebersichtText.verlaufTipp("Dez", "10 Std.", "200 €")).isEqualTo("Dez: 10 Std., 200 € brutto");
+        assertThat(ArbeitUebersichtText.verlaufTipp("Nov", "0 Std.", "")).isEqualTo("Nov: 0 Std.");
     }
 
     @Test

@@ -17,8 +17,8 @@ public final class IcsCodierung {
     }
 
     public enum Art {
-        UTF8("UTF-8"), UTF8_BOM("UTF-8 mit BOM"), UTF16_LE("UTF-16 LE"), UTF16_BE("UTF-16 BE"), UTF32_LE("UTF-32 LE"), UTF32_BE("UTF-32 BE"),
-        WINDOWS_1252("Windows-1252"), BINAER("binär");
+        UTF8("UTF-8"), UTF8_BOM(Sprache.t("UTF-8 mit BOM", "UTF-8 with BOM")), UTF16_LE("UTF-16 LE"), UTF16_BE("UTF-16 BE"), UTF32_LE("UTF-32 LE"), UTF32_BE("UTF-32 BE"),
+        WINDOWS_1252("Windows-1252"), BINAER(Sprache.t("binär", "binary"));
 
         private final String anzeige;
 

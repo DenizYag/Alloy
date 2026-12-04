@@ -51,7 +51,8 @@ public final class TrainingImport {
     /** Spalten, die einen Aufwärmsatz markieren (Liftosaur: „Is Warmup Set?“); solche Zeilen zählen nicht als Training. */
     private static final List<String> AUFWAERM_SPALTEN = List.of("is warmup set?", "warmup", "warm-up", "aufwärmsatz", "aufwärmen");
 
-    public static final String[] FELDER = {"Datum", "Übung", "Gewicht", "Wiederholungen", "Sätze"};
+    public static final String[] FELDER = {Sprache.t("Datum", "Date"), Sprache.t("Übung", "Exercise"), Sprache.t("Gewicht", "Weight"),
+            Sprache.t("Wiederholungen", "Repetitions"), Sprache.t("Sätze", "Sets")};
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final List<DateTimeFormatter> DATUMSFORMATE = List.of(DateTimeFormatter.ISO_LOCAL_DATE, DateTimeFormatter.ofPattern("d.M.uuuu"),
             DateTimeFormatter.ofPattern("d.M.uu"));
@@ -64,7 +65,7 @@ public final class TrainingImport {
     /** Liest CSV oder JSON. @throws IllegalArgumentException wenn nichts Lesbares darin steht */
     public static Tabelle lesen(String text) {
         if (text == null || text.isBlank()) {
-            throw new IllegalArgumentException("Die Datei ist leer.");
+            throw new IllegalArgumentException(Sprache.t("Die Datei ist leer.", "The file is empty."));
         }
         String t = text.strip();
         if (t.startsWith("﻿")) {
@@ -83,7 +84,7 @@ public final class TrainingImport {
             daten.add(felder(zeilen.get(i), trenner));
         }
         if (kopf.size() < 2) {
-            throw new IllegalArgumentException("Die Datei hat keine erkennbaren Spalten.");
+            throw new IllegalArgumentException(Sprache.t("Die Datei hat keine erkennbaren Spalten.", "The file has no recognizable columns."));
         }
         return new Tabelle(kopf, daten);
     }
@@ -125,11 +126,11 @@ public final class TrainingImport {
         try {
             wurzel = JSON.readTree(text);
         } catch (Exception unlesbar) {
-            throw new IllegalArgumentException("Die JSON-Datei ist nicht lesbar.");
+            throw new IllegalArgumentException(Sprache.t("Die JSON-Datei ist nicht lesbar.", "The JSON file cannot be read."));
         }
         JsonNode liste = ersteListe(wurzel);
         if (liste == null) {
-            throw new IllegalArgumentException("In der JSON-Datei steht keine Liste von Trainings.");
+            throw new IllegalArgumentException(Sprache.t("In der JSON-Datei steht keine Liste von Trainings.", "The JSON file contains no list of workouts."));
         }
         List<Map<String, String>> objekte = new ArrayList<>();
         for (JsonNode n : liste) {

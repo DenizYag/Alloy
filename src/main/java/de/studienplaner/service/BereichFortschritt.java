@@ -26,7 +26,7 @@ public record BereichFortschritt(String name, String farbe, int erreichteCp, int
 
     /** "15 von 36 LP"; ohne nötige LP nur "15 LP". */
     public String erreichtText() {
-        return hatVorgabe() ? erreichteCp + " von " + noetigeCp + " " + Leistungseinheit.name() : PanelTexte.cp(erreichteCp);
+        return hatVorgabe() ? erreichteCp + Sprache.t(" von ", " of ") + noetigeCp + " " + Leistungseinheit.name() : PanelTexte.cp(erreichteCp);
     }
 
     /** "21 LP" bzw. "–" ohne nötige LP */
@@ -36,12 +36,12 @@ public record BereichFortschritt(String name, String farbe, int erreichteCp, int
 
     /** "Abgeschlossen" bzw. "Noch nicht abgeschlossen"; null ohne nötige LP (dann gibt es keinen Status). */
     public String statusText() {
-        return !hatVorgabe() ? null : abgeschlossen ? "Abgeschlossen" : "Noch nicht abgeschlossen";
+        return !hatVorgabe() ? null : abgeschlossen ? Sprache.t("Abgeschlossen", "Completed") : Sprache.t("Noch nicht abgeschlossen", "Not completed yet");
     }
 
     /** "2 von 23" */
     public String bestandenText() {
-        return bestandeneModule + " von " + anzahlModule;
+        return bestandeneModule + Sprache.t(" von ", " of ") + anzahlModule;
     }
 
     /** "21 Module"; null, wenn es keine Auswahl gibt. */

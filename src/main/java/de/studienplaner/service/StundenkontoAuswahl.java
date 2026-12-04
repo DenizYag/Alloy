@@ -12,7 +12,7 @@ import java.util.Map;
 public final class StundenkontoAuswahl {
 
     /** Text des Platzhalters. */
-    public static final String PLATZHALTER_TEXT = "Wähle ein Job-Profil";
+    public static final String PLATZHALTER_TEXT = Sprache.t("Wähle ein Job-Profil", "Choose a job profile");
 
     /** Ein Eintrag der Auswahl; der Platzhalter hat keine Id. */
     public record Eintrag(Long id, String name) {

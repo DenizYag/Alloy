@@ -32,7 +32,8 @@ public final class Materialtermine {
 
     /** Die Art einer Zeile; nur {@link #SONSTIGES} hat einen eigenen, änderbaren Namen. */
     public enum Art {
-        FOLIEN("Folien"), SKRIPT("Skript"), BLAETTER("Übungsblätter"), SONSTIGES(null);
+        FOLIEN(Sprache.t("Folien", "Slides")), SKRIPT(Sprache.t("Skript", "Lecture notes")),
+        BLAETTER(Sprache.t("Übungsblätter", "Problem sets")), SONSTIGES(null);
 
         private final String name;
 
@@ -66,12 +67,12 @@ public final class Materialtermine {
 
         /** Titel des Eintrags im Kalender: "Folien 3", "Skript 2", "Blatt 4", "Praktikum 1". */
         public String titel(int nummer) {
-            return (art == Art.BLAETTER ? "Blatt" : name) + " " + nummer;
+            return (art == Art.BLAETTER ? Sprache.t("Blatt", "Sheet") : name) + " " + nummer;
         }
 
         /** Titel der Lerneinheit zum Eintrag: "Folien 3 durcharbeiten", "Blatt 4 bearbeiten". */
         public String lernTitel(int nummer) {
-            return titel(nummer) + (art == Art.BLAETTER ? " bearbeiten" : " durcharbeiten");
+            return titel(nummer) + (art == Art.BLAETTER ? Sprache.t(" bearbeiten", " complete") : Sprache.t(" durcharbeiten", " work through"));
         }
     }
 

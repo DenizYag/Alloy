@@ -1,6 +1,7 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.service.AnsichtText;
+import de.studienplaner.service.Sprache;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.KalenderArt;
 import de.studienplaner.service.EinstellungService;
@@ -55,11 +56,21 @@ import static de.studienplaner.ui.Formularbausteine.ueberschrift;
 public class KalenderAnsicht extends HBox implements Verlassbar {
 
     private static final double FORMULAR_BREITE = 320;
+    // bleibt deutsch: interne Schlüssel der Ansichten (case-Labels, UserData); der Knopftext kommt aus ansichtText
     private static final String ANSICHT_TAG = "Tag";
     private static final String ANSICHT_WOCHE = "Woche";
     private static final String ANSICHT_MONAT = "Monat";
     private static final String ANSICHT_EINTRAEGE = "Einträge";
-    private static final List<String> ANSICHTEN = List.of(ANSICHT_TAG, ANSICHT_WOCHE, ANSICHT_MONAT, ANSICHT_EINTRAEGE);
+    private static String ansichtText(String schluessel) {
+        return switch (schluessel) {
+            case ANSICHT_TAG -> Sprache.t("Tag", "Day");
+            case ANSICHT_WOCHE -> Sprache.t("Woche", "Week");
+            case ANSICHT_MONAT -> Sprache.t("Monat", "Month");
+            default -> Sprache.t("Einträge", "Entries");
+        };
+    }
+
+    private static final List<String> ANSICHTEN =List.of(ANSICHT_TAG, ANSICHT_WOCHE, ANSICHT_MONAT, ANSICHT_EINTRAEGE);
 
     private final KalenderService kalenderService;
     private final JobService jobService;
@@ -151,7 +162,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
         links.setFocusTraversable(false);
 
         tabelleEinrichten();
-        tabellenSeite = new VBox(10, ueberschrift("Einträge"), tabelle);
+        tabellenSeite = new VBox(10, ueberschrift(Sprache.t("Einträge", "Entries")), tabelle);
         VBox.setVgrow(tabelle, Priority.ALWAYS);
 
         // Symbole an Kacheln und in Listen (Erledigt-Kreis); nach jeder Änderung laden alle Ansichten neu.
@@ -182,7 +193,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
         // Ansichtsleiste: Tag | Woche | Monat | Einträge.
         HBox leiste = new HBox(6);
         for (String name : ANSICHTEN) {
-            ToggleButton knopf = new ToggleButton(name);
+            ToggleButton knopf = new ToggleButton(ansichtText(name));
             knopf.getStyleClass().add("reiter-knopf"); // Pille wie die Schnellnavigation (CSS)
             knopf.setToggleGroup(gruppe);
             knopf.setUserData(name);
@@ -392,7 +403,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
         // 1280 x 760: Mitte (ohne Tagesliste) = 1280 - 320 (Formular) - 2 x 15 (Rand) - 15 (Abstand) = 915,
         // Tabelle innen ca. 898. Art 105 + Modul 70 + Ort 60 + Wochentage 110 + Wöchentlich 90 + Uhrzeit 80
         // + Frist 70 + Ab 72 + Bis 72 + Aktion 72 = 801, bleiben 97 für den Titel.
-        TableColumn<EintragZeile, String> art = fest(spalte("Art", EintragZeile::artName), 105);
+        TableColumn<EintragZeile, String> art = fest(spalte(Sprache.t("Art", "Type"), EintragZeile::artName), 105);
         // Symbol der Art links vom Namen.
         art.setCellFactory(s -> new TableCell<>() {
             @Override
@@ -406,13 +417,13 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
                 setGraphicTextGap(4);
             }
         });
-        TableColumn<EintragZeile, String> titel = spalte("Titel", EintragZeile::titel);
+        TableColumn<EintragZeile, String> titel = spalte(Sprache.t("Titel", "Title"), EintragZeile::titel);
         titel.setMinWidth(90);
         titel.setPrefWidth(140);
         textMitTooltip(titel);
-        TableColumn<EintragZeile, ModulAnzeige> modul = fest(ModulZelle.spalte("Modul", modulService.anzeigeNamen(studiengang.getId()),
+        TableColumn<EintragZeile, ModulAnzeige> modul = fest(ModulZelle.spalte(Sprache.t("Modul", "Module"), modulService.anzeigeNamen(studiengang.getId()),
                 EintragZeile::modulId, z -> Formularbausteine.leerAlsStrich(z.modulName())), 70);
-        TableColumn<EintragZeile, String> ort = fest(spalte("Ort",
+        TableColumn<EintragZeile, String> ort = fest(spalte(Sprache.t("Ort", "Place"),
                 z -> Formularbausteine.leerAlsStrich(z.ort())), 60);
         textMitTooltip(ort);
 
@@ -421,14 +432,14 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
         tabelle.getColumns().add(modul);
         tabelle.getColumns().add(ort);
         // Mit fünf Tagen ("Mo, Di, Mi, Do, Fr") ist die Spalte zu eng: Der Tooltip zeigt dann den ganzen Text.
-        TableColumn<EintragZeile, String> wochentage = fest(spalte("Wochentage", EintragZeile::wochentageText), 110);
+        TableColumn<EintragZeile, String> wochentage = fest(spalte(Sprache.t("Wochentage", "Weekdays"), EintragZeile::wochentageText), 110);
         textMitTooltip(wochentage);
         tabelle.getColumns().add(wochentage);
-        tabelle.getColumns().add(fest(spalte("Wöchentlich", EintragZeile::woechentlichText), 90));
-        tabelle.getColumns().add(fest(spalte("Uhrzeit", EintragZeile::uhrzeitText), 80));
-        tabelle.getColumns().add(fest(spalte("Frist", EintragZeile::fristText), 70));
-        tabelle.getColumns().add(fest(spalte("Ab", EintragZeile::abText), 72));
-        tabelle.getColumns().add(fest(spalte("Bis", EintragZeile::bisText), 72));
+        tabelle.getColumns().add(fest(spalte(Sprache.t("Wöchentlich", "Weekly"), EintragZeile::woechentlichText), 90));
+        tabelle.getColumns().add(fest(spalte(Sprache.t("Uhrzeit", "Time"), EintragZeile::uhrzeitText), 80));
+        tabelle.getColumns().add(fest(spalte(Sprache.t("Frist", "Deadline"), EintragZeile::fristText), 70));
+        tabelle.getColumns().add(fest(spalte(Sprache.t("Ab", "From"), EintragZeile::abText), 72));
+        tabelle.getColumns().add(fest(spalte(Sprache.t("Bis", "Until"), EintragZeile::bisText), 72));
         tabelle.getColumns().add(Formularbausteine.aktionsSpalte(this::bearbeiten, this::loeschen));
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         Formularbausteine.ausrichten(tabelle);
@@ -867,8 +878,9 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
                 beenden();
             }
             alleNeuLaden();
-            meldung.setText("'" + termin.titel() + "' am " + Datumsformat.datum(termin.start().toLocalDate())
-                    + " entfällt.");
+            meldung.setText(Sprache.englisch()
+                    ? "'" + termin.titel() + "' is cancelled on " + Datumsformat.datum(termin.start().toLocalDate()) + "."
+                    : "'" + termin.titel() + "' am " + Datumsformat.datum(termin.start().toLocalDate()) + " entfällt.");
             meldung.setTextFill(Tokenfarbe.von("-konto-plus"));
         } catch (IllegalArgumentException fehler) {
             meldung.setText(fehler.getMessage());
@@ -919,7 +931,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
                 beenden();
             }
             alleNeuLaden();
-            meldung.setText("Eintrag '" + titel + "' gelöscht.");
+            meldung.setText(Sprache.englisch() ? "Entry '" + titel + "' deleted." : "Eintrag '" + titel + "' gelöscht.");
             meldung.setTextFill(Tokenfarbe.von("-konto-plus"));
         } catch (IllegalArgumentException fehler) {
             meldung.setText(fehler.getMessage());

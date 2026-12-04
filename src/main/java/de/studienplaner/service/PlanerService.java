@@ -62,7 +62,7 @@ public class PlanerService {
     @Transactional(readOnly = true)
     public Daten daten(Long studiengangId) {
         Studiengang studiengang = studiengangRepository.findById(studiengangId)
-                .orElseThrow(() -> new IllegalArgumentException("Das Profil wurde nicht gefunden."));
+                .orElseThrow(() -> new IllegalArgumentException(Sprache.t("Das Profil wurde nicht gefunden.", "The profile was not found.")));
         List<Modul> module = modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId);
 
         int hoechstes = module.stream().flatMap(m -> m.getVersuche().stream())
@@ -107,13 +107,13 @@ public class PlanerService {
         int anerkanntCp = statistik.erreichteCp() - bestandenInSemestern;
 
         List<PlanerKnoten> alle = new ArrayList<>();
-        alle.add(new PlanerKnoten(PlanerKnoten.Art.WURZEL, 0, "Studienverlauf", eingeplantGesamt,
+        alle.add(new PlanerKnoten(PlanerKnoten.Art.WURZEL, 0, Sprache.t("Studienverlauf", "Study progress"), eingeplantGesamt,
                 statistik.erreichteCp(), alleWarnungen));
-        alle.add(new PlanerKnoten(PlanerKnoten.Art.ANERKANNT, 0, "Anerkannt (" + anerkannt.size() + ")",
+        alle.add(new PlanerKnoten(PlanerKnoten.Art.ANERKANNT, 0, Sprache.t("Anerkannt (", "Credited (") + anerkannt.size() + ")",
                 null, anerkanntCp, List.of()));
         List<ModulZeile> nichtEingeplant = modulService.nichtEingeplant(module);
         alle.add(new PlanerKnoten(PlanerKnoten.Art.NICHT_EINGEPLANT, 0,
-                "Nicht eingeplant (" + nichtEingeplant.size() + ")",
+                Sprache.t("Nicht eingeplant (", "Not scheduled (") + nichtEingeplant.size() + ")",
                 null, null, List.of()));
         alle.addAll(semesterKnoten);
         return new Daten(alle, statistik, modulService.zeilen(module), nichtEingeplant);

@@ -1,6 +1,7 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.service.AnsichtText;
+import de.studienplaner.service.Sprache;
 import de.studienplaner.model.Versuchsergebnis;
 import de.studienplaner.service.KlausurStatistik;
 import de.studienplaner.service.Notenspiegel;
@@ -47,16 +48,16 @@ class KlausurStatistikFeld extends VBox {
 
     /** Ohne gewählten Versuch. */
     void leer() {
-        getChildren().setAll(umbruch("Wähle einen Versuch aus."));
+        getChildren().setAll(umbruch(Sprache.t("Wähle einen Versuch aus.", "Select an attempt.")));
     }
 
     void zeigen(KlausurStatistik s, Long versuchId) {
         // Kein Titel: Das Feld beginnt direkt mit dem ersten Abschnittskopf (ohne den 14-px-Abstand darüber).
-        VBox erster = abschnittskopf("Klausur");
+        VBox erster = abschnittskopf(Sprache.t("Klausur", "Exam"));
         erster.setPadding(new Insets(0, 0, 6, 0));
         getChildren().setAll(erster);
         getChildren().add(umbruch(s.modulName() + " · "
-                + (s.datum() == null ? "Kein Termin" : Datumsformat.datumMitWochentag(s.datum()))));
+                + (s.datum() == null ? Sprache.t("Kein Termin", "No event") : Datumsformat.datumMitWochentag(s.datum()))));
         getChildren().add(umbruch(s.semesterTermin()));
         if (s.datum() == null && importOeffner != null) {
             getChildren().add(HilfeLink.aktion(de.studienplaner.service.KlausurTerminText.HINWEIS_TERMINE, importOeffner));
@@ -64,20 +65,20 @@ class KlausurStatistikFeld extends VBox {
         getChildren().add(umbruch(s.versuchText()));
 
         if (s.ergebnis() == Versuchsergebnis.GEPLANT) {
-            getChildren().add(umbruch("Noch kein Ergebnis."));
+            getChildren().add(umbruch(Sprache.t("Noch kein Ergebnis.", "No result yet.")));
         } else {
-            getChildren().add(abschnittskopf("Notenspiegel"));
+            getChildren().add(abschnittskopf(Sprache.t("Notenspiegel", "Grade distribution")));
             if (!s.hatNotenspiegel()) {
                 Hyperlink link = new Hyperlink(AnsichtText.NOTENSPIEGEL_EINTRAGEN);
                 link.setPadding(Insets.EMPTY);
                 link.setOnAction(event -> notenspiegelOeffnen.run());
-                getChildren().addAll(umbruch("Kein Notenspiegel eingetragen."), link);
+                getChildren().addAll(umbruch(Sprache.t("Kein Notenspiegel eingetragen.", "No grade distribution entered.")), link);
             } else {
                 notenspiegelZeigen(s);
             }
         }
         // Immer da, auch bei GEPLANT: Platz für die spätere Lernstatistik aus dem Lernplaner.
-        getChildren().add(abschnittskopf("Lernbilanz"));
+        getChildren().add(abschnittskopf(Sprache.t("Lernbilanz", "Study balance")));
         lernbilanzZeigen(bilanzQuelle == null ? null : bilanzQuelle.apply(versuchId));
     }
 
@@ -132,24 +133,24 @@ class KlausurStatistikFeld extends VBox {
     }
 
     private void notenspiegelZeigen(KlausurStatistik s) {
-        getChildren().add(umbruch("Teilnehmer: " + s.teilnehmer()));
-        getChildren().add(umbruch("Bestanden: " + s.bestanden() + " (" + s.bestandenProzent() + " %)"));
-        getChildren().add(umbruch("Durchgefallen: " + s.durchgefallen() + " (" + s.durchgefallenProzent() + " %)"));
-        getChildren().add(umbruch("Ø Note (alle): " + zwei(s.durchschnittAlle())));
-        getChildren().add(umbruch("Ø Note (Bestandene): " + zwei(s.durchschnittBestandene())));
-        Label eigene = umbruch("Deine Note: " + s.eigeneNote());
+        getChildren().add(umbruch(Sprache.t("Teilnehmer: ", "Participants: ") + s.teilnehmer()));
+        getChildren().add(umbruch(Sprache.t("Bestanden: ", "Passed: ") + s.bestanden() + " (" + s.bestandenProzent() + " %)"));
+        getChildren().add(umbruch(Sprache.t("Durchgefallen: ", "Failed: ") + s.durchgefallen() + " (" + s.durchgefallenProzent() + " %)"));
+        getChildren().add(umbruch(Sprache.t("Ø Note (alle): ", "Avg. grade (all): ") + zwei(s.durchschnittAlle())));
+        getChildren().add(umbruch(Sprache.t("Ø Note (Bestandene): ", "Avg. grade (passed): ") + zwei(s.durchschnittBestandene())));
+        Label eigene = umbruch(Sprache.t("Deine Note: ", "Your grade: ") + s.eigeneNote());
         eigene.setStyle("-fx-font-weight: bold;");
         getChildren().add(eigene);
         // Nur bei bestanden mit Note; bei nicht bestanden und bei B steht nichts über Top oder besser als.
         if (s.topProzent() != null && s.besserAlsProzent() != null) {
             getChildren().addAll(
-                    Formularbausteine.erklaert(umbruch("Unter den Bestandenen: Top " + s.topProzent() + " %"),
-                            "Gezählt werden nur die Bestandenen."),
-                    Formularbausteine.erklaert(umbruch("Von allen Teilnehmern warst du besser als " + s.besserAlsProzent() + " %"),
-                            "Gezählt werden alle Teilnehmer, auch die Durchgefallenen."));
+                    Formularbausteine.erklaert(umbruch(Sprache.t("Unter den Bestandenen: Top ", "Among those who passed: top ") + s.topProzent() + " %"),
+                            Sprache.t("Gezählt werden nur die Bestandenen.", "Only those who passed are counted.")),
+                    Formularbausteine.erklaert(umbruch(Sprache.t("Von allen Teilnehmern warst du besser als ", "Of all participants you did better than ") + s.besserAlsProzent() + " %"),
+                            Sprache.t("Gezählt werden alle Teilnehmer, auch die Durchgefallenen.", "All participants are counted, including those who failed.")));
         }
         getChildren().add(diagramm(s));
-        Label grundlage = umbruch("Grundlage: veröffentlichter Notenspiegel (nur Teilnehmer mit Note).");
+        Label grundlage = umbruch(Sprache.t("Grundlage: veröffentlichter Notenspiegel (nur Teilnehmer mit Note).", "Basis: published grade distribution (only participants with a grade)."));
         grundlage.setStyle(Formularbausteine.GRAUER_TEXT);
         getChildren().add(grundlage);
     }
@@ -198,7 +199,7 @@ class KlausurStatistikFeld extends VBox {
             saeule.setAlignment(Pos.BOTTOM_CENTER);
             saeule.setMinHeight(84);
             saeule.setPrefHeight(84);
-            Tooltip.install(saeule, TooltipFabrik.geteilt(stufe + ": " + anzahl + " Teilnehmer"));
+            Tooltip.install(saeule, TooltipFabrik.geteilt(stufe + ": " + anzahl + Sprache.t(" Teilnehmer", " participants")));
             reihe.getChildren().add(saeule);
         }
         return reihe;

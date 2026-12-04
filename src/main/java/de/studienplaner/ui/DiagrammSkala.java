@@ -87,7 +87,7 @@ final class DiagrammSkala {
             }
             java.time.LocalDate t = tag(x);
             return bereich.schritt() >= 12 ? String.valueOf(t.getYear())
-                    : java.time.format.DateTimeFormatter.ofPattern("MMM yy", java.util.Locale.GERMAN).format(t).replace(".", "");
+                    : java.time.format.DateTimeFormatter.ofPattern("MMM yy", de.studienplaner.service.Sprache.locale()).format(t).replace(".", "");
         }
     }
 

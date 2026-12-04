@@ -26,45 +26,54 @@ public final class AppBereiche {
     /** Präfix des Schlüssels in der Tabelle {@code einstellung} (eine Zeile pro ausgeschaltetem oder wieder eingeschaltetem Bereich). */
     public static final String SCHLUESSEL_PRAEFIX = "BEREICH_";
 
-    public static final AppBereich STUDIUM = new AppBereich("STUDIUM", "Studium", MenueSymbol.MODULE, BereichText.STUDIUM, true,
+    public static final AppBereich STUDIUM = new AppBereich("STUDIUM", Sprache.t("Studium", "Studies"), MenueSymbol.MODULE, BereichText.STUDIUM, true,
             NavigationsGruppe.STUDIUM, List.of(STUDIUM_UEBERSICHT, MODULBEREICHE, MODULE, KLAUSUREN, PLANER, PROGNOSE, SEMESTERPLANER),
-            List.of(new Kachel(MODULBEREICHE, "Modulbereiche", "Bereiche und Pflicht-{LP}", MenueSymbol.BEREICHE),
-                    new Kachel(MODULE, "Module", "Alle Module und ihre Versuche", MenueSymbol.MODULE),
-                    new Kachel(KLAUSUREN, "Klausurübersicht", "Termine, Ergebnisse, Statistik", MenueSymbol.KLAUSUR),
-                    new Kachel(PLANER, "Klausur-Planer", "Prüfungen je Semester einplanen", MenueSymbol.PLANER),
-                    new Kachel(PROGNOSE, "Prognose", "Fortschritt und Ausblick", MenueSymbol.PROGNOSE),
-                    new Kachel(SEMESTERPLANER, "Semester-Planer", "Stundenplan und Gruppen wählen", MenueSymbol.SEMESTERPLANER)),
+            List.of(new Kachel(MODULBEREICHE, Sprache.t("Modulbereiche", "Module areas"),
+                            Sprache.t("Bereiche und Pflicht-{LP}", "Areas and required {LP}"), MenueSymbol.BEREICHE),
+                    new Kachel(MODULE, Sprache.t("Module", "Modules"),
+                            Sprache.t("Alle Module und ihre Versuche", "All modules and their attempts"), MenueSymbol.MODULE),
+                    new Kachel(KLAUSUREN, Sprache.t("Klausurübersicht", "Exam overview"),
+                            Sprache.t("Termine, Ergebnisse, Statistik", "Dates, results, statistics"), MenueSymbol.KLAUSUR),
+                    new Kachel(PLANER, Sprache.t("Klausur-Planer", "Exam planner"),
+                            Sprache.t("Prüfungen je Semester einplanen", "Plan exams per semester"), MenueSymbol.PLANER),
+                    new Kachel(PROGNOSE, Sprache.t("Prognose", "Forecast"),
+                            Sprache.t("Fortschritt und Ausblick", "Progress and outlook"), MenueSymbol.PROGNOSE),
+                    new Kachel(SEMESTERPLANER, Sprache.t("Semester-Planer", "Semester planner"),
+                            Sprache.t("Stundenplan und Gruppen wählen", "Timetable and choosing groups"), MenueSymbol.SEMESTERPLANER)),
             Set.of(KLAUSUR_IMPORT), Set.of(), Set.of());
 
     /** Fest: immer an, ohne Schalter. */
-    public static final AppBereich KALENDER_FEST = new AppBereich("KALENDER", "Kalender", MenueSymbol.KALENDER, BereichText.KALENDER, false,
+    public static final AppBereich KALENDER_FEST = new AppBereich("KALENDER", Sprache.t("Kalender", "Calendar"), MenueSymbol.KALENDER, BereichText.KALENDER, false,
             NavigationsGruppe.PLANUNG, List.of(PLANUNG_UEBERSICHT, KALENDER),
-            List.of(new Kachel(KALENDER, "Kalender", "Termine, Aufgaben, Fristen", MenueSymbol.KALENDER)),
+            List.of(new Kachel(KALENDER, Sprache.t("Kalender", "Calendar"),
+                    Sprache.t("Termine, Aufgaben, Fristen", "Events, tasks, deadlines"), MenueSymbol.KALENDER)),
             Set.of(ICS_IMPORT, JAHRESRUECKBLICK), Set.of(), Set.of());
 
     /**
      * Runde 10: nicht mehr im Register, aufgegangen in {@link #PLANUNG}. Der gespeicherte Schlüssel BEREICH_LERNEN zählt noch beim Lesen
      * ({@link #FRUEHER}); Tests nutzen den Bereich als Beispiel für einen Bereich, der einen anderen braucht.
      */
-    public static final AppBereich LERNEN = new AppBereich("LERNEN", "Lernen", MenueSymbol.LERNEN, BereichText.LERNEN, true,
+    public static final AppBereich LERNEN = new AppBereich("LERNEN", Sprache.t("Lernen", "Learning"), MenueSymbol.LERNEN, BereichText.LERNEN, true,
             NavigationsGruppe.PLANUNG, List.of(LERNPLANER),
+            // bleibt deutsch: der alte Bereich Lernen steht nicht im Register (nie sichtbar); UiRegelnTest prüft diesen Quelltext
             List.of(new Kachel(LERNPLANER, "Lern-Planer", "Lernzeit planen", MenueSymbol.LERNEN)),
             Set.of(), Set.of("MODUL_MATERIAL", "MODUL_AUSFALL", "KALENDER_ABHAKEN", "ALLE_ABHAKEN"), Set.of("STUDIUM"));
 
-    public static final AppBereich ARBEIT = new AppBereich("ARBEIT", "Arbeit", MenueSymbol.JOB, BereichText.ARBEIT, true,
+    public static final AppBereich ARBEIT = new AppBereich("ARBEIT", Sprache.t("Arbeit", "Work"), MenueSymbol.JOB, BereichText.ARBEIT, true,
             NavigationsGruppe.ARBEIT, List.of(ARBEIT_UEBERSICHT, ARBEIT_EINSAETZE, ARBEIT_JOBPROFILE, ARBEIT_STUNDENKONTO),
-            List.of(new Kachel(ARBEIT_UEBERSICHT, "Arbeit", "Arbeitszeiten und Honorar", MenueSymbol.JOB)),
+            List.of(new Kachel(ARBEIT_UEBERSICHT, Sprache.t("Arbeit", "Work"),
+                    Sprache.t("Arbeitszeiten und Honorar", "Working hours and pay"), MenueSymbol.JOB)),
             Set.of(), Set.of(), Set.of());
 
     /**
      * Runde 10: Planung ist EIN Schalter für Lern-Planer, To-dos, Notizen und Lern-Timer (früher Lernen und Produktivität). Der Lern-Planer
      * braucht ein Studium; ohne zeigt er die Leerseite „Studium noch nicht angelegt“.
      */
-    public static final AppBereich PLANUNG = new AppBereich("PLANUNG", "Planung", MenueSymbol.LERNEN, BereichText.PLANUNG, true,
+    public static final AppBereich PLANUNG = new AppBereich("PLANUNG", Sprache.t("Planung", "Planning"), MenueSymbol.LERNEN, BereichText.PLANUNG, true,
             NavigationsGruppe.PLANUNG, List.of(LERNPLANER, NOTIZEN, LERN_TIMER),
-            List.of(new Kachel(LERNPLANER, "Lern-Planer", "Lernzeit planen", MenueSymbol.LERNEN),
-                    new Kachel(NOTIZEN, "Notizen", "To-dos und Notizen", MenueSymbol.NOTIZEN),
-                    new Kachel(LERN_TIMER, "Lern-Timer", "Lernzeit messen", MenueSymbol.TIMER)), // Runde 13 (P4): 12 Kacheln = 3, 3, 3, 3
+            List.of(new Kachel(LERNPLANER, Sprache.t("Lern-Planer", "Study planner"), Sprache.t("Lernzeit planen", "Plan study time"), MenueSymbol.LERNEN),
+                    new Kachel(NOTIZEN, Sprache.t("Notizen", "Notes"), Sprache.t("To-dos und Notizen", "To-dos and notes"), MenueSymbol.NOTIZEN),
+                    new Kachel(LERN_TIMER, Sprache.t("Lern-Timer", "Study timer"), Sprache.t("Lernzeit messen", "Track study time"), MenueSymbol.TIMER)), // Runde 13 (P4): 12 Kacheln = 3, 3, 3, 3
             Set.of(), Set.of("MODUL_MATERIAL", "MODUL_AUSFALL", "KALENDER_ABHAKEN", "ALLE_ABHAKEN"), Set.of());
 
     /** Runde 10: ein neuer Schlüssel ohne eigene Zeile gilt als aus, wenn ALLE früheren Schlüssel gespeichert aus waren (keine Datenänderung). */
@@ -75,19 +84,20 @@ public final class AppBereiche {
     // (Hover klappt sie auf wie bei den anderen Gruppen); jedes öffnet die Seite beim passenden Reiter.
     public static final AppBereich LEBEN = new AppBereich("LEBEN", "Lifestyle", MenueSymbol.LEBEN, BereichText.LEBEN, true, NavigationsGruppe.LEBEN,
             List.of(LIFESTYLE, FITNESS, GEWICHT, ERNAEHRUNG, SCHLAF, FINANZEN), // Runde 10: alles oder nichts, ein Schalter
-            List.of(new Kachel(LIFESTYLE, "Lifestyle", "Sport, Gewicht, Schlaf, Finanzen", MenueSymbol.LEBEN)),
+            List.of(new Kachel(LIFESTYLE, "Lifestyle", Sprache.t("Sport, Gewicht, Schlaf, Finanzen", "Sport, weight, sleep, finances"), MenueSymbol.LEBEN)),
             Set.of(KOERPER), Set.of(), Set.of());
 
     /** Runde 15: Bewerbungen (mit Statistik und Fristen im Kopf); eigener Schalter, Seiten in der Gruppe Arbeit, eine Kachel. */
-    public static final AppBereich KARRIERE = new AppBereich("KARRIERE", "Karriere", MenueSymbol.JOB, KarriereText.BEREICH, true,
+    public static final AppBereich KARRIERE = new AppBereich("KARRIERE", Sprache.t("Karriere", "Career"), MenueSymbol.JOB, KarriereText.BEREICH, true,
             NavigationsGruppe.ARBEIT, List.of(BEWERBUNGEN),
-            List.of(new Kachel(BEWERBUNGEN, "Karriere", "Bewerbungen und Fristen", MenueSymbol.JOB)),
+            List.of(new Kachel(BEWERBUNGEN, Sprache.t("Karriere", "Career"),
+                    Sprache.t("Bewerbungen und Fristen", "Applications and deadlines"), MenueSymbol.JOB)),
             Set.of(), Set.of(), Set.of());
 
     /** Runde 15: Gewohnheiten, Ziele und Tagesreflexion; eigener Schalter, die Seite steht in der Gruppe Planung (keine neuen Knöpfe in der Leiste). */
-    public static final AppBereich ZIELE_BEREICH = new AppBereich("ZIELE", "Ziele", MenueSymbol.ZIELE, ZieleText.BEREICH, true,
+    public static final AppBereich ZIELE_BEREICH = new AppBereich("ZIELE", Sprache.t("Ziele", "Goals"), MenueSymbol.ZIELE, ZieleText.BEREICH, true,
             NavigationsGruppe.PLANUNG, List.of(ZIELE),
-            List.of(new Kachel(ZIELE, "Ziele", ZieleText.KACHEL_ZEILE, MenueSymbol.ZIELE)),
+            List.of(new Kachel(ZIELE, Sprache.t("Ziele", "Goals"), ZieleText.KACHEL_ZEILE, MenueSymbol.ZIELE)),
             Set.of(), Set.of(), Set.of());
 
     /**
@@ -334,7 +344,7 @@ public final class AppBereiche {
      */
     public static Set<String> umschalten(String schluessel, boolean an, Set<String> aus) {
         AppBereich bereich = nachSchluessel(schluessel).filter(AppBereich::abschaltbar)
-                .orElseThrow(() -> new IllegalArgumentException("Diesen Bereich gibt es nicht."));
+                .orElseThrow(() -> new IllegalArgumentException(Sprache.t("Diesen Bereich gibt es nicht.", "This area does not exist.")));
         // Einschalten scheitert nur an einem fehlenden Bereich; Ausschalten auch daran, dass sonst keiner mehr an wäre.
         Optional<String> grund = an ? fehlt(bereich, aus) : sperrgrund(bereich, aus);
         if (grund.isPresent()) {

@@ -29,7 +29,7 @@ public final class LernplanWochenplan {
     public static String titel(LocalDate montag) {
         LocalDate sonntag = montag.plusDays(6);
         String von = montag.getMonth() == sonntag.getMonth() ? montag.format(TAG) : montag.format(TAG_MONAT);
-        return "KW " + montag.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR) + ", " + von + "–" + sonntag.format(TAG_MONAT);
+        return Sprache.t("KW ", "Wk ") + montag.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR) + ", " + von + "–" + sonntag.format(TAG_MONAT);
     }
 
     public static List<Einheit> einheitenAm(List<Einheit> einheiten, LocalDate tag) {

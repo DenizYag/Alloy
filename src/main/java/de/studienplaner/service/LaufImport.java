@@ -88,7 +88,7 @@ public final class LaufImport {
                 }
             }
         } catch (XMLStreamException kaputt) {
-            throw new IllegalArgumentException("Die Datei ist keine GPX- oder TCX-Datei.");
+            throw new IllegalArgumentException(Sprache.t("Die Datei ist keine GPX- oder TCX-Datei.", "The file is not a GPX or TCX file."));
         }
         if (erste == null || letzte == null || !letzte.isAfter(erste)) {
             return Optional.empty();
@@ -129,7 +129,7 @@ public final class LaufImport {
         int weg = spalte(kopf, "distance", "distanz", "entfernung");
         int name = spalte(kopf, "filename", "dateiname");
         if (datum < 0 || typ < 0 || zeit < 0 || weg < 0) {
-            throw new IllegalArgumentException("Das ist keine activities.csv aus dem Strava-Export.");
+            throw new IllegalArgumentException(Sprache.t("Das ist keine activities.csv aus dem Strava-Export.", "This is not an activities.csv from the Strava export."));
         }
         for (int i = 1; i < zeilen.size(); i++) {
             List<String> f = KontoauszugLeser.felder(zeilen.get(i), ',');
@@ -192,6 +192,7 @@ public final class LaufImport {
         }
     }
 
+    // bleibt deutsch: Spalten-, Monats- und Aktivitätsnamen der Strava-/GPX-Dateien (Eingabeformat, kein Anzeigetext)
     private static final List<String> LAUF_ARTEN = List.of("run", "trail run", "virtual run", "lauf", "trailrun", "trail-lauf", "virtueller lauf");
 
     private static int spalte(List<String> kopf, String... namen) {

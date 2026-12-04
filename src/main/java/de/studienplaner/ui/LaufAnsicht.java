@@ -1,6 +1,7 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.service.LaufRechnung;
+import de.studienplaner.service.Sprache;
 import de.studienplaner.service.LebenRechnung;
 import de.studienplaner.service.LebenService;
 import de.studienplaner.service.LebenService.LaufZeile;
@@ -57,19 +58,19 @@ final class LaufAnsicht extends BorderPane implements Verlassbar {
     private Klappspalte spalte;
     private Klappspalte.Abschnitt streckeAbschnitt;
     private final VBox strecke = new VBox();
-    private final SchalterZelle karte = new SchalterZelle("Auf der Karte zeigen");
+    private final SchalterZelle karte = new SchalterZelle(Sprache.t("Auf der Karte zeigen", "Show on map"));
 
     LaufAnsicht(LebenService dienst, Long profilId) {
         this.dienst = dienst;
         this.profilId = profilId;
         setPadding(new Insets(15));
-        Ablagefeld importieren = new Ablagefeld("LÄUFE IMPORTIEREN", LifestyleImporte.LAUF_FORMATE, LifestyleImporte.LAUF_ENDUNGEN,
+        Ablagefeld importieren = new Ablagefeld(Sprache.t("LÄUFE IMPORTIEREN", "IMPORT RUNS"), LifestyleImporte.LAUF_FORMATE, LifestyleImporte.LAUF_ENDUNGEN,
                 this::importieren, this::importieren);
         javafx.scene.control.Tooltip.install(importieren, TooltipFabrik.neu(LifestyleImporte.LAUF_HILFE));
         importKnopf = importieren;
         javafx.scene.layout.Region luecke = new javafx.scene.layout.Region();
         javafx.scene.layout.HBox.setHgrow(luecke, Priority.ALWAYS);
-        javafx.scene.layout.HBox oben = new javafx.scene.layout.HBox(12, LebenBausteine.kopf("Laufen", LebenBausteine.keineBeratung()), luecke);
+        javafx.scene.layout.HBox oben = new javafx.scene.layout.HBox(12, LebenBausteine.kopf(Sprache.t("Laufen", "Running"), LebenBausteine.keineBeratung()), luecke);
         setTop(oben);
         tabelle.getSelectionModel().selectedItemProperty().addListener((o, a, n) -> streckeZeigen(n));
         setCenter(links);
@@ -98,8 +99,8 @@ final class LaufAnsicht extends BorderPane implements Verlassbar {
     private Node rechts() {
         KalenderFormular.datumFeldEinrichten(datum);
         HeuteDatum.einrichten(datum, dienst::heute);
-        km.setPromptText("z. B. 5,2");
-        zeit.setPromptText("z. B. 27:30 oder 1:02:05");
+        km.setPromptText(Sprache.t("z. B. 5,2", "e.g. 5.2"));
+        zeit.setPromptText(Sprache.t("z. B. 27:30 oder 1:02:05", "e.g. 27:30 or 1:02:05"));
         km.textProperty().addListener((o, a, n) -> pruefen());
         zeit.textProperty().addListener((o, a, n) -> pruefen());
         datum.valueProperty().addListener((o, a, n) -> pruefen());
@@ -109,28 +110,29 @@ final class LaufAnsicht extends BorderPane implements Verlassbar {
         Formularbausteine.sichtbar(hinweis, false);
         HBox knoepfe = Formularbausteine.formularKnoepfe(this::speichern, this::leeren, null, "", null);
         speichern = Formularbausteine.speichernKnopf(knoepfe);
-        VBox formular = new VBox(8, KalenderFormular.feld("Datum", datum), KalenderFormular.feld("Strecke (km)", km),
-                KalenderFormular.feld("Zeit (Minuten:Sekunden)", zeit), tempo, hinweis, knoepfe);
-        spalte = new Klappspalte("Lauf eintragen", formular);
+        VBox formular = new VBox(8, KalenderFormular.feld(Sprache.t("Datum", "Date"), datum), KalenderFormular.feld(Sprache.t("Strecke (km)", "Distance (km)"), km),
+                KalenderFormular.feld(Sprache.t("Zeit (Minuten:Sekunden)", "Time (minutes:seconds)"), zeit), tempo, hinweis, knoepfe);
+        spalte = new Klappspalte(Sprache.t("Lauf eintragen", "Log a run"), formular);
         karte.setSelected(dienst.karteAn(profilId));
         karte.selectedProperty().addListener((o, a, n) -> {
             dienst.karteSetzen(profilId, n);
             streckeZeigen(tabelle.getSelectionModel().getSelectedItem());
         });
-        javafx.scene.control.Tooltip.install(karte, TooltipFabrik.neu("Karte von OpenStreetMap (lädt aus dem Internet).\nAus: nur die Linie, nichts verlässt dein Gerät."));
-        streckeAbschnitt = spalte.abschnitt("Strecke", new VBox(6, strecke, karte), false);
-        spalte.abschnitt("Kilometer je Woche", wochen, true);
+        javafx.scene.control.Tooltip.install(karte, TooltipFabrik.neu(Sprache.t("Karte von OpenStreetMap (lädt aus dem Internet).\nAus: nur die Linie, nichts verlässt dein Gerät.",
+                "Map from OpenStreetMap (loads from the internet).\nOff: only the line, nothing leaves your device.")));
+        streckeAbschnitt = spalte.abschnitt(Sprache.t("Strecke", "Route"), new VBox(6, strecke, karte), false);
+        spalte.abschnitt(Sprache.t("Kilometer je Woche", "Kilometers per week"), wochen, true);
         spalte.setPrefWidth(LebenBausteine.RECHTS_BREITE);
         spalte.setMinWidth(LebenBausteine.RECHTS_BREITE);
         return spalte;
     }
 
     private void tabelleAufbauen() {
-        TableColumn<LaufZeile, String> d = Formularbausteine.spalte("Datum", l -> TAG.format(l.datum()));
-        TableColumn<LaufZeile, String> s = Formularbausteine.spalte("Strecke", l -> LebenRechnung.zahl(l.km(), 2) + " km");
-        TableColumn<LaufZeile, String> z = Formularbausteine.spalte("Zeit", l -> LaufRechnung.zeitText(l.sekunden()));
-        TableColumn<LaufZeile, String> t = Formularbausteine.spalte("Tempo", l -> LaufRechnung.tempoText(LaufRechnung.tempo(l.lauf())));
-        TableColumn<LaufZeile, String> v = Formularbausteine.spalte("Vergleich", l -> LaufRechnung.kurzVergleich(alle, l.lauf()));
+        TableColumn<LaufZeile, String> d = Formularbausteine.spalte(Sprache.t("Datum", "Date"), l -> TAG.format(l.datum()));
+        TableColumn<LaufZeile, String> s = Formularbausteine.spalte(Sprache.t("Strecke", "Distance"), l -> LebenRechnung.zahl(l.km(), 2) + " km");
+        TableColumn<LaufZeile, String> z = Formularbausteine.spalte(Sprache.t("Zeit", "Time"), l -> LaufRechnung.zeitText(l.sekunden()));
+        TableColumn<LaufZeile, String> t = Formularbausteine.spalte(Sprache.t("Tempo", "Pace"), l -> LaufRechnung.tempoText(LaufRechnung.tempo(l.lauf())));
+        TableColumn<LaufZeile, String> v = Formularbausteine.spalte(Sprache.t("Vergleich", "Comparison"), l -> LaufRechnung.kurzVergleich(alle, l.lauf()));
         tabelle.getColumns().add(d);
         tabelle.getColumns().add(s);
         tabelle.getColumns().add(z);
@@ -138,8 +140,10 @@ final class LaufAnsicht extends BorderPane implements Verlassbar {
         tabelle.getColumns().add(v);
         tabelle.getColumns().add(Formularbausteine.<LaufZeile>aktionsSpalte(this::bearbeiten, this::loeschen));
         Formularbausteine.spaltenBreiten(tabelle);
-        Formularbausteine.kopfTooltip(v, LaufRechnung.aehnlichText() + " ▲ schneller, ▼ langsamer; ★ ist deine Bestzeit für diese Streckenlänge."
-                + " Maus auf die Zeile: der ganze Vergleich und die Zeit auf 5 km.");
+        Formularbausteine.kopfTooltip(v, LaufRechnung.aehnlichText() + Sprache.t(" ▲ schneller, ▼ langsamer; ★ ist deine Bestzeit für diese Streckenlänge."
+                + " Maus auf die Zeile: der ganze Vergleich und die Zeit auf 5 km.",
+                " ▲ faster, ▼ slower; ★ is your best time for this distance."
+                + " Hover over the row: the full comparison and the time over 5 km."));
         double[] breiten = {100, 90, 80, 110};
         List<TableColumn<LaufZeile, String>> feste = List.of(d, s, z, t);
         for (int i = 0; i < feste.size(); i++) {
@@ -169,7 +173,7 @@ final class LaufAnsicht extends BorderPane implements Verlassbar {
                     super.updateItem(l, leer);
                     LaufRechnung.Vergleich vg = leer || l == null ? null : LaufRechnung.vergleich(alle, l.lauf());
                     pseudoClassStateChanged(BEST, vg != null && LaufRechnung.kurzVergleich(alle, l.lauf()).startsWith("★"));
-                    setTooltip(vg == null ? null : TooltipFabrik.neu(LaufRechnung.vergleichText(vg) + "\nAuf 5 km gerechnet: "
+                    setTooltip(vg == null ? null : TooltipFabrik.neu(LaufRechnung.vergleichText(vg) + Sprache.t("\nAuf 5 km gerechnet: ", "\nOver 5 km: ")
                             + LaufRechnung.zeitText(LaufRechnung.aufFuenfKm(l.lauf())) + " min"));
                 }
             };
@@ -204,14 +208,16 @@ final class LaufAnsicht extends BorderPane implements Verlassbar {
         Optional<Integer> z = LaufRechnung.zeitLesen(zeit.getText());
         boolean kmLeer = km.getText() == null || km.getText().isBlank();
         boolean zeitLeer = zeit.getText() == null || zeit.getText().isBlank();
-        String fehler = kmLeer ? "Gib die Strecke ein." : s.isEmpty() ? "Die Strecke ist keine Zahl."
-                : zeitLeer ? "Gib die Zeit ein." : z.isEmpty() ? "Die Zeit hat das Format Minuten:Sekunden, zum Beispiel 27:30."
+        String fehler = kmLeer ? Sprache.t("Gib die Strecke ein.", "Enter the distance.")
+                : s.isEmpty() ? Sprache.t("Die Strecke ist keine Zahl.", "The distance is not a number.")
+                : zeitLeer ? Sprache.t("Gib die Zeit ein.", "Enter the time.")
+                : z.isEmpty() ? Sprache.t("Die Zeit hat das Format Minuten:Sekunden, zum Beispiel 27:30.", "The time must be in minutes:seconds format, for example 27:30.")
                 : LaufRechnung.fehler(s.get(), z.get()).orElse(null);
         FehlerZelle.setzen(km, !kmLeer && s.isEmpty() ? fehler : null);
         FehlerZelle.setzen(zeit, !zeitLeer && !kmLeer && s.isPresent() && fehler != null ? fehler : null);
         speichern.setFehler(fehler);
         boolean gueltig = fehler == null && datum.getValue() != null;
-        tempo.setText(gueltig ? "Tempo: " + LaufRechnung.tempoText((int) Math.round(z.get() / s.get())) : "");
+        tempo.setText(gueltig ? Sprache.t("Tempo: ", "Pace: ") +LaufRechnung.tempoText((int) Math.round(z.get() / s.get())) : "");
         Optional<String> h = gueltig ? LaufRechnung.hinweis(dienst.laufListe(profilId, bearbeitet), new LaufRechnung.Lauf(datum.getValue(), s.get(), z.get()))
                 : Optional.empty();
         hinweis.setText(h.orElse(""));
@@ -222,7 +228,7 @@ final class LaufAnsicht extends BorderPane implements Verlassbar {
         pruefen();
         String fehler = speichern.fehler();
         if (fehler != null) {
-            FehlerKonzept.amFeld(fehler.contains("Strecke") ? km : zeit, fehler, speichern);
+            FehlerKonzept.amFeld((Sprache.englisch() ? fehler.toLowerCase().contains("distance") : fehler.contains("Strecke")) ? km : zeit, fehler, speichern);
             return false;
         }
         try {
@@ -257,7 +263,7 @@ final class LaufAnsicht extends BorderPane implements Verlassbar {
     }
 
     private void loeschen(LaufZeile l) {
-        if (Formularbausteine.loeschen(de.studienplaner.service.RueckfrageText.tagLoeschen("Lauf", TAG.format(l.datum())))) {
+        if (Formularbausteine.loeschen(de.studienplaner.service.RueckfrageText.tagLoeschen(Sprache.t("Lauf", "Run"), TAG.format(l.datum())))) {
             dienst.laufLoeschen(l.id());
             leeren();
             neuLaden();
@@ -295,11 +301,14 @@ final class LaufAnsicht extends BorderPane implements Verlassbar {
                 }
             }
         }
-        streckeAbschnitt.setTitel(lauf == null ? "Strecke" : "Strecke am " + TAG.format(lauf.datum()));
+        streckeAbschnitt.setTitel(lauf == null ? Sprache.t("Strecke", "Route") : Sprache.t("Strecke am ", "Route on ") + TAG.format(lauf.datum()));
         if (!de.studienplaner.service.KartenRechnung.istStrecke(punkte)) {
-            Label leer = Formularbausteine.grauerText(lauf == null ? "Noch kein Lauf mit Strecke. Importierte Läufe (Strava, GPX) haben eine."
-                    : punkte.size() >= 2 ? "Keine Strecke aufgezeichnet: Alle Punkte liegen an einem Ort (Laufband oder GPS ohne Empfang)."
-                    : "Dieser Lauf hat keine Strecke (von Hand eingetragen). Importiere ihn aus Strava oder als GPX, dann steht sie hier.");
+            Label leer = Formularbausteine.grauerText(lauf == null ? Sprache.t("Noch kein Lauf mit Strecke. Importierte Läufe (Strava, GPX) haben eine.",
+                    "No run with a route yet. Imported runs (Strava, GPX) have one.")
+                    : punkte.size() >= 2 ? Sprache.t("Keine Strecke aufgezeichnet: Alle Punkte liegen an einem Ort (Laufband oder GPS ohne Empfang).",
+                    "No route recorded: all points are in one place (treadmill or no GPS signal).")
+                    : Sprache.t("Dieser Lauf hat keine Strecke (von Hand eingetragen). Importiere ihn aus Strava oder als GPX, dann steht sie hier.",
+                    "This run has no route (entered by hand). Import it from Strava or as GPX and the route will appear here."));
             leer.setWrapText(true);
             strecke.getChildren().setAll(leer);
             Formularbausteine.sichtbar(karte, false);
@@ -311,7 +320,7 @@ final class LaufAnsicht extends BorderPane implements Verlassbar {
     }
 
     void importieren() {
-        List<java.io.File> dateien = LifestyleImporte.waehlen(this, "Läufe importieren", "Strava-Export, GPX, TCX", LifestyleImporte.LAUF_ENDUNGEN);
+        List<java.io.File> dateien = LifestyleImporte.waehlen(this, Sprache.t("Läufe importieren", "Import runs"), Sprache.t("Strava-Export, GPX, TCX", "Strava export, GPX, TCX"), LifestyleImporte.LAUF_ENDUNGEN);
         if (!dateien.isEmpty()) {
             importieren(dateien);
         }
@@ -336,7 +345,7 @@ final class LaufAnsicht extends BorderPane implements Verlassbar {
     static List<de.studienplaner.service.LaufImport.Gelesen> stravaArchiv(java.io.File f, java.time.ZoneId zone) throws java.io.IOException {
         try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(f)) {
             java.util.zip.ZipEntry csv = zip.stream().filter(z -> z.getName().toLowerCase(java.util.Locale.ROOT).endsWith("activities.csv"))
-                    .findFirst().orElseThrow(() -> new IllegalArgumentException("In der .zip steht keine activities.csv aus dem Strava-Export."));
+                    .findFirst().orElseThrow(() -> new IllegalArgumentException(Sprache.t("In der .zip steht keine activities.csv aus dem Strava-Export.", "The .zip contains no activities.csv from the Strava export.")));
             String text = new String(zip.getInputStream(csv).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
             // Runde 8: liegt das Archiv in einem Oberordner, stehen die Spuren neben der activities.csv
             String ordner = csv.getName().substring(0, csv.getName().lastIndexOf('/') + 1);
@@ -382,8 +391,10 @@ final class LaufAnsicht extends BorderPane implements Verlassbar {
         if (zeilen.isEmpty()) {
             spalte.setOffen(true);
             streckeZeigen(null);
-            links.getChildren().add(LebenBausteine.leer("Trage deine Läufe ein: Strecke und Zeit. Die Seite rechnet jeden Lauf auf 5 km um, vergleicht"
-                    + " ihn mit deinem letzten ähnlich langen Lauf und zeigt, ob du in den letzten 4 Wochen schneller geworden bist.", () -> {
+            links.getChildren().add(LebenBausteine.leer(Sprache.t("Trage deine Läufe ein: Strecke und Zeit. Die Seite rechnet jeden Lauf auf 5 km um, vergleicht"
+                    + " ihn mit deinem letzten ähnlich langen Lauf und zeigt, ob du in den letzten 4 Wochen schneller geworden bist.",
+                    "Log your runs: distance and time. The page converts each run to 5 km, compares it"
+                    + " with your last run of similar length and shows whether you got faster over the last 4 weeks."), () -> {
                         spalte.setOffen(true);
                         km.requestFocus();
                     }));
@@ -400,24 +411,26 @@ final class LaufAnsicht extends BorderPane implements Verlassbar {
         satz.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
         List<VBox> kacheln = new ArrayList<>();
         double kmDiff = e.kmJetzt() - e.kmVorher();
-        kacheln.add(LebenBausteine.kachel("Letzte 4 Wochen", LebenRechnung.zahl(e.kmJetzt(), 1) + " km", e.laeufeJetzt() + (e.laeufeJetzt() == 1
-                ? " Lauf" : " Läufe") + " · davor " + LebenRechnung.zahl(e.kmVorher(), 1) + " km " + (kmDiff > 0 ? "▲" : kmDiff < 0 ? "▼" : ""),
+        kacheln.add(LebenBausteine.kachel(Sprache.t("Letzte 4 Wochen", "Last 4 weeks"), LebenRechnung.zahl(e.kmJetzt(), 1) + " km", e.laeufeJetzt() + (e.laeufeJetzt() == 1
+                ? Sprache.t(" Lauf", " run") : Sprache.t(" Läufe", " runs")) + Sprache.t(" · davor ", " · before ") + LebenRechnung.zahl(e.kmVorher(), 1) + " km " + (kmDiff > 0 ? "▲" : kmDiff < 0 ? "▼" : ""),
                 kmDiff > 0 ? "leben-plus" : kmDiff < 0 ? "leben-minus" : null));
         String fuenf = e.mittelJetzt() == null ? "–" : LaufRechnung.zeitText(e.mittelJetzt()) + " min";
-        String fuenfZeile = e.mittelVorher() == null ? "davor ohne Lauf" : "davor " + LaufRechnung.zeitText(e.mittelVorher()) + " min";
-        kacheln.add(LebenBausteine.kachel("Auf 5 km (Schnitt)", fuenf, fuenfZeile, null));
+        String fuenfZeile = e.mittelVorher() == null ? Sprache.t("davor ohne Lauf", "no run before") : Sprache.t("davor ", "before ") + LaufRechnung.zeitText(e.mittelVorher()) + " min";
+        kacheln.add(LebenBausteine.kachel(Sprache.t("Auf 5 km (Schnitt)", "Over 5 km (average)"), fuenf, fuenfZeile, null));
         String trend = e.sekJeWoche() == null ? "–" : e.sekJeWoche() < 0 ? "▲ " + LebenRechnung.zahl(-e.sekJeWoche(), 1) + " s"
-                : e.sekJeWoche() > 0 ? "▼ " + LebenRechnung.zahl(e.sekJeWoche(), 1) + " s" : "● gleich";
-        kacheln.add(LebenBausteine.kachel("Trend je Woche", trend, e.sekJeWoche() == null ? "ab drei Läufen über zwei Wochen"
-                : e.sekJeWoche() < 0 ? "schneller je Kilometer" : e.sekJeWoche() > 0 ? "langsamer je Kilometer" : "",
+                : e.sekJeWoche() > 0 ? "▼ " + LebenRechnung.zahl(e.sekJeWoche(), 1) + " s" : Sprache.t("● gleich", "● unchanged");
+        kacheln.add(LebenBausteine.kachel(Sprache.t("Trend je Woche", "Trend per week"), trend,
+                e.sekJeWoche() == null ? Sprache.t("ab drei Läufen über zwei Wochen", "from three runs over two weeks")
+                : e.sekJeWoche() < 0 ? Sprache.t("schneller je Kilometer", "faster per kilometer")
+                : e.sekJeWoche() > 0 ? Sprache.t("langsamer je Kilometer", "slower per kilometer") : "",
                 e.sekJeWoche() == null || e.sekJeWoche() == 0 ? null : e.sekJeWoche() < 0 ? "leben-plus" : "leben-minus"));
         Map<LaufRechnung.Klasse, LaufRechnung.Lauf> beste = LaufRechnung.bestesTempo(alle);
         LaufRechnung.Lauf best = beste.getOrDefault(LaufRechnung.Klasse.von(5), beste.values().stream().findFirst().orElse(null));
-        VBox bestKachel = LebenBausteine.kachel("Bestes Tempo", best == null ? "–" : LaufRechnung.tempoText(LaufRechnung.tempo(best)),
-                best == null ? "" : "★ " + LebenRechnung.zahl(best.km(), 1) + " km am " + TAG.format(best.datum()), best == null ? null : "leben-plus");
-        StringBuilder alleBesten = new StringBuilder("Bestes Tempo je Streckenlänge:");
+        VBox bestKachel = LebenBausteine.kachel(Sprache.t("Bestes Tempo", "Best pace"), best == null ? "–" : LaufRechnung.tempoText(LaufRechnung.tempo(best)),
+                best == null ? "" : "★ " + LebenRechnung.zahl(best.km(), 1) + Sprache.t(" km am ", " km on ") + TAG.format(best.datum()), best == null ? null : "leben-plus");
+        StringBuilder alleBesten = new StringBuilder(Sprache.t("Bestes Tempo je Streckenlänge:", "Best pace per distance:"));
         beste.forEach((klasse, lauf) -> alleBesten.append("\n").append(klasse.text()).append(": ").append(LaufRechnung.tempoText(LaufRechnung.tempo(lauf)))
-                .append(" am ").append(TAG.format(lauf.datum())));
+                .append(Sprache.t(" am ", " on ")).append(TAG.format(lauf.datum())));
         javafx.scene.control.Tooltip.install(bestKachel, TooltipFabrik.neu(alleBesten.toString()));
         kacheln.add(bestKachel);
         // Runde 7: Zeitraum des Diagramms, nur Zeiträume mit Läufen
@@ -433,7 +446,7 @@ final class LaufAnsicht extends BorderPane implements Verlassbar {
         alle.stream().filter(l -> gewaehlt == null || gewaehlt.enthaelt(l.datum()))
                 .forEach(l -> tempo.merge(l.datum(), LaufRechnung.tempo(l) / 60.0, Math::min)); // der schnellste Lauf eines Tages
         Map<String, Map<LocalDate, Double>> linien = new LinkedHashMap<>();
-        linien.put("Tempo", tempo);
+        linien.put(Sprache.t("Tempo", "Pace"), tempo);
         javafx.scene.chart.LineChart<Number, Number> verlauf = LebenBausteine.linien("min/km", linien);
         JetztMarke.zeitraum(verlauf, heute, heute);
         ((javafx.scene.chart.NumberAxis) verlauf.getYAxis()).setTickLabelFormatter(new javafx.util.StringConverter<>() {
@@ -449,8 +462,9 @@ final class LaufAnsicht extends BorderPane implements Verlassbar {
         });
         javafx.scene.layout.Region luecke = new javafx.scene.layout.Region();
         HBox.setHgrow(luecke, Priority.ALWAYS);
-        HBox lesen = new HBox(8, Formularbausteine.erklaert(Formularbausteine.beschriftung("Tempo je Lauf"), "Fällt die Linie, wirst du schneller."),
-                luecke, Formularbausteine.beschriftung("Zeitraum"), zeitraum);
+        HBox lesen = new HBox(8, Formularbausteine.erklaert(Formularbausteine.beschriftung(Sprache.t("Tempo je Lauf", "Pace per run")),
+                Sprache.t("Fällt die Linie, wirst du schneller.", "If the line falls, you are getting faster.")),
+                luecke, Formularbausteine.beschriftung(Sprache.t("Zeitraum", "Period")), zeitraum);
         lesen.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         verlauf.setMinHeight(160);
         verlauf.setPrefHeight(190);
@@ -462,7 +476,7 @@ final class LaufAnsicht extends BorderPane implements Verlassbar {
         Map<String, String> wochenTipps = new LinkedHashMap<>();
         LaufRechnung.kmJeWoche(alle, heute, 6).forEach((montag, summe) -> {
             jeWoche.put(LebenRechnung.kw(montag), summe);
-            wochenTipps.put(LebenRechnung.kw(montag), LebenRechnung.wochenText(montag).replace("\n", " ") + ": " + LebenRechnung.zahl(summe, 1) + " km");
+            wochenTipps.put(LebenRechnung.kw(montag), LebenRechnung.wochenText(montag).replace("\n", " ") + ": " + LebenRechnung.zahl(summe, 1) + " km"); // Einheit km in beiden Sprachen gleich
         });
         javafx.scene.chart.BarChart<String, Number> balken = LebenBausteine.balken("km", jeWoche);
         JetztMarke.kategorie(balken, LebenRechnung.kw(de.studienplaner.service.KalenderNavigation.wochenStart(heute)));

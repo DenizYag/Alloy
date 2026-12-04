@@ -9,7 +9,7 @@ import java.util.Locale;
 public final class PanelTexte {
 
     /** Link im Modul-Panel zur Versuchsseite (der Doppelklick in der Tabelle bearbeitet das Modul). */
-    public static final String LINK_VERSUCHE = "Versuch für dieses Modul einplanen ›";
+    public static final String LINK_VERSUCHE = Sprache.t("Versuch für dieses Modul einplanen ›", "Schedule an attempt for this module ›");
 
     private PanelTexte() {
     }
@@ -28,13 +28,14 @@ public final class PanelTexte {
      */
     public static String wertungModul(Wertung eigene, Wertung wirksam, boolean hatBereich) {
         if (eigene != null) {
-            return wirksam.getKurzname() + " (eigene)";
+            return wirksam.getKurzname() + Sprache.t(" (eigene)", " (own)");
         }
-        return wirksam.getKurzname() + (hatBereich ? " (vom Bereich)" : "");
+        return wirksam.getKurzname() + (hatBereich ? Sprache.t(" (vom Bereich)", " (from area)") : "");
     }
 
-    public static final String BEREICH_POSITION = "Steht an Stelle";
-    public static final String BEREICH_POSITION_TIPP = "In dieser Reihenfolge erscheinen die Bereiche in Listen.";
+    public static final String BEREICH_POSITION = Sprache.t("Steht an Stelle", "Position");
+    public static final String BEREICH_POSITION_TIPP = Sprache.t("In dieser Reihenfolge erscheinen die Bereiche in Listen.",
+            "The areas appear in lists in this order.");
 
     /** "12 CP" */
     public static String cp(int cp) {
@@ -53,15 +54,15 @@ public final class PanelTexte {
 
     /** "2 von 4" */
     public static String versuche(int fehlversuche, int maxVersuche) {
-        return fehlversuche + " von " + maxVersuche;
+        return fehlversuche + Sprache.t(" von ", " of ") + maxVersuche;
     }
 
     /** "1 Modul" / "3 Module" */
     public static String module(int anzahl) {
-        return anzahl == 1 ? "1 Modul" : anzahl + " Module";
+        return Sprache.englisch() ? (anzahl == 1 ? "1 module" : anzahl + " modules") : anzahl == 1 ? "1 Modul" : anzahl + " Module";
     }
 
     /** Die beiden Knöpfe im Fuß von "Meine Profile". */
     // Runde 9 (6d): „Meine Profile“ hat nur noch einen Einstieg; der Stine-Import liegt in den Einstellungen
-    public static final String PROFIL_MANUELL = "Neues Profil erstellen";
+    public static final String PROFIL_MANUELL = Sprache.t("Neues Profil erstellen", "Create new profile");
 }

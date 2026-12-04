@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.JobService.KontoGruppe;
 import de.studienplaner.service.Stundenkonto;
@@ -24,8 +26,10 @@ import static de.studienplaner.ui.Formularbausteine.abschnittskopf;
  */
 final class StundenkontoBlock {
 
-    static final String HINWEIS = "Minusstunden kürzen dein Gehalt nicht, das Konto zeigt es nur an.";
-    static final String EINRICHTEN = "Stundenkonto: Trage die vereinbarten Stunden pro Woche ein.";
+    static final String HINWEIS = Sprache.t("Minusstunden kürzen dein Gehalt nicht, das Konto zeigt es nur an.",
+            "Negative hours do not reduce your salary; the account only displays them.");
+    static final String EINRICHTEN = Sprache.t("Stundenkonto: Trage die vereinbarten Stunden pro Woche ein.",
+            "Hour balance: Enter the agreed hours per week.");
 
     private StundenkontoBlock() {
     }
@@ -65,12 +69,12 @@ final class StundenkontoBlock {
      */
     static VBox zusammenfassung(Stundenkonto.Ergebnis konto, Runnable zumKonto) {
         VBox box = new VBox(4);
-        box.getChildren().add(abschnittskopf("Stundenkonto"));
+        box.getChildren().add(abschnittskopf(Sprache.t("Stundenkonto", "Hour balance")));
         Label stand = wert(konto.kontostandMinuten(), true, "");
         stand.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
-        StatusSymbol.hinweisAn(stand, "Startsaldo plus die Salden aller abgeschlossenen Monate.");
-        box.getChildren().add(zeile("Kontostand", stand));
-        box.getChildren().add(TrackerRechts.zeile("Soll pro Monat", Stundenkonto.stundenText(konto.sollProMonatMinuten())));
+        StatusSymbol.hinweisAn(stand, Sprache.t("Startsaldo plus die Salden aller abgeschlossenen Monate.", "Opening balance plus the balances of all completed months."));
+        box.getChildren().add(zeile(Sprache.t("Kontostand", "Balance"), stand));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Soll pro Monat", "Target per month"),Stundenkonto.stundenText(konto.sollProMonatMinuten())));
         Button link = new Button(AnsichtText.ZUM_STUNDENKONTO);
         link.setOnAction(event -> zumKonto.run());
         VBox.setMargin(link, new Insets(6, 0, 0, 0));
@@ -81,7 +85,7 @@ final class StundenkontoBlock {
     /** Ein Gehalt-Job-Profil ohne vereinbarte Stunden: Hinweis und der Link-Knopf "Jetzt einrichten". */
     static VBox einrichten(Runnable jetztEinrichten) {
         VBox box = new VBox(4);
-        box.getChildren().add(abschnittskopf("Stundenkonto"));
+        box.getChildren().add(abschnittskopf(Sprache.t("Stundenkonto", "Hour balance")));
         box.getChildren().add(TrackerRechts.hinweis(EINRICHTEN));
         Button link = new Button(AnsichtText.JETZT_EINRICHTEN);
         link.setOnAction(event -> jetztEinrichten.run());
@@ -108,17 +112,17 @@ final class StundenkontoBlock {
         kopf.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         VBox.setMargin(kopf, new Insets(4, 0, 0, 0));
         box.getChildren().add(kopf);
-        String soll = "Soll " + Stundenkonto.stundenText(g.sollMinuten());
+        String soll = Sprache.t("Soll ", "Target ") + Stundenkonto.stundenText(g.sollMinuten());
         String detail = switch (g.art()) {
-            case ABGESCHLOSSEN -> soll + " · Ist " + Stundenkonto.stundenText(g.istMinuten()) + " · Saldo "
+            case ABGESCHLOSSEN -> soll + Sprache.t(" · Ist ", " · Actual ") + Stundenkonto.stundenText(g.istMinuten()) + Sprache.t(" · Saldo ", " · Balance ")
                     + Stundenkonto.vorzeichenText(g.saldoMinuten());
-            case LAUFEND -> soll + " · Ist bisher " + Stundenkonto.stundenText(g.istMinuten()) + " · ≈ "
+            case LAUFEND -> soll + Sprache.t(" · Ist bisher ", " · Actual so far ") + Stundenkonto.stundenText(g.istMinuten()) + " · ≈ "
                     + Stundenkonto.vorzeichenText(g.saldoMinuten());
             case ZUKUNFT -> soll; // ein künftiger Monat hat noch kein Ist und keinen Saldo
         };
         Label zeile = TrackerRechts.hinweis(detail);
-        zeile.setTooltip(TooltipFabrik.geteilt("Kontostand = Stand nach den abgeschlossenen Monaten. "
-                + (g.art() == KontoGruppe.Art.LAUFEND ? "≈ = voraussichtlicher Saldo zum Monatsende." : "")));
+        zeile.setTooltip(TooltipFabrik.geteilt(Sprache.t("Kontostand = Stand nach den abgeschlossenen Monaten. ", "Balance = position after the completed months. ")
+                + (g.art() == KontoGruppe.Art.LAUFEND ? Sprache.t("≈ = voraussichtlicher Saldo zum Monatsende.", "≈ = expected balance at month end.") : "")));
         box.getChildren().add(zeile);
         return box;
     }

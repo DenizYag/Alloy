@@ -10,8 +10,8 @@ import java.util.regex.Pattern;
  */
 public final class BenotungAnzeige {
 
-    public static final String MIT_NOTE = "Mit Note";
-    public static final String OHNE_NOTE = "Ohne Note";
+    public static final String MIT_NOTE = Sprache.t("Mit Note", "Graded");
+    public static final String OHNE_NOTE = Sprache.t("Ohne Note", "Ungraded");
     /** So viele Zeichen zeigt das Panel von einem unbekannten Text höchstens. */
     public static final int MAX_ZEICHEN = 40;
 

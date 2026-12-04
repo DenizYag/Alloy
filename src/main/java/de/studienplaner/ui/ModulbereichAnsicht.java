@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.BereichsFarbe;
 import de.studienplaner.service.BereichFortschritt;
@@ -74,7 +76,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
     private final TableView<Modulbereich> tabelle = new TableView<>();
     // Als Feld gespeichert, damit wir die Spalte später ein- und ausblenden können.
     private final TableColumn<Modulbereich, String> modulanzahlSpalte =
-            spalte("Modulanzahl", ModulbereichAnsicht::modulText);
+            spalte(Sprache.t("Modulanzahl", "Modules"),ModulbereichAnsicht::modulText);
 
     // --- Formular ---
     private final VBox formular;
@@ -103,17 +105,17 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
     private final ComboBox<Integer> position = new ComboBox<>();
     // Die Bereiche in der Reihenfolge der Seite (wie der Service sie liefert).
     private List<Modulbereich> reihenfolge = List.of();
-    private final SchalterZelle pflichtbereich = new SchalterZelle("Pflichtbereich (alle Module müssen angelegt sein)");
+    private final SchalterZelle pflichtbereich = new SchalterZelle(Sprache.t("Pflichtbereich (alle Module müssen angelegt sein)", "Required area (all modules must be created)"));
     // Wahl- oder Freibereich (Semester-Planer); Bereiche mit "Wahl" oder "Frei" im Namen schlagen ihn nur vor (Hinweis darunter).
     private final SchalterZelle wahlFrei = new SchalterZelle(de.studienplaner.service.WahlFreiVorschlag.SCHALTER);
     private final Label wahlFreiHinweis = new Label(de.studienplaner.service.WahlFreiVorschlag.HINWEIS);
     private final ComboBox<Wertung> wertung = WertungAuswahl.erstellen(false);
     private final BereichsFarbWahl farbWahl = new BereichsFarbWahl();
     // Schaltet das Feld "Bereits erreichte CP" ein und aus (gleiches Muster wie die Modulanzahl).
-    private final SchalterZelle cpVorgabe = new SchalterZelle(Leistungseinheit.text("Bereits erreichte {LP} angeben"));
+    private final SchalterZelle cpVorgabe = new SchalterZelle(Leistungseinheit.text(Sprache.t("Bereits erreichte {LP} angeben", "Enter {LP} already earned")));
     private final TextField erreichteCp = zahlenFeld(0);
     // Schaltet die beiden Felder zur Modulanzahl ein und aus.
-    private final SchalterZelle modulVorgabe = new SchalterZelle("Vorgabe zur Modulanzahl?");
+    private final SchalterZelle modulVorgabe = new SchalterZelle(Sprache.t("Vorgabe zur Modulanzahl?", "Set a module count?"));
     private final TextField mindestModule = optionalesZahlenfeld();
     private final TextField maximalModule = optionalesZahlenfeld();
     // Platz für die Knopfzeile; setzeModus() baut sie je nach Modus neu (mit/ohne Löschen).
@@ -148,7 +150,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
 
         setSpacing(10);
         setPadding(new Insets(15));
-        getChildren().addAll(ueberschrift("Modulbereiche"), info, inhalt);
+        getChildren().addAll(ueberschrift(Sprache.t("Modulbereiche", "Module areas")), info, inhalt);
         Formularbausteine.auswahlBeiLeerklickLoeschen(this, tabelle);
 
         tabelleAktualisieren();
@@ -161,20 +163,20 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         tabelle.getColumns().add(Formularbausteine.warnSpalte(this::warnungenVon));
         // Nur einfache Felder lesen, niemals getModule() (LAZY, würde hier einen Fehler auslösen).
         // Der Name steht als Chip in der Farbe des Bereichs (wirksame Farbe aus der Statistik).
-        tabelle.getColumns().add(BereichsChip.spalte("Name", Modulbereich::getName, b -> {
+        tabelle.getColumns().add(BereichsChip.spalte(Sprache.t("Name", "Name"),Modulbereich::getName, b -> {
             BereichStatistik auswertung = statistikJeBereich.get(b.getId());
             return auswertung == null ? null : auswertung.farbe();
         }));
-        TableColumn<Modulbereich, Integer> noetigSpalte = zahlenSpalte("Nötig", Modulbereich::getMindestCp);
-        kopfTooltip(noetigSpalte, Leistungseinheit.text("So viele {LP} brauchst du in diesem Bereich zum Bestehen."));
+        TableColumn<Modulbereich, Integer> noetigSpalte = zahlenSpalte(Sprache.t("Nötig", "Required"),Modulbereich::getMindestCp);
+        kopfTooltip(noetigSpalte, Leistungseinheit.text(Sprache.t("So viele {LP} brauchst du in diesem Bereich zum Bestehen.", "You need this many {LP} in this area to pass.")));
         tabelle.getColumns().add(noetigSpalte);
         tabelle.getColumns().add(modulanzahlSpalte);
         // Gesamtwert aus dem StatistikService (Startwert + bestandene Module), nicht nur der Startwert.
-        TableColumn<Modulbereich, Integer> cpSpalte = zahlenSpalte(Leistungseinheit.text("{LP} erreicht"), b -> {
+        TableColumn<Modulbereich, Integer> cpSpalte = zahlenSpalte(Leistungseinheit.text(Sprache.t("{LP} erreicht", "{LP} earned")),b -> {
             BereichStatistik auswertung = statistikJeBereich.get(b.getId());
             return auswertung == null ? null : auswertung.erreichteCp();
         });
-        kopfTooltip(cpSpalte, Leistungseinheit.text("Startwert plus {LP} bestandener Module."));
+        kopfTooltip(cpSpalte, Leistungseinheit.text(Sprache.t("Startwert plus {LP} bestandener Module.", "Starting value plus {LP} of passed modules.")));
         tabelle.getColumns().add(cpSpalte);
         // ✎ macht dasselbe wie ein Doppelklick, ✕ löscht nach Rückfrage.
         tabelle.getColumns().add(aktionsSpalte(this::bereichBearbeiten,
@@ -223,14 +225,15 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         // Nur eine Summe für die Anzeige; die eigentliche Regel prüft der Service beim Speichern.
         int verplant = ModulbereichService.mindestSumme(bereiche);
         int gesamt = studiengang.getGesamtCp();
-        info.setText(Leistungseinheit.text("Gesamt-{LP}: ") + gesamt + Leistungseinheit.text(" | Nötige {LP} verplant: ") + verplant
-                + " | noch frei: " + ModulbereichService.nochFrei(gesamt, verplant));
+        info.setText(Leistungseinheit.text(Sprache.t("Gesamt-{LP}: ", "Total {LP}: ")) + gesamt
+                + Leistungseinheit.text(Sprache.t(" | Nötige {LP} verplant: ", " | Required {LP} planned: ")) + verplant
+                + Sprache.t(" | noch frei: ", " | still free: ") +ModulbereichService.nochFrei(gesamt, verplant));
     }
 
     // ---------- Formular ----------
 
     private VBox formularBauen() {
-        name.setPromptText("z. B. Wahlpflicht");
+        name.setPromptText(Sprache.t("z. B. Wahlpflicht", "e.g. Electives"));
         // Speichern bleibt gesperrt, bis die Pflichtfelder da sind (Pflichtfelder).
         name.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
         name.textProperty().addListener((eigenschaft, vorher, jetzt) -> wahlFreiHinweisZeigen());
@@ -241,22 +244,22 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         wahlFreiHinweis.managedProperty().bind(wahlFreiHinweis.visibleProperty());
         wahlFreiHinweis.setVisible(false);
         mindestCp.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
-        mindestModule.setTooltip(TooltipFabrik.geteilt("Leer = keine Vorgabe."));
-        maximalModule.setTooltip(TooltipFabrik.geteilt("Leer = keine Vorgabe."));
+        mindestModule.setTooltip(TooltipFabrik.geteilt(Sprache.t("Leer = keine Vorgabe.", "Empty = no limit.")));
+        maximalModule.setTooltip(TooltipFabrik.geteilt(Sprache.t("Leer = keine Vorgabe.", "Empty = no limit.")));
 
         // Raster mit begrenzter Feldbreite, damit das Formular kompakt bleibt.
         pflichtbereich.setWrapText(true);
         // Graue Zeile "Aus Modulen: … · Gesamt: …", nur beim Bearbeiten (unabhängig vom Haken).
         cpUebersicht.setStyle(Formularbausteine.GRAUER_TEXT);
         cpUebersicht.setWrapText(true);
-        VBox erreichteBox = KalenderFormular.feld(Leistungseinheit.text("Bereits erreichte {LP}"), erreichteCp);
-        VBox modulBox = new VBox(8, KalenderFormular.feld("Mindestanzahl Module", mindestModule),
-                KalenderFormular.feld("Höchstanzahl Module", maximalModule));
+        VBox erreichteBox = KalenderFormular.feld(Leistungseinheit.text(Sprache.t("Bereits erreichte {LP}", "{LP} already earned")), erreichteCp);
+        VBox modulBox = new VBox(8, KalenderFormular.feld(Sprache.t("Mindestanzahl Module", "Minimum modules"), mindestModule),
+                KalenderFormular.feld(Sprache.t("Höchstanzahl Module", "Maximum modules"), maximalModule));
         position.setTooltip(TooltipFabrik.geteilt(PanelTexte.BEREICH_POSITION_TIPP));
-        VBox raster = new VBox(8, KalenderFormular.feld("Name", name), KalenderFormular.feld(PanelTexte.BEREICH_POSITION, position),
-                KalenderFormular.feld(Leistungseinheit.text("Nötige {LP}"), mindestCp),
+        VBox raster = new VBox(8, KalenderFormular.feld(Sprache.t("Name", "Name"), name), KalenderFormular.feld(PanelTexte.BEREICH_POSITION, position),
+                KalenderFormular.feld(Leistungseinheit.text(Sprache.t("Nötige {LP}", "Required {LP}")), mindestCp),
                 pflichtbereich, wahlFrei, wahlFreiHinweis, cpVorgabe, erreichteBox, cpUebersicht, modulVorgabe, modulBox,
-                KalenderFormular.feld("Wertung", wertung), KalenderFormular.feld("Farbe", farbWahl));
+                KalenderFormular.feld(Sprache.t("Wertung", "Weighting"), wertung), KalenderFormular.feld(Sprache.t("Farbe", "Colour"), farbWahl));
 
         // Das Feld ist nur mit Haken sichtbar. Der Listener setzt NICHTS zurück: Ohne Haken wird beim
         // Speichern 0 genommen (siehe speichern), so kann kein Listener einen geladenen Wert überschreiben.
@@ -287,8 +290,8 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
 
     /** Was fehlt, in der Reihenfolge des Formulars (Feld und Satz für die Blase). */
     private List<Sprechblase.Ziel> fehler() {
-        return Pflichtfelder.ziele(Pflichtfelder.Pflichtfeld.eingabe("Name", name.getText(), name),
-                Pflichtfelder.Pflichtfeld.eingabe(Leistungseinheit.text("Nötige {LP}"), mindestCp.getText(), mindestCp));
+        return Pflichtfelder.ziele(Pflichtfelder.Pflichtfeld.eingabe(Sprache.t("Name", "Name"), name.getText(), name),
+                Pflichtfelder.Pflichtfeld.eingabe(Leistungseinheit.text(Sprache.t("Nötige {LP}", "Required {LP}")),mindestCp.getText(), mindestCp));
     }
 
     private void freigabeAktualisieren() {
@@ -385,9 +388,9 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
     private void setzeModus(Long id) {
         bearbeiteteId = id;
         boolean bearbeiten = id != null;
-        formularUeberschrift.setText(bearbeiten ? "Modulbereich bearbeiten" : "Neuer Modulbereich");
+        formularUeberschrift.setText(bearbeiten ? Sprache.t("Modulbereich bearbeiten", "Edit module area") : Sprache.t("Neuer Modulbereich", "New module area"));
         javafx.scene.layout.HBox knoepfe = formularKnoepfe(this::speichern, steuerung::beenden,
-                bearbeiten ? this::loeschen : null, "Bereich löschen");
+                bearbeiten ? this::loeschen : null, Sprache.t("Bereich löschen", "Delete area"));
         speichernKnopf = Formularbausteine.speichernKnopf(knoepfe);
         knopfBereich.getChildren().setAll(knoepfe);
         freigabeAktualisieren();
@@ -442,11 +445,11 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
             if (bearbeiteteId == null) {
                 bereich = service.modulbereichAnlegen(studiengang.getId(), eingabeName, eingabeMindestCp,
                         eingabePflicht, eingabeMin, eingabeMax, eingabeErreichteCp, wertung.getValue(), farbWahl.gewaehlt());
-                text = "angelegt";
+                text = Sprache.t("angelegt", "created");
             } else {
                 bereich = service.modulbereichAendern(bearbeiteteId, eingabeName, eingabeMindestCp,
                         eingabePflicht, eingabeMin, eingabeMax, eingabeErreichteCp, wertung.getValue(), farbWahl.gewaehlt());
-                text = "geändert";
+                text = Sprache.t("geändert", "changed");
             }
 
             service.wahlFreiSetzen(bereich.getId(), wahlFrei.isSelected());
@@ -456,7 +459,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
             steuerung.beenden();
             // Lädt die Tabelle neu: aktualisiert auch Infozeile, Spalte "Modulanzahl" und das rechte Feld.
             tabelleAktualisieren();
-            zeigeMeldung("Modulbereich '" + bereich.getName() + "' " + text + ".", Color.GREEN);
+            zeigeMeldung(Sprache.t("Modulbereich '", "Module area '") +bereich.getName() + "' " + text + ".", Color.GREEN);
             return true;
         } catch (IllegalArgumentException fehler) {
             zeigeMeldung(fehler.getMessage(), Color.RED);
@@ -509,10 +512,10 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
             return min + "–" + max;
         }
         if (min != null) {
-            return "ab " + min;
+            return Sprache.t("ab ", "from ") + min;
         }
         if (max != null) {
-            return "bis " + max;
+            return Sprache.t("bis ", "up to ") + max;
         }
         return "–";
     }

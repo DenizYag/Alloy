@@ -331,7 +331,7 @@ final class LernplanWochenplanAnsicht extends HBox {
         GridPane gitter = tageGitter();
         for (int i = 0; i < 7; i++) {
             LocalDate tag = montag.plusDays(i);
-            Label name = new Label(tag.getDayOfWeek().getDisplayName(TextStyle.SHORT_STANDALONE, Locale.GERMAN).replace(".", "") + " "
+            Label name = new Label(tag.getDayOfWeek().getDisplayName(TextStyle.SHORT_STANDALONE, de.studienplaner.service.Sprache.locale()).replace(".", "") + " "
                     + tag.getDayOfMonth());
             name.getStyleClass().add("wochenplan-kopf");
             if (tag.equals(heute)) {

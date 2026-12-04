@@ -37,7 +37,7 @@ public record DeinStudiumDaten(int erreichteCp, int gesamtCp, double fortschritt
 
     /** "63 von 180 LP" */
     public String erreichtText() {
-        return erreichteCp + " von " + gesamtCp + " " + Leistungseinheit.name();
+        return erreichteCp + Sprache.t(" von ", " of ") + gesamtCp + " " + Leistungseinheit.name();
     }
 
     /** "117 LP" bzw. "–" ohne Gesamt-LP */
@@ -47,7 +47,7 @@ public record DeinStudiumDaten(int erreichteCp, int gesamtCp, double fortschritt
 
     /** "2 von 8" */
     public String abgeschlossenText() {
-        return bereicheAbgeschlossen + " von " + bereicheMitVorgabe;
+        return bereicheAbgeschlossen + Sprache.t(" von ", " of ") + bereicheMitVorgabe;
     }
 
     /** "3,38" bzw. "–" ohne benotete Module */
@@ -59,10 +59,12 @@ public record DeinStudiumDaten(int erreichteCp, int gesamtCp, double fortschritt
     public String verteilungHinweis() {
         String lp = Leistungseinheit.name();
         return switch (verteilung()) {
-            case ZU_WENIG -> "Die Bereiche verlangen zusammen " + summeNoetig + " von " + gesamtCp + " " + lp + ". " + (gesamtCp - summeNoetig)
-                    + " " + lp + " sind keinem Bereich zugeordnet.";
-            case ZU_VIEL -> "Die Bereiche verlangen zusammen " + summeNoetig + " " + lp + ". Das sind " + (summeNoetig - gesamtCp)
-                    + " " + lp + " mehr, als dein Studium hat (" + gesamtCp + " " + lp + ").";
+            case ZU_WENIG -> Sprache.t("Die Bereiche verlangen zusammen " + summeNoetig + " von " + gesamtCp + " " + lp + ". " + (gesamtCp - summeNoetig)
+                    + " " + lp + " sind keinem Bereich zugeordnet.", "The areas together require " + summeNoetig + " of " + gesamtCp + " " + lp + ". "
+                    + (gesamtCp - summeNoetig) + " " + lp + " are not assigned to any area.");
+            case ZU_VIEL -> Sprache.t("Die Bereiche verlangen zusammen " + summeNoetig + " " + lp + ". Das sind " + (summeNoetig - gesamtCp)
+                    + " " + lp + " mehr, als dein Studium hat (" + gesamtCp + " " + lp + ").", "The areas together require " + summeNoetig + " " + lp
+                    + ". That is " + (summeNoetig - gesamtCp) + " " + lp + " more than your studies have (" + gesamtCp + " " + lp + ").");
             default -> null;
         };
     }

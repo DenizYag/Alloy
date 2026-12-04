@@ -37,31 +37,44 @@ public final class ModulPlausibilitaet {
     }
 
     public static String uebungenZuGross(int creditPoints) {
-        return "Die Übungen können nicht mehr " + Leistungseinheit.name() + " haben als das ganze Modul ("
-                + ModulFeldText.zahl(BigDecimal.valueOf(creditPoints)) + " " + Leistungseinheit.name() + ").";
+        return Sprache.englisch()
+                ? "The tutorials cannot have more " + Leistungseinheit.name() + " than the whole module ("
+                        + ModulFeldText.zahl(BigDecimal.valueOf(creditPoints)) + " " + Leistungseinheit.name() + ")."
+                : "Die Übungen können nicht mehr " + Leistungseinheit.name() + " haben als das ganze Modul ("
+                        + ModulFeldText.zahl(BigDecimal.valueOf(creditPoints)) + " " + Leistungseinheit.name() + ").";
     }
 
     public static String uebungenNegativ() {
-        return "Die " + ModulFeldText.uebungsCp() + " dürfen nicht negativ sein.";
+        return Sprache.englisch() ? "The " + ModulFeldText.uebungsCp() + " must not be negative."
+                : "Die " + ModulFeldText.uebungsCp() + " dürfen nicht negativ sein.";
     }
 
     public static String uebungenNachkomma() {
-        return "Die " + ModulFeldText.uebungsCp() + " dürfen höchstens zwei Nachkommastellen haben.";
+        return Sprache.englisch() ? "The " + ModulFeldText.uebungsCp() + " may have at most two decimal places."
+                : "Die " + ModulFeldText.uebungsCp() + " dürfen höchstens zwei Nachkommastellen haben.";
     }
-    public static final String DAUER_BEREICH = "Die Prüfungsdauer muss zwischen 1 und " + MAX_PRUEFUNG_MINUTEN + " Minuten liegen.";
-    public static final String DAUER_LANG = "Eine Prüfung von mehr als 4 Stunden ist sehr lang. Prüfe den Wert.";
+    public static final String DAUER_BEREICH = Sprache.englisch() ? "The exam duration must be between 1 and " + MAX_PRUEFUNG_MINUTEN + " minutes."
+            : "Die Prüfungsdauer muss zwischen 1 und " + MAX_PRUEFUNG_MINUTEN + " Minuten liegen.";
+    public static final String DAUER_LANG = Sprache.t("Eine Prüfung von mehr als 4 Stunden ist sehr lang. Prüfe den Wert.",
+            "An exam of more than 4 hours is very long. Check the value.");
 
     public static String stundenBereich(String name) {
-        return name + " muss zwischen 0 und " + MAX_STUNDEN + " Stunden liegen.";
+        return name + (Sprache.englisch() ? " must be between 0 and " + MAX_STUNDEN + " hours."
+                : " muss zwischen 0 und " + MAX_STUNDEN + " Stunden liegen.");
     }
 
     public static String lernaufwandHoch(int creditPoints) {
-        return "Das sind mehr als " + UNGEWOEHNLICH_LERNAUFWAND_JE_CP + " Stunden pro " + Leistungseinheit.name() + " ("
-                + ModulFeldText.zahl(BigDecimal.valueOf((long) creditPoints * UNGEWOEHNLICH_LERNAUFWAND_JE_CP)) + " h bei "
-                + creditPoints + " " + Leistungseinheit.name() + "). Prüfe den Wert.";
+        return Sprache.englisch()
+                ? "That is more than " + UNGEWOEHNLICH_LERNAUFWAND_JE_CP + " hours per " + Leistungseinheit.name() + " ("
+                        + ModulFeldText.zahl(BigDecimal.valueOf((long) creditPoints * UNGEWOEHNLICH_LERNAUFWAND_JE_CP)) + " h for "
+                        + creditPoints + " " + Leistungseinheit.name() + "). Check the value."
+                : "Das sind mehr als " + UNGEWOEHNLICH_LERNAUFWAND_JE_CP + " Stunden pro " + Leistungseinheit.name() + " ("
+                        + ModulFeldText.zahl(BigDecimal.valueOf((long) creditPoints * UNGEWOEHNLICH_LERNAUFWAND_JE_CP)) + " h bei "
+                        + creditPoints + " " + Leistungseinheit.name() + "). Prüfe den Wert.";
     }
 
-    public static final String PRAESENZ_HOCH = "Die Präsenz ist größer als der ganze Aufwand des Moduls. Prüfe den Wert.";
+    public static final String PRAESENZ_HOCH = Sprache.t("Die Präsenz ist größer als der ganze Aufwand des Moduls. Prüfe den Wert.",
+            "The in-person time is larger than the whole effort of the module. Check the value.");
 
     /**
      * Alle Befunde, unmögliche zuerst.
@@ -86,9 +99,9 @@ public final class ModulPlausibilitaet {
         } else if (dauer != null && dauer > UNGEWOEHNLICH_PRUEFUNG_MINUTEN) {
             liste.add(new Befund(Feld.PRUEFUNGSDAUER, Schwere.UNGEWOEHNLICH, DAUER_LANG));
         }
-        stunden(liste, Feld.PRAESENZ, e.praesenzStunden(), "Die Präsenz");
-        stunden(liste, Feld.SELBSTSTUDIUM, e.selbststudiumStunden(), "Das Selbststudium");
-        stunden(liste, Feld.EIGENER_LERNAUFWAND, e.eigenerLernaufwandStunden(), "Der eigene Lernaufwand");
+        stunden(liste, Feld.PRAESENZ, e.praesenzStunden(), Sprache.t("Die Präsenz", "The in-person time"));
+        stunden(liste, Feld.SELBSTSTUDIUM, e.selbststudiumStunden(), Sprache.t("Das Selbststudium", "The self-study time"));
+        stunden(liste, Feld.EIGENER_LERNAUFWAND, e.eigenerLernaufwandStunden(), Sprache.t("Der eigene Lernaufwand", "Your own study effort"));
         if (creditPoints != null && creditPoints > 0) {
             Integer lern = e.eigenerLernaufwandStunden();
             if (lern != null && lern >= 0 && lern <= MAX_STUNDEN && lern > (long) creditPoints * UNGEWOEHNLICH_LERNAUFWAND_JE_CP) {

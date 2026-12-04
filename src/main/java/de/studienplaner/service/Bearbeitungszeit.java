@@ -11,11 +11,12 @@ public final class Bearbeitungszeit {
 
     public static final int MIN_MINUTEN = 30;
     public static final int MAX_MINUTEN = 480;
-    public static final String FEHLER = "Die Bearbeitungszeit muss zwischen 30 Minuten und 8 Stunden liegen.";
-    public static final String NICHT_FESTGELEGT = "Nicht festgelegt";
-    public static final String BESCHRIFTUNG = "Geplante Bearbeitungszeit";
+    public static final String FEHLER = Sprache.t("Die Bearbeitungszeit muss zwischen 30 Minuten und 8 Stunden liegen.",
+            "The working time must be between 30 minutes and 8 hours.");
+    public static final String NICHT_FESTGELEGT = Sprache.t("Nicht festgelegt", "Not set");
+    public static final String BESCHRIFTUNG = Sprache.t("Geplante Bearbeitungszeit", "Planned working time");
     /** Tooltip am Dropdown und seiner Beschriftung (keine Dauerzeile im Formular). */
-    public static final String HILFE = "Wie lange arbeitest du ungefähr an diesem Blatt?";
+    public static final String HILFE = Sprache.t("Wie lange arbeitest du ungefähr an diesem Blatt?", "Roughly how long will you work on this sheet?");
     /** Wert der Liste "Nur diesen Termin": keine eigene Zeit, es gilt die der Serie (löscht die Ausnahme). */
     public static final int WIE_SERIE = -1;
 
@@ -47,12 +48,13 @@ public final class Bearbeitungszeit {
 
     /** Erster Eintrag der Liste bei "Nur diesen Termin": "Wie die Serie (1 h)"; hat die Serie keine Zeit, "Nicht festgelegt". */
     public static String wieDieSerie(Integer serieMinuten) {
-        return serieMinuten == null ? NICHT_FESTGELEGT : "Wie die Serie (" + text(serieMinuten) + ")";
+        return serieMinuten == null ? NICHT_FESTGELEGT : Sprache.t("Wie die Serie (", "Like the series (") + text(serieMinuten) + ")";
     }
 
     /** Was "Nicht festgelegt" bedeutet; die Einheitsdauer kommt live aus den Einstellungen. */
     public static String nichtFestgelegtHinweis(int einheitsdauerMinuten) {
-        return NICHT_FESTGELEGT + ": Es gilt die Einheitsdauer aus den Einstellungen (aktuell "
+        return NICHT_FESTGELEGT + Sprache.t(": Es gilt die Einheitsdauer aus den Einstellungen (aktuell ",
+                ": The default duration from the settings applies (currently ")
                 + text(einheitsdauerMinuten) + ").";
     }
 

@@ -109,10 +109,10 @@ public final class DatenWiederherstellung {
             // Nur ein Export im Sicherungsordner, nie ein Pfad von woanders (kein "..", kein Unterordner).
             if (erwartet.isEmpty() || !export.normalize().getParent().equals(ort.sicherungsordner().normalize()) || !Files.isRegularFile(export)
                     || !exportName.endsWith(".sql")) {
-                return Optional.of(DatenSicherungText.wiederherstellenFehler("der Export fehlt oder ist nicht lesbar"));
+                return Optional.of(DatenSicherungText.wiederherstellenFehler(Sprache.t("der Export fehlt oder ist nicht lesbar", "the export is missing or not readable")));
             }
             if (!DatenZaehler.ausExport(export).equals(erwartet)) {
-                return Optional.of(DatenSicherungText.wiederherstellenFehler("der Export ist nicht vollständig"));
+                return Optional.of(DatenSicherungText.wiederherstellenFehler(Sprache.t("der Export ist nicht vollständig", "the export is incomplete")));
             }
             wegwerf = Files.createTempDirectory(ort.sicherungsordner(), "wiederherstellung-");
             try (Connection c = DriverManager.getConnection(DatenPfad.jdbcUrl(wegwerf), "sa", ""); Statement s = c.createStatement()) {
@@ -121,7 +121,7 @@ public final class DatenWiederherstellung {
             }
             Path neu = wegwerf.resolve(DatenPfad.DB_NAME + ".mv.db");
             if (!DatenZaehler.ausDatei(neu).equals(erwartet)) {
-                return Optional.of(DatenSicherungText.wiederherstellenFehler("die neue Datenbank hat nicht die erwarteten Zahlen"));
+                return Optional.of(DatenSicherungText.wiederherstellenFehler(Sprache.t("die neue Datenbank hat nicht die erwarteten Zahlen", "the new database does not have the expected counts")));
             }
             Path alt = ort.dbDatei();
             Path kopie = null;
@@ -129,7 +129,7 @@ public final class DatenWiederherstellung {
                 kopie = ort.sicherungsordner().resolve("vor-wiederherstellung-" + ZEIT.format(jetzt) + ".mv.db");
                 Files.copy(alt, kopie);
                 if (Files.size(kopie) != Files.size(alt)) {
-                    return Optional.of(DatenSicherungText.wiederherstellenFehler("die Kopie der jetzigen Datenbank ist unvollständig"));
+                    return Optional.of(DatenSicherungText.wiederherstellenFehler(Sprache.t("die Kopie der jetzigen Datenbank ist unvollständig", "the copy of the current database is incomplete")));
                 }
             }
             Files.move(neu, alt, StandardCopyOption.REPLACE_EXISTING);

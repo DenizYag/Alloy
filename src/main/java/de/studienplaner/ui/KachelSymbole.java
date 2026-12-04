@@ -141,7 +141,7 @@ final class KachelSymbole {
         marke.setMinSize(groesse, groesse);
         marke.setPrefSize(groesse, groesse);
         marke.setMaxSize(groesse, groesse);
-        Tooltip.install(marke, TooltipFabrik.geteilt("Überfällig"));
+        Tooltip.install(marke, TooltipFabrik.geteilt(de.studienplaner.service.Sprache.t("Überfällig", "Overdue")));
         return marke;
     }
 }

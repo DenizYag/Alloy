@@ -18,10 +18,10 @@ public record Lehrzeit(DayOfWeek wochentag, LocalTime von, LocalTime bis, LocalD
 
     public Lehrzeit {
         if (wochentag == null || von == null || bis == null) {
-            throw new IllegalArgumentException("Wochentag und Uhrzeit fehlen.");
+            throw new IllegalArgumentException(Sprache.t("Wochentag und Uhrzeit fehlen.", "Weekday and time are missing."));
         }
         if (!bis.isAfter(von)) {
-            throw new IllegalArgumentException("Das Ende liegt nicht nach dem Beginn.");
+            throw new IllegalArgumentException(Sprache.t("Das Ende liegt nicht nach dem Beginn.", "The end is not after the start."));
         }
         intervallWochen = intervallWochen == 2 ? 2 : 1;
     }

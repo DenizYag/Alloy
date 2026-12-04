@@ -62,14 +62,14 @@ public final class KalenderNavigation {
      */
     public static String titel(LocalDate datum, Ansicht ansicht) {
         return switch (ansicht) {
-            case TAG -> datum.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.GERMAN) + ", "
+            case TAG -> datum.getDayOfWeek().getDisplayName(TextStyle.FULL, Sprache.locale()) + ", "
                     + DATUM.format(datum);
             case WOCHE -> {
                 LocalDate montag = wochenStart(datum);
-                yield "KW " + kalenderwoche(datum) + " · " + TAG_MONAT.format(montag) + " – "
+                yield Sprache.t("KW ", "Wk ") + kalenderwoche(datum) + " · " + TAG_MONAT.format(montag) + " – "
                         + DATUM.format(montag.plusDays(6));
             }
-            case MONAT -> datum.getMonth().getDisplayName(TextStyle.FULL_STANDALONE, Locale.GERMAN) + " "
+            case MONAT -> datum.getMonth().getDisplayName(TextStyle.FULL_STANDALONE, Sprache.locale()) + " "
                     + datum.getYear();
         };
     }

@@ -1,6 +1,7 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.service.AnsichtText;
+import de.studienplaner.service.Sprache;
 import de.studienplaner.model.KalenderTyp;
 import de.studienplaner.service.AufgabenAnzeige;
 import de.studienplaner.service.AufgabenAnzeige.Anzeige;
@@ -322,7 +323,7 @@ class KalenderZeitansicht extends VBox {
         raster.getChildren().addAll(stunden, tageRaster);
         bildlauf.setContent(raster);
 
-        VBox ablauf = new VBox(titelleiste("TAGESABLAUF", null, "-token-hover"), bildlauf);
+        VBox ablauf = new VBox(titelleiste(Sprache.t("TAGESABLAUF", "DAILY SCHEDULE"), null, "-token-hover"), bildlauf);
         ablauf.setStyle(ABLAUF_STIL);
         VBox.setVgrow(ablauf, Priority.ALWAYS);
         getChildren().add(ablauf);
@@ -362,7 +363,7 @@ class KalenderZeitansicht extends VBox {
         GridPane gitter = tageGitter();
         for (int i = 0; i < tage; i++) {
             LocalDate datum = erster.plusDays(i);
-            Label tag = new Label(datum.getDayOfWeek().getDisplayName(TextStyle.SHORT_STANDALONE, Locale.GERMAN)
+            Label tag = new Label(datum.getDayOfWeek().getDisplayName(TextStyle.SHORT_STANDALONE, de.studienplaner.service.Sprache.locale())
                     .replace(".", "") + " " + datum.getDayOfMonth());
             tag.setMaxWidth(Double.MAX_VALUE);
             tag.setAlignment(Pos.CENTER);
@@ -454,7 +455,7 @@ class KalenderZeitansicht extends VBox {
         Region zeit = new Region();
         zeitspalte(zeit);
         HBox inhalt = new HBox(zeit, gitter);
-        VBox bereich = new VBox(titelleiste("AUFGABEN & FRISTEN", null, "-token-hover"), inhalt);
+        VBox bereich = new VBox(titelleiste(Sprache.t("AUFGABEN & FRISTEN", "TASKS & DEADLINES"), null, "-token-hover"), inhalt);
         bereich.setStyle(AUFGABEN_STIL);
         // Klick auf die leere Fläche hebt die Auswahl auf (Teile verbrauchen ihre eigenen Klicks).
         bereich.setOnMouseClicked(event -> auswahl.aufheben());
@@ -490,12 +491,12 @@ class KalenderZeitansicht extends VBox {
 
         Label weitere = null;
         if (anzeige.anzahlVersteckt() > 0) {
-            weitere = pluschip("+" + anzeige.anzahlVersteckt() + " weitere");
+            weitere = pluschip("+" + anzeige.anzahlVersteckt() + Sprache.t(" weitere", " more"));
             AufgabenPopup.anbinden(weitere, () -> zeilen(anzeige.versteckt()), auswahl, eintragBearbeiten, symbole);
             chipsJeTag.put(tag, weitere);
             versteckteTeile.addAll(anzeige.versteckt());
         }
-        VBox bereich = new VBox(titelleiste("AUFGABEN & FRISTEN", weitere, "-token-hover"), karten);
+        VBox bereich = new VBox(titelleiste(Sprache.t("AUFGABEN & FRISTEN", "TASKS & DEADLINES"), weitere, "-token-hover"), karten);
         bereich.setStyle(AUFGABEN_STIL);
         bereich.setOnMouseClicked(event -> auswahl.aufheben());
         return bereich;
@@ -562,8 +563,8 @@ class KalenderZeitansicht extends VBox {
         FristDringlichkeit.Frist dringend = fristVon(teil);
         Tooltip.install(knoten, TooltipFabrik.geteilt(KalenderText.tooltip(teil.termin(),
                 eintrag == null ? null : eintrag.zeitplanText())
-                + (dringend != null && dringend.stufe() == FristDringlichkeit.Stufe.HEUTE ? " – Frist heute" : "")
-                + (dringend != null && dringend.ueberfaellig() ? " – überfällig" : "")));
+                + (dringend != null && dringend.stufe() == FristDringlichkeit.Stufe.HEUTE ? Sprache.t(" – Frist heute", " – due today") : "")
+                + (dringend != null && dringend.ueberfaellig() ? Sprache.t(" – überfällig", " – overdue") : "")));
         String key = VorkommenAuswahl.schluessel(teil.termin());
         auswahl.anmelden(knoten, key, gewaehlt, hervorgehoben);
         auswahl.klick(knoten, key, () -> eintragBearbeiten.accept(teil.termin().eintragId()));

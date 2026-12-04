@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.FehlerText;
 import de.studienplaner.service.Leistungseinheit;
@@ -137,7 +139,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     private final VoraussetzungenFelder voraussetzungen = new VoraussetzungenFelder(this::freigabeAktualisieren,
             gruppen -> ModulAnsicht.this.modulService.voraussetzungsKreis(ModulAnsicht.this.studiengang.getId(),
                     ModulAnsicht.this.bearbeitet == null ? null : ModulAnsicht.this.bearbeitet.id(), gruppen));
-    private final SchalterZelle nachgetragen = new SchalterZelle("Bereits bestanden / anerkannt (nachgetragen)");
+    private final SchalterZelle nachgetragen = new SchalterZelle(Sprache.t("Bereits bestanden / anerkannt (nachgetragen)", "Already passed / recognised (added later)"));
     private final TextField note = new TextField();
     // Optionaler Kommentar am BESTANDEN-Versuch, nur bei "nachgetragen".
     private final TextArea kommentar = new TextArea();
@@ -187,7 +189,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         Tooltip.install(nurDiesesSemester, TooltipFabrik.geteilt(de.studienplaner.service.SemesterBoxText.FILTER_TIPP));
         javafx.scene.layout.Region abstand = new javafx.scene.layout.Region();
         HBox.setHgrow(abstand, Priority.ALWAYS);
-        HBox kopf = new HBox(10, ueberschrift("Module"), abstand, nurDiesesSemester);
+        HBox kopf = new HBox(10, ueberschrift(Sprache.t("Module", "Modules")), abstand, nurDiesesSemester);
         kopf.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         getChildren().addAll(kopf, inhalt);
         Formularbausteine.auswahlBeiLeerklickLoeschen(this, tabelle);
@@ -203,7 +205,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
      * Die Zelle formatiert nur (Notenformat: Komma, eine Stelle); leere Note = leere Zelle.
      */
     private static TableColumn<ModulZeile, Double> noteSpalte() {
-        TableColumn<ModulZeile, Double> spalte = spalte("Note", ModulZeile::note);
+        TableColumn<ModulZeile, Double> spalte = spalte(Sprache.t("Note", "Grade"), ModulZeile::note);
         spalte.setStyle("-fx-alignment: CENTER-RIGHT;");
         spalte.setCellFactory(s -> new TableCell<>() {
             @Override
@@ -223,17 +225,17 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     private void tabelleEinrichten() {
         // Nur Werte aus ModulZeile: Der Service hat alles schon in seiner Transaktion gelesen.
         // Das Kürzel (eigenes oder berechnet) statt des langen Namens; der Tooltip nennt den vollen Namen, sortiert wird nach dem Namen.
-        TableColumn<ModulZeile, ModulAnzeige> modulSpalte = ModulZelle.spalte("Modul", z -> ModulAnzeige.von(z.name(), kuerzelNamen.get(z.id())));
+        TableColumn<ModulZeile, ModulAnzeige> modulSpalte = ModulZelle.spalte(Sprache.t("Modul", "Module"),z -> ModulAnzeige.von(z.name(), kuerzelNamen.get(z.id())));
         modulSpalte.setSortable(true);
         modulSpalte.setComparator(Comparator.comparing(ModulAnzeige::name, String.CASE_INSENSITIVE_ORDER));
         tabelle.getColumns().add(modulSpalte);
         TableColumn<ModulZeile, Integer> cpSpalte = zahlenSpalte(Leistungseinheit.name(), ModulZeile::creditPoints);
         tabelle.getColumns().add(cpSpalte);
-        bereichSpalte = BereichsChip.spalte("Bereich", ModulZeile::bereichName, ModulZeile::bereichFarbe);
+        bereichSpalte = BereichsChip.spalte(Sprache.t("Bereich", "Area"),ModulZeile::bereichName, ModulZeile::bereichFarbe);
         tabelle.getColumns().add(bereichSpalte);
-        angebotenSpalte = spalte("Angeboten", ModulAnsicht::angebotenText);
+        angebotenSpalte = spalte(Sprache.t("Angeboten", "Offered"),ModulAnsicht::angebotenText);
         tabelle.getColumns().add(angebotenSpalte);
-        statusSpalte = spalte("Status", ModulAnsicht::statusText);
+        statusSpalte = spalte(Sprache.t("Status", "Status"), ModulAnsicht::statusText);
         tabelle.getColumns().add(statusSpalte);
         TableColumn<ModulZeile, Double> noteSpalte = noteSpalte();
         tabelle.getColumns().add(noteSpalte);
@@ -242,7 +244,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         tabelle.getColumns().add(versuchSpalte);
         semesterSpalte = semesterSpalte();
         tabelle.getColumns().add(semesterSpalte);
-        TableColumn<ModulZeile, String> kommentarSpalte = spalte("Kommentar", ModulAnsicht::kommentarText);
+        TableColumn<ModulZeile, String> kommentarSpalte = spalte(Sprache.t("Kommentar", "Comment"), ModulAnsicht::kommentarText);
         // Nur ein Haken: mittig, obwohl die Spalte "Kommentar" heißt.
         kommentarSpalte.getProperties().put("ausrichtung", "mitte");
         tabelle.getColumns().add(kommentarSpalte);
@@ -315,7 +317,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     private void versucheOeffnen(ModulZeile zeile) {
         // Methodenverweise: versucheSchliessen läuft bei "Zurück zu den Modulen",
         // modulAusVersuchenBearbeiten beim Knopf "Modul bearbeiten" auf der Versuchsseite.
-        offeneVersuche = new VersuchAnsicht(modulService, klausurService, studiengang, zeile, "Zurück zu den Modulen",
+        offeneVersuche = new VersuchAnsicht(modulService, klausurService, studiengang, zeile, Sprache.t("Zurück zu den Modulen", "Back to modules"),
                 this::versucheSchliessen, this::modulAusVersuchenBearbeiten);
         sichtbar(inhalt, false);
         getChildren().add(offeneVersuche);
@@ -353,7 +355,8 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         steuerung.laden(zeilen);
     }
 
-    private static final String KEINE_MODULE = "Noch keine Module angelegt. Klicke rechts auf 'Modul hinzufügen'.";
+    private static final String KEINE_MODULE = Sprache.t("Noch keine Module angelegt. Klicke rechts auf 'Modul hinzufügen'.",
+            "No modules created yet. Click 'Add module' on the right.");
     // Runde 13 (P4): Filter „Nur dieses Semester“ (Module mit Versuch im aktuellen Semester)
     private final SchalterZelle nurDiesesSemester = new SchalterZelle(de.studienplaner.service.SemesterBoxText.FILTER);
 
@@ -436,7 +439,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         // Sortieren nach dem frühesten eingeplanten Semester (nicht eingeplant zuletzt).
         spalte.setComparator(Comparator.comparing(
                 (ModulZeile z) -> z.geplanteSemester().isEmpty() ? Integer.MAX_VALUE : z.geplanteSemester().get(0)));
-        spalte.setGraphic(Formularbausteine.erklaert(new Label(AnsichtText.SEMESTER), "Semester, in denen das Modul eingeplant ist."));
+        spalte.setGraphic(Formularbausteine.erklaert(new Label(AnsichtText.SEMESTER), Sprache.t("Semester, in denen das Modul eingeplant ist.", "Semesters in which the module is planned.")));
         spalte.getStyleClass().add("spalte-kopf-klein"); // Kopf zentriert und kleiner (CSS)
         spalte.setMinWidth(SEMESTER_MIN); // "S3 WiSe 26/27 +1"; nichts wird gekürzt
         return spalte;
@@ -460,7 +463,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     // ---------- Formular ----------
 
     private VBox formularBauen() {
-        name.setPromptText("z. B. Mathematik 1");
+        name.setPromptText(Sprache.t("z. B. Mathematik 1", "e.g. Mathematics 1"));
         // Speichern bleibt gesperrt, bis die Pflichtfelder da sind (Pflichtfelder).
         name.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
         cp.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren()); // auch für Übungs-CP gegen CP
@@ -492,21 +495,21 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         weitereAngabenBauen();
 
         nachgetragen.setWrapText(true);
-        Formularbausteine.optional(kommentar, "Zum Beispiel, woher das Modul anerkannt wurde.");
+        Formularbausteine.optional(kommentar, Sprache.t("Zum Beispiel, woher das Modul anerkannt wurde.", "For example, where the module was recognised from."));
         kommentar.setPrefRowCount(3);
         kommentar.setWrapText(true);
         zaehler.setStyle("-fx-font-size: 11px;");
         // Zähler "x / 500" wie auf der Versuchsseite: ein Listener setzt den Text (kein bind).
         kommentar.textProperty().addListener((eigenschaft, vorher, jetzt) -> zaehlerAktualisieren());
         zaehlerAktualisieren();
-        VBox kommentarBox = KalenderFormular.feld("Kommentar", new VBox(2, kommentar, zaehler));
-        VBox noteBox = KalenderFormular.feld("Note", note);
+        VBox kommentarBox = KalenderFormular.feld(Sprache.t("Kommentar", "Comment"),new VBox(2, kommentar, zaehler));
+        VBox noteBox = KalenderFormular.feld(Sprache.t("Note", "Grade"), note);
         // Note und Kommentar stehen ganz unten: Ausgeblendet hinterlassen sie so keine Lücke.
-        VBox raster = new VBox(8, KalenderFormular.feld("Name", name), KalenderFormular.feld(ModulFeldText.KUERZEL, kuerzel),
+        VBox raster = new VBox(8, KalenderFormular.feld(Sprache.t("Name", "Name"), name), KalenderFormular.feld(ModulFeldText.KUERZEL, kuerzel),
                 KalenderFormular.feld(Leistungseinheit.name(), cp),
-                KalenderFormular.feld("Bereich", bereich),
+                KalenderFormular.feld(Sprache.t("Bereich", "Area"), bereich),
                 KalenderFormular.feld(ModulFeldText.ANGEBOTEN, angebotenZeile),
-                KalenderFormular.feld("Wertung", wertung), weitere, voraussetzungen.abschnitt(), nachgetragen, noteBox, kommentarBox);
+                KalenderFormular.feld(Sprache.t("Wertung", "Weighting"), wertung), weitere, voraussetzungen.abschnitt(), nachgetragen, noteBox, kommentarBox);
 
         // Note und Kommentar nur bei "nachgetragen" sichtbar; beim Abhaken beide leeren.
         nurSichtbarWenn(nachgetragen.selectedProperty(), noteBox, kommentarBox);
@@ -534,9 +537,9 @@ public class ModulAnsicht extends VBox implements Verlassbar {
      */
     private List<Sprechblase.Ziel> fehler() {
         List<Sprechblase.Ziel> ziele = new java.util.ArrayList<>(Pflichtfelder.ziele(
-                Pflichtfelder.Pflichtfeld.eingabe("Name", name.getText(), name),
+                Pflichtfelder.Pflichtfeld.eingabe(Sprache.t("Name", "Name"), name.getText(), name),
                 Pflichtfelder.Pflichtfeld.eingabe(Leistungseinheit.name(), cp.getText(), cp),
-                Pflichtfelder.Pflichtfeld.auswahl("einen Bereich", bereich.getValue() != null, bereich)));
+                Pflichtfelder.Pflichtfeld.auswahl(Sprache.t("einen Bereich", "an area"),bereich.getValue() != null, bereich)));
         if (bereich.getItems().isEmpty()) {
             ziele.replaceAll(ziel -> ziel.feld() == bereich ? new Sprechblase.Ziel(bereich, FehlerText.MODUL_KEIN_BEREICH) : ziel);
         }
@@ -678,12 +681,12 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     private void setzeModus(ModulZeile zeile) {
         bearbeitet = zeile;
         boolean bearbeiten = zeile != null;
-        formularUeberschrift.setText(bearbeiten ? "Modul bearbeiten" : "Neues Modul");
+        formularUeberschrift.setText(bearbeiten ? Sprache.t("Modul bearbeiten", "Edit module") : Sprache.t("Neues Modul", "New module"));
         sichtbar(nachgetragen, !bearbeiten);
         // "bearbeitet" wird erst beim Klick auf Abbrechen gelesen: die Zeile im Formular.
         javafx.scene.layout.HBox knoepfe = formularKnoepfe(this::speichern,
                 () -> formularBeenden(bearbeitet, null),
-                bearbeiten ? this::modulAusFormularLoeschen : null, "Modul löschen");
+                bearbeiten ? this::modulAusFormularLoeschen : null, Sprache.t("Modul löschen", "Delete module"));
         speichernKnopf = Formularbausteine.speichernKnopf(knoepfe);
         knopfBereich.getChildren().setAll(knoepfe);
         freigabeAktualisieren();
@@ -788,17 +791,17 @@ public class ModulAnsicht extends VBox implements Verlassbar {
                         istNachgetragen ? Notenformat.parsen(note.getText()) : null,
                         istNachgetragen ? kommentar.getText() : null, // Länge prüft der Service
                         wertung.getValue(), info, null, voraussetzungen.eingabe()));
-                text = "angelegt";
+                text = Sprache.t("angelegt", "created");
             } else {
                 // Regelsemester und "nachgetragen" zeigt das Formular nicht: unverändert übernehmen.
                 gespeichert = modulService.modulAendern(bearbeitet.id(), new ModulEingabe(name.getText(), zahl(cp),
                         bearbeitet.regelsemester(), gewaehlt.id(), lage, bearbeitet.nachgetragen(), null, null,
                         wertung.getValue(), info, null, voraussetzungen.eingabe()));
-                text = "geändert";
+                text = Sprache.t("geändert", "changed");
             }
 
             // Unmögliche Werte kommen nie bis hierher (Formular und Service); Ungewöhnliches stand schon vorher unter dem Feld.
-            formularBeenden(gespeichert, "Modul '" + gespeichert.name() + "' " + text + ".");
+            formularBeenden(gespeichert, Sprache.t("Modul '", "Module '") + gespeichert.name() + "' " + text + ".");
             return true;
         } catch (IllegalArgumentException fehler) {
             // Formular bleibt, wie es ist: Man kann direkt korrigieren.
@@ -836,7 +839,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         auswahlFuellen(bereich, modulbereichService.modulbereicheVon(studiengang.getId()).stream()
                         .map(b -> new BereichAuswahl(b.getId(), b.getName()))
                         .toList(),
-                "auswählen", "keine Bereiche angelegt");
+                Sprache.t("auswählen", "choose"), Sprache.t("keine Bereiche angelegt", "no areas created"));
     }
 
     // ---------- Weitere Angaben ----------
@@ -952,7 +955,8 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         try {
             return Formularbausteine.optionaleZahl(feld);
         } catch (NumberFormatException zuGross) {
-            throw new IllegalArgumentException("Eine Zahl in den weiteren Angaben ist zu groß. Gib einen kleineren Wert ein.");
+            throw new IllegalArgumentException(Sprache.t("Eine Zahl in den weiteren Angaben ist zu groß. Gib einen kleineren Wert ein.",
+                    "A number in the further details is too large. Enter a smaller value."));
         }
     }
 
@@ -963,7 +967,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
 
     /** Baut den einklappbaren Bereich "Weitere Angaben" (zu, bis dort etwas steht). */
     private void weitereAngabenBauen() {
-        Formularbausteine.optional(studienleistung, "Zum Beispiel: Übungsaufgaben bestehen. Höchstens 500 Zeichen.");
+        Formularbausteine.optional(studienleistung, Sprache.t("Zum Beispiel: Übungsaufgaben bestehen. Höchstens 500 Zeichen.", "For example: pass the exercises. At most 500 characters."));
         studienleistung.setPrefRowCount(2);
         studienleistung.setWrapText(true);
         pruefungsform.getItems().add(new Wahl<>(null, ModulFeldText.PLATZHALTER_FORM));
@@ -972,7 +976,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         }
         pruefungsform.setValue(pruefungsform.getItems().get(0));
         pruefungsform.setMaxWidth(Double.MAX_VALUE);
-        Formularbausteine.optional(pruefungsformText, "Höchstens 200 Zeichen.");
+        Formularbausteine.optional(pruefungsformText, Sprache.t("Höchstens 200 Zeichen.", "At most 200 characters."));
         pruefungsformTextBox = KalenderFormular.feld(ModulFeldText.PRUEFUNGSFORM_TEXT, pruefungsformText);
         sichtbar(pruefungsformTextBox, false);
         // Den Freitext gibt es nur bei "Sonstige".
@@ -988,7 +992,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
                 new Wahl<>(Boolean.FALSE, ModulFeldText.NEIN));
         muendlich.setValue(muendlich.getItems().get(0));
         muendlich.setMaxWidth(Double.MAX_VALUE);
-        Formularbausteine.optional(benotung, "Höchstens 300 Zeichen.");
+        Formularbausteine.optional(benotung, Sprache.t("Höchstens 300 Zeichen.", "At most 300 characters."));
         uebungsCp.setTooltip(TooltipFabrik.geteilt(ModulFeldText.tippUebungsCp()));
         praesenz.setTooltip(TooltipFabrik.geteilt(ModulFeldText.TIPP_PRAESENZ));
         // Live-Anzeige der Stunden hinter dem Feld: "= 56 h" (Setzen über einen Listener, kein bind).

@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.AppBereich;
 import de.studienplaner.service.AppBereiche;
@@ -121,13 +123,13 @@ public class ProfilMenue extends StackPane {
 
         // Kopf: "Hallo x!" (26 px fett), Zeile mit Studiengang, Semester und CP (13 px grau), Fortschrittsbalken.
         String nutzerName = studiengang.getNutzerName();
-        Label begruessung = new Label(nutzerName == null ? "Willkommen!" : "Hallo " + nutzerName + "!");
+        Label begruessung = new Label(nutzerName == null ? Sprache.t("Willkommen!", "Welcome!") : Sprache.t("Hallo ", "Hello ") + nutzerName + "!");
         begruessung.getStyleClass().add("menue-hallo");
         // Runde 9: ohne Studium kein LP-Fortschritt, sondern der Zustand in Klartext
         // Runde 10 (Prüfung 26.11.): Ist der Bereich Studium aus (nur Lifestyle), sagt das Menü nichts über ein fehlendes Studium.
         Label info = new Label(!studiengang.isStudiumAngelegt() ? (AppBereiche.an(AppBereiche.STUDIUM) ? ProfilText.STUDIUM_FEHLT : "")
                 : studiengang.getAbschluss().getKuerzel() + " " + studiengang.getName() + " · "
-                + semesterMitLage(studiengang) + " · " + Leistungseinheit.name() + " " + erreichteCp + " von " + studiengang.getGesamtCp());
+                + semesterMitLage(studiengang) + " · " + Leistungseinheit.name() + " " + erreichteCp + Sprache.t(" von ", " of ") + studiengang.getGesamtCp());
         info.getStyleClass().add("menue-info");
         begruessung.setWrapText(true);
         info.setWrapText(true);
@@ -264,7 +266,7 @@ public class ProfilMenue extends StackPane {
         autor.setMinHeight(Region.USE_PREF_SIZE);
         autor.setMaxWidth(ZITAT_BREITE);
         autor.setMouseTransparent(true);
-        Label ueberschrift = new Label("Weisheit des Tages");
+        Label ueberschrift = new Label(Sprache.t("Weisheit des Tages", "Quote of the day"));
         ueberschrift.getStyleClass().add("weisheit-titel");
         ueberschrift.setMouseTransparent(true);
         VBox box = new VBox(3, ueberschrift, text, autor);

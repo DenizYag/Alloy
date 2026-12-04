@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Versuchsergebnis;
@@ -69,7 +71,15 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
     private final Studiengang studiengang;
 
     private final Label naechste = new Label();
-    private final SchalterZelle mitErgebnis = new SchalterZelle("Vergangene abgeschlossene Termine anzeigen");
+    private static final String SP_MODUL = Sprache.t("Modul", "Module");
+    private static final String SP_TERMIN = Sprache.t("Termin", "Event");
+    private static final String SP_DATUM = Sprache.t("Datum", "Date");
+    private static final String SP_UHRZEIT = Sprache.t("Uhrzeit", "Time");
+    private static final String SP_ORT = Sprache.t("Ort", "Place");
+    private static final String SP_VERBLEIBEND = Sprache.t("Verbleibend", "Remaining");
+    private static final String SP_VERSUCH = Sprache.t("Versuch", "Attempt");
+
+    private final SchalterZelle mitErgebnis = new SchalterZelle(Sprache.t("Vergangene abgeschlossene Termine anzeigen", "Show past completed events"));
     private final TableView<Eintrag> tabelle = new TableView<>();
     private final HBox kopf;
     private final VBox tabellenSeite;
@@ -227,14 +237,15 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
 
         Region abstand = new Region();
         HBox.setHgrow(abstand, Priority.ALWAYS);
-        kopf = new HBox(10, ueberschrift("Klausurübersicht"), abstand, mitErgebnis);
+        kopf = new HBox(10, ueberschrift(Sprache.t("Klausurübersicht", "Exam overview")), abstand, mitErgebnis);
         kopf.setAlignment(Pos.CENTER_LEFT);
 
         // Standardmäßig an: Klausuren mit Ergebnis sind sichtbar und tragen ihren Notenspiegel.
         mitErgebnis.setSelected(true);
         mitErgebnis.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> laden());
-        Tooltip.install(mitErgebnis, TooltipFabrik.geteilt("Blendet Versuche mit Ergebnis (bestanden und nicht bestanden) "
-                + "ein oder aus, ganz unabhängig vom Datum."));
+        Tooltip.install(mitErgebnis, TooltipFabrik.geteilt(Sprache.t("Blendet Versuche mit Ergebnis (bestanden und nicht bestanden) "
+                + "ein oder aus, ganz unabhängig vom Datum.", "Shows or hides attempts with a result (passed and failed) "
+                + "regardless of the date.")));
         tabelleEinrichten();
         VBox.setVgrow(tabelle, Priority.ALWAYS);
 
@@ -275,13 +286,13 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         tabelle.getColumns().add(Formularbausteine.warnSpalteMitFeld(
                 (Eintrag e) -> e.istKopf() ? List.<de.studienplaner.service.Warnung>of() : e.zeile().markierungen()));
         tabelle.getColumns().add(modulSpalte());
-        tabelle.getColumns().add(textSpalte("Termin", z -> Formularbausteine.terminText(z.terminNr())));
+        tabelle.getColumns().add(textSpalte(SP_TERMIN, z -> Formularbausteine.terminText(z.terminNr())));
         tabelle.getColumns().add(datumSpalte());
-        tabelle.getColumns().add(textSpalte("Uhrzeit",
+        tabelle.getColumns().add(textSpalte(SP_UHRZEIT,
                 z -> z.uhrzeit() == null ? "–" : Datumsformat.uhrzeit(z.uhrzeit())));
-        tabelle.getColumns().add(textSpalte("Ort", z -> z.ort() == null ? "–" : z.ort()));
+        tabelle.getColumns().add(textSpalte(SP_ORT, z -> z.ort() == null ? "–" : z.ort()));
         tabelle.getColumns().add(restSpalte());
-        tabelle.getColumns().add(textSpalte("Versuch", z -> z.versuchNr() + " von " + z.maxVersuche()));
+        tabelle.getColumns().add(textSpalte(SP_VERSUCH, z -> z.versuchNr() + Sprache.t(" von ", " of ") + z.maxVersuche()));
         // Gemeinsame Ergebnis-Spalte wie überall: ✓ 2,0 / ✓ B / ✗ / –.
         tabelle.getColumns().add(Formularbausteine.<Eintrag>ergebnisSpalte(
                 e -> e.istKopf() ? null : e.zeile().ergebnis(),
@@ -291,9 +302,9 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         tabelle.getColumns().add(HakenSpalte.<Eintrag>anzeige(LernplanText.PLANER_SPALTE, e -> planNameVon(e) != null,
                 e -> LernplanText.imPlanTipp(planNameVon(e))));
         tabelle.getColumns().add(Formularbausteine.aktionsSpalte(List.of(
-                new TabellenAktion<Eintrag>(Symbole.BEARBEITEN, "Versuch bearbeiten", Formularbausteine.SYMBOL_GRAU,
+                new TabellenAktion<Eintrag>(Symbole.BEARBEITEN, Sprache.t("Versuch bearbeiten", "Edit attempt"), Formularbausteine.SYMBOL_GRAU,
                         e -> formularOeffnen(e.zeile(), false), e -> !e.istKopf()),
-                new TabellenAktion<Eintrag>(Symbole.ENTFERNEN, "Versuch löschen", Formularbausteine.SYMBOL_ROT,
+                new TabellenAktion<Eintrag>(Symbole.ENTFERNEN, Sprache.t("Versuch löschen", "Delete attempt"), Formularbausteine.SYMBOL_ROT,
                         e -> versuchLoeschen(e.zeile()), e -> !e.istKopf()))));
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         Formularbausteine.spaltenBreiten(tabelle);
@@ -301,20 +312,27 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         // Verbleibend 90 | Versuch 60 | Ergebnis 72 | Lernplan 72 | Aktionen 72. Nur "Ort" wächst; Gemessenes steht in
         // KlausurLernplanSpalteTest und docs/REGELN-DETAIL.md (A2-B4).
         for (TableColumn<Eintrag, ?> spalte : tabelle.getColumns()) {
-            switch (String.valueOf(spalte.getText())) {
-                case "Modul" -> Formularbausteine.modulSpalteNachKuerzel(spalte, modulService.anzeigeNamen(studiengang.getId()).values());
-                case "Termin" -> fest(spalte, 70);
-                case "Datum" -> fest(spalte, 105);
-                case "Uhrzeit" -> fest(spalte, 55);
-                case "Ort" -> {
-                    spalte.setMinWidth(ORT_MIN);
-                    spalte.setPrefWidth(ORT_MIN);
-                }
-                case "Verbleibend" -> fest(spalte, 90);
-                case "Versuch" -> fest(spalte, 60);
-                case LernplanText.PLANER_SPALTE -> fest(spalte, HakenSpalte.ANZEIGE_BREITE);
-                case de.studienplaner.service.LernbilanzText.SPALTE -> fest(spalte, BILANZ_BREITE);
-                default -> { }
+            // if/equals statt switch: die Spaltennamen sind je Sprache verschieden (keine konstanten case-Labels)
+            String name = String.valueOf(spalte.getText());
+            if (name.equals(SP_MODUL)) {
+                Formularbausteine.modulSpalteNachKuerzel(spalte, modulService.anzeigeNamen(studiengang.getId()).values());
+            } else if (name.equals(SP_TERMIN)) {
+                fest(spalte, 70);
+            } else if (name.equals(SP_DATUM)) {
+                fest(spalte, 105);
+            } else if (name.equals(SP_UHRZEIT)) {
+                fest(spalte, 55);
+            } else if (name.equals(SP_ORT)) {
+                spalte.setMinWidth(ORT_MIN);
+                spalte.setPrefWidth(ORT_MIN);
+            } else if (name.equals(SP_VERBLEIBEND)) {
+                fest(spalte, 90);
+            } else if (name.equals(SP_VERSUCH)) {
+                fest(spalte, 60);
+            } else if (name.equals(LernplanText.PLANER_SPALTE)) {
+                fest(spalte, HakenSpalte.ANZEIGE_BREITE);
+            } else if (name.equals(de.studienplaner.service.LernbilanzText.SPALTE)) {
+                fest(spalte, BILANZ_BREITE);
             }
         }
         // Bereich Lernen aus (Bereich-Register): die Spalten mit Lern-Daten fehlen, die Daten selbst bleiben.
@@ -516,7 +534,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         VBox box = new VBox(8);
         box.setPadding(new Insets(10));
         box.setStyle("-fx-font-size: 12px;");
-        Label titel = ueberschrift("Aktuelle Klausuren · " + de.studienplaner.service.SemesterName.name(
+        Label titel = ueberschrift(Sprache.t("Aktuelle Klausuren · ", "Current exams · ") +de.studienplaner.service.SemesterName.name(
                 klausurService.aktuellesSemester(studiengang.getId()), klausurService.aktuellesSemester(studiengang.getId()), klausurService.heute()));
         titel.setWrapText(true);
         titel.setStyle("-fx-font-size: 14px; -fx-font-weight: bold;");
@@ -674,7 +692,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
     /** Modul; in Kopfzeilen steht hier die Semesterbezeichnung (11 px fett; das aktuelle Semester dunkelblau). */
     private TableColumn<Eintrag, String> modulSpalte() {
         Map<Long, String> namen = modulService.anzeigeNamen(studiengang.getId());
-        TableColumn<Eintrag, String> spalte = spalte("Modul", e -> e.istKopf() ? e.kopf()
+        TableColumn<Eintrag, String> spalte = spalte(SP_MODUL, e -> e.istKopf() ? e.kopf()
                 : ModulAnzeige.von(e.zeile().modulName(), namen.get(e.zeile().modulId())).text());
         spalte.setCellFactory(s -> new TableCell<>() {
             @Override
@@ -763,7 +781,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
 
     /** "Mo, 12.02.2027"; ohne Datum grau und kursiv "Kein Termin". */
     private TableColumn<Eintrag, Eintrag> datumSpalte() {
-        TableColumn<Eintrag, Eintrag> spalte = spalte("Datum", e -> e);
+        TableColumn<Eintrag, Eintrag> spalte = spalte(SP_DATUM, e -> e);
         spalte.setCellFactory(s -> new TableCell<>() {
             @Override
             protected void updateItem(Eintrag e, boolean leer) {
@@ -774,7 +792,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
                     return;
                 }
                 KlausurZeile z = e.zeile();
-                setText(z.datum() == null ? "Kein Termin" : Datumsformat.datumMitWochentag(z.datum()));
+                setText(z.datum() == null ? Sprache.t("Kein Termin", "No event") : Datumsformat.datumMitWochentag(z.datum()));
                 setStyle(z.datum() == null ? "-fx-text-fill: -token-text-grau; -fx-font-style: italic;" : "");
             }
         });
@@ -783,7 +801,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
 
     /** "Verbleibend": heute, morgen, in 5 Tagen, vor 3 Tagen (rot bei geplantem Versuch). */
     private TableColumn<Eintrag, Eintrag> restSpalte() {
-        TableColumn<Eintrag, Eintrag> spalte = spalte("Verbleibend", e -> e);
+        TableColumn<Eintrag, Eintrag> spalte = spalte(SP_VERBLEIBEND, e -> e);
         spalte.setCellFactory(s -> new TableCell<>() {
             @Override
             protected void updateItem(Eintrag e, boolean leer) {
@@ -832,8 +850,8 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
                         .thenComparing(KlausurZeile::uhrzeit, java.util.Comparator.nullsLast(
                                 java.util.Comparator.<java.time.LocalTime>naturalOrder())))
                 .orElse(null);
-        naechste.setText(naechsteKlausur == null ? "Keine anstehende Klausur eingetragen."
-                : "Nächste Klausur: " + naechsteKlausur.modulName() + " am "
+        naechste.setText(naechsteKlausur == null ? Sprache.t("Keine anstehende Klausur eingetragen.", "No upcoming exam entered.")
+                : Sprache.t("Nächste Klausur: ", "Next exam: ") + naechsteKlausur.modulName() + Sprache.t(" am ", " on ")
                 + Datumsformat.datum(naechsteKlausur.datum()) + " (" + naechsteKlausur.resttageText() + ")");
     }
 
@@ -856,7 +874,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         }
         try {
             LoeschSchutz.ausfuehren(() -> modulService.versuchLoeschen(zeile.versuchId()));
-            nachAktion("Versuch von " + zeile.modulName() + " gelöscht.", Color.GREEN);
+            nachAktion(Sprache.englisch() ? "Attempt of " + zeile.modulName() + " deleted." : "Versuch von " + zeile.modulName() + " gelöscht.", Color.GREEN);
         } catch (IllegalArgumentException fehler) {
             zeigeMeldung(fehler.getMessage(), Color.RED);
         }

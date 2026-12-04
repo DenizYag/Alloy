@@ -40,21 +40,21 @@ public record StatusDaten(LocalDate fertigAm, LocalDate abgeschicktAm, LocalDate
     public static String pruefen(StatusDaten d, LocalDate einsatzDatum, LocalDate heute) {
         for (LocalDate datum : new LocalDate[] {d.fertigAm(), d.abgeschicktAm(), d.erhaltenAm()}) {
             if (datum != null && datum.isAfter(heute)) {
-                return "Ein Datum darf nicht in der Zukunft liegen.";
+                return Sprache.t("Ein Datum darf nicht in der Zukunft liegen.", "A date must not be in the future.");
             }
         }
         if (d.fertigAm() != null && einsatzDatum != null && d.fertigAm().isBefore(einsatzDatum)) {
-            return "Fertig am darf nicht vor dem Einsatz liegen.";
+            return Sprache.t("Fertig am darf nicht vor dem Einsatz liegen.", "Done on must not be before the shift.");
         }
         if (d.fertigAm() != null && d.abgeschicktAm() != null && d.fertigAm().isAfter(d.abgeschicktAm())) {
-            return "Fertig am darf nicht nach Abgeschickt am liegen.";
+            return Sprache.t("Fertig am darf nicht nach Abgeschickt am liegen.", "Done on must not be after Sent on.");
         }
         if (d.abgeschicktAm() != null && d.erhaltenAm() != null && d.abgeschicktAm().isAfter(d.erhaltenAm())) {
-            return "Abgeschickt am darf nicht nach Erhalten am liegen.";
+            return Sprache.t("Abgeschickt am darf nicht nach Erhalten am liegen.", "Sent on must not be after Received on.");
         }
         if (d.fertigAm() != null && d.abgeschicktAm() == null && d.erhaltenAm() != null
                 && d.fertigAm().isAfter(d.erhaltenAm())) {
-            return "Fertig am darf nicht nach Erhalten am liegen.";
+            return Sprache.t("Fertig am darf nicht nach Erhalten am liegen.", "Done on must not be after Received on.");
         }
         return null;
     }

@@ -62,13 +62,13 @@ public class LifestyleService {
     public List<LifestyleKennzahlen.Hinweis> arbeitHinweise(Long profilId) {
         JobService j = jobs.getIfAvailable();
         return j == null ? List.of() : j.werkstudentHinweise(profilId).stream()
-                .map(t -> new LifestyleKennzahlen.Hinweis(LifestyleKennzahlen.Art.ACHTUNG, "Arbeit", t, Navigationsziel.ARBEIT_EINSAETZE)).toList();
+                .map(t -> new LifestyleKennzahlen.Hinweis(LifestyleKennzahlen.Art.ACHTUNG, Sprache.t("Arbeit", "Work"), t, Navigationsziel.ARBEIT_EINSAETZE)).toList();
     }
 
     /** Ein Satz für „Auf einen Blick“, nur wenn diesen Monat ein Budget überschritten ist ({@link BudgetRechnung#uebersichtSatz}). */
     public List<LifestyleKennzahlen.Hinweis> budgetHinweise(Long profilId) {
         return BudgetRechnung.uebersichtSatz(leben.budgetStand(profilId, java.time.YearMonth.from(heute())))
-                .map(t -> List.of(new LifestyleKennzahlen.Hinweis(LifestyleKennzahlen.Art.ACHTUNG, "Finanzen", t, Navigationsziel.FINANZEN)))
+                .map(t -> List.of(new LifestyleKennzahlen.Hinweis(LifestyleKennzahlen.Art.ACHTUNG, Sprache.t("Finanzen", "Finances"), t, Navigationsziel.FINANZEN)))
                 .orElse(List.of());
     }
 
@@ -93,13 +93,13 @@ public class LifestyleService {
         });
         for (Double g : new Double[] {eiweiss, kohlenhydrate, fett}) {
             if (g != null && (g < 0 || g > 2000)) {
-                throw new IllegalArgumentException("Die Gramm liegen zwischen 0 und 2000.");
+                throw new IllegalArgumentException(Sprache.t("Die Gramm liegen zwischen 0 und 2000.", "Grams must be between 0 and 2000."));
             }
         }
         if (datum == null) {
-            throw new IllegalArgumentException("Wähle das Datum.");
+            throw new IllegalArgumentException(Sprache.t("Wähle das Datum.", "Choose the date."));
         }
-        EssenEintrag e = id == null ? new EssenEintrag(profilId) : essen.findById(id).orElseThrow(() -> new IllegalArgumentException("Den Eintrag gibt es nicht mehr."));
+        EssenEintrag e = id == null ? new EssenEintrag(profilId) : essen.findById(id).orElseThrow(() -> new IllegalArgumentException(Sprache.t("Den Eintrag gibt es nicht mehr.", "The entry no longer exists.")));
         e.setDatum(datum);
         e.setName(name.strip().length() > 200 ? name.strip().substring(0, 200) : name.strip());
         e.setKcal(kcal);
@@ -154,7 +154,7 @@ public class LifestyleService {
 
     public void zielSetzen(Long profilId, Ernaehrung.Ziel ziel, double kgJeWoche) {
         if (kgJeWoche < 0 || kgJeWoche > 1.5) {
-            throw new IllegalArgumentException("Wähle 0 bis 1,5 kg je Woche.");
+            throw new IllegalArgumentException(Sprache.t("Wähle 0 bis 1,5 kg je Woche.", "Choose 0 to 1.5 kg per week."));
         }
         einstellungen.datenSetzen(profilId, ZIEL, Ernaehrung.alsText(ziel, kgJeWoche));
     }
@@ -197,7 +197,7 @@ public class LifestyleService {
             throw new IllegalArgumentException(f);
         });
         if (datum == null) {
-            throw new IllegalArgumentException("Wähle das Datum.");
+            throw new IllegalArgumentException(Sprache.t("Wähle das Datum.", "Choose the date."));
         }
         setzen(profilId, datum, anzahl, HAND);
     }
@@ -290,11 +290,11 @@ public class LifestyleService {
     /** @throws IllegalArgumentException bei unmöglichen Werten */
     public void masseSetzen(Long profilId, Masse m) {
         if (m.koerperfett() != null && (m.koerperfett() < 3 || m.koerperfett() > 60)) {
-            throw new IllegalArgumentException("Das Körperfett liegt zwischen 3 und 60 %.");
+            throw new IllegalArgumentException(Sprache.t("Das Körperfett liegt zwischen 3 und 60 %.", "Body fat must be between 3 and 60 %."));
         }
         for (Double cm : new Double[] {m.bauchCm(), m.halsCm(), m.huefteCm()}) {
             if (cm != null && (cm < 20 || cm > 250)) {
-                throw new IllegalArgumentException("Die Maße liegen zwischen 20 und 250 cm.");
+                throw new IllegalArgumentException(Sprache.t("Die Maße liegen zwischen 20 und 250 cm.", "Measurements must be between 20 and 250 cm."));
             }
         }
         einstellungen.datenSetzen(profilId, MASSE, String.join(";", txt(m.koerperfett()), txt(m.bauchCm()), txt(m.halsCm()), txt(m.huefteCm())));
@@ -313,11 +313,11 @@ public class LifestyleService {
     public void bewegungSetzen(Long profilId, BewegungWahl b) {
         for (Integer w : new Integer[] {b.schritte(), b.kraftMinuten(), b.cardioMinuten()}) {
             if (w != null && (w < 0 || w > Schritte.MAX)) {
-                throw new IllegalArgumentException("Der Wert ist zu groß.");
+                throw new IllegalArgumentException(Sprache.t("Der Wert ist zu groß.", "The value is too large."));
             }
         }
         if (b.kraftMinuten() != null && b.kraftMinuten() > 2000 || b.cardioMinuten() != null && b.cardioMinuten() > 2000) {
-            throw new IllegalArgumentException("Höchstens 2000 Minuten je Woche.");
+            throw new IllegalArgumentException(Sprache.t("Höchstens 2000 Minuten je Woche.", "At most 2000 minutes per week."));
         }
         einstellungen.datenSetzen(profilId, BEWEGUNG, String.join(";", b.alltag() == null ? "" : b.alltag().name(), txt(b.schritte()),
                 txt(b.kraftMinuten()), txt(b.cardioMinuten())));
@@ -412,7 +412,7 @@ public class LifestyleService {
             teile.add(m.ernaehrung().toString());
         }
         if (m.unvertraeglich() != null) {
-            teile.add("verträgt nicht: " + m.unvertraeglich());
+            teile.add(Sprache.t("verträgt nicht: ", "intolerant to: ") + m.unvertraeglich());
         }
         return teile.isEmpty() ? java.util.Optional.empty() : java.util.Optional.of(String.join(" · ", teile));
     }

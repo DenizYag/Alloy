@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.LebenRechnung;
 import de.studienplaner.service.PreisPrognose;
@@ -42,18 +44,18 @@ final class WishlistAnsicht extends BorderPane {
     private final Formularbausteine.GrundKnopf hinzufuegen;
     private final Label zuletzt = Formularbausteine.grauerText("");
     /** Runde 10 (Prüfung 22.11.): alle Preise jetzt neu lesen. */
-    final Button aktualisieren = new Button(Symbole.AKTUALISIEREN + " Aktualisieren");
+    final Button aktualisieren = new Button(Symbole.AKTUALISIEREN + Sprache.t(" Aktualisieren", " Refresh"));
     private Long gewaehlt;
 
     WishlistAnsicht(WunschService dienst, Long profilId) {
         this.dienst = dienst;
         this.profilId = profilId;
         setPadding(new Insets(15));
-        Button knopf = new Button(Symbole.HINZUFUEGEN + " Hinzufügen");
+        Button knopf = new Button(Symbole.HINZUFUEGEN + Sprache.t(" Hinzufügen", " Add"));
         knopf.getStyleClass().add("hauptknopf");
         knopf.setOnAction(e -> hinzufuegen());
         hinzufuegen = new Formularbausteine.GrundKnopf(knopf);
-        link.setPromptText("Link einfügen, z. B. von einer Shop-Seite");
+        link.setPromptText(Sprache.t("Link einfügen, z. B. von einer Shop-Seite", "Paste a link, e.g. from a shop page"));
         Formularbausteine.feldBreite(link, Formularbausteine.Feldbreite.LANG);
         link.textProperty().addListener((o, a, b) -> pruefen());
         link.setOnAction(e -> hinzufuegen());
@@ -63,13 +65,13 @@ final class WishlistAnsicht extends BorderPane {
         rollen.setFitToWidth(true);
         rollen.getStyleClass().add("edge-to-edge");
         VBox.setVgrow(rollen, Priority.ALWAYS);
-        aktualisieren.setTooltip(TooltipFabrik.neu("Liest Name und Preis aller Artikel jetzt neu von den Shop-Seiten."));
+        aktualisieren.setTooltip(TooltipFabrik.neu(Sprache.t("Liest Name und Preis aller Artikel jetzt neu von den Shop-Seiten.", "Reads the name and price of all items again from the shop pages now.")));
         aktualisieren.setOnAction(e -> alleLesen());
         Region fussLuecke = new Region();
         HBox.setHgrow(fussLuecke, Priority.ALWAYS);
         HBox fuss = new HBox(8, zuletzt, fussLuecke, aktualisieren);
         fuss.setAlignment(Pos.CENTER_LEFT);
-        VBox links = new VBox(10, LebenBausteine.kopf("Wishlist", Formularbausteine.grauerText("Link einfügen, den Rest liest die App.")),
+        VBox links = new VBox(10, LebenBausteine.kopf("Wishlist", Formularbausteine.grauerText(Sprache.t("Link einfügen, den Rest liest die App.", "Paste a link, the app reads the rest."))),
                 eingabe, rollen, fuss);
         setCenter(links);
         rechts.setPrefWidth(LebenBausteine.RECHTS_BREITE + 80);
@@ -81,7 +83,7 @@ final class WishlistAnsicht extends BorderPane {
     }
 
     private void pruefen() {
-        hinzufuegen.setFehler(link.getText().isBlank() ? "Füg zuerst einen Link ein." : null);
+        hinzufuegen.setFehler(link.getText().isBlank() ? Sprache.t("Füg zuerst einen Link ein.", "Paste a link first.") : null);
     }
 
     boolean hinzufuegen() {
@@ -118,7 +120,7 @@ final class WishlistAnsicht extends BorderPane {
         long mitLink = dienst.liste(profilId).stream().filter(z -> z.link() != null).count();
         HintergrundArbeit.starten(HintergrundArbeit.THREAD, () -> dienst.alleAbrufen(profilId), n -> {
             aktualisieren.setDisable(false);
-            Statusband.zeigen(n == mitLink ? MeldungBox.Typ.ERFOLG : MeldungBox.Typ.HINWEIS, "Preise gelesen: " + n + " von " + mitLink + ".");
+            Statusband.zeigen(n == mitLink ? MeldungBox.Typ.ERFOLG : MeldungBox.Typ.HINWEIS, Sprache.englisch() ? "Prices read: " + n + " of " + mitLink + "." : "Preise gelesen: " + n + " von " + mitLink + ".");
             neuLaden();
         }, f -> {
             aktualisieren.setDisable(false);
@@ -131,7 +133,7 @@ final class WishlistAnsicht extends BorderPane {
         List<WunschService.Zeile> zeilen = dienst.liste(profilId);
         liste.getChildren().clear();
         if (zeilen.isEmpty()) {
-            liste.getChildren().add(Formularbausteine.grauerText("Noch nichts auf der Liste. Füg oben den Link zu deinem ersten Wunsch ein."));
+            liste.getChildren().add(Formularbausteine.grauerText(Sprache.t("Noch nichts auf der Liste. Füg oben den Link zu deinem ersten Wunsch ein.", "Nothing on the list yet. Paste the link to your first wish above.")));
         }
         for (WunschService.Zeile z : zeilen) {
             liste.getChildren().add(zeile(z));
@@ -141,8 +143,8 @@ final class WishlistAnsicht extends BorderPane {
         }
         zeilen.stream().filter(z -> z.id().equals(gewaehlt)).findFirst().ifPresentOrElse(this::detail, () -> rechts.getChildren().clear());
         aktualisieren.setDisable(!dienst.abrufErlaubt(profilId) || zeilen.stream().noneMatch(z -> z.link() != null));
-        zuletzt.setText(!dienst.abrufErlaubt(profilId) ? "Preise abrufen ist aus (Einstellungen › Allgemein)."
-                : dienst.zuletztAbgerufen(profilId).map(t -> "Zuletzt abgerufen: " + ZEIT.format(t)).orElse(""));
+        zuletzt.setText(!dienst.abrufErlaubt(profilId) ? Sprache.t("Preise abrufen ist aus (Einstellungen › Allgemein).", "Fetching prices is off (Settings › General).")
+                : dienst.zuletztAbgerufen(profilId).map(t -> Sprache.t("Zuletzt abgerufen: ", "Last fetched: ") + ZEIT.format(t)).orElse(""));
     }
 
     private VBox zeile(WunschService.Zeile z) {
@@ -158,11 +160,11 @@ final class WishlistAnsicht extends BorderPane {
         woche.getStyleClass().add(z.seitWoche() == null || z.seitWoche().signum() == 0 ? "optionen-erklaerung"
                 : z.seitWoche().signum() < 0 ? "wunsch-billiger" : "wunsch-teurer");
         if (z.seitWoche() != null) {
-            woche.setTooltip(TooltipFabrik.neu("Seit einer Woche"));
+            woche.setTooltip(TooltipFabrik.neu(Sprache.t("Seit einer Woche", "For a week")));
         }
         Region l = new Region();
         HBox.setHgrow(l, Priority.ALWAYS);
-        Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, "Löschen", Formularbausteine.SYMBOL_ROT);
+        Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, Sprache.t("Löschen", "Delete"), Formularbausteine.SYMBOL_ROT);
         weg.setOnAction(e -> {
             if (Formularbausteine.loeschen(de.studienplaner.service.RueckfrageText.artikelLoeschen(z.name()))) {
                 dienst.loeschen(profilId, z.id());
@@ -210,12 +212,13 @@ final class WishlistAnsicht extends BorderPane {
         }
         z.prognose().ifPresentOrElse(p -> {
             if (p.genugDaten()) {
-                rechts.getChildren().add(Formularbausteine.grauerText("Tief " + LebenRechnung.euro(p.tief(), false) + " · Schnitt "
-                        + LebenRechnung.euro(p.schnitt(), false) + " · Hoch " + LebenRechnung.euro(p.hoch(), false) + " (" + PreisPrognose.TAGE
-                        + " Tage)"));
+                rechts.getChildren().add(Formularbausteine.grauerText((Sprache.englisch() ? "Low " : "Tief ") + LebenRechnung.euro(p.tief(), false)
+                        + (Sprache.englisch() ? " · Average " : " · Schnitt ") + LebenRechnung.euro(p.schnitt(), false)
+                        + (Sprache.englisch() ? " · High " : " · Hoch ") + LebenRechnung.euro(p.hoch(), false) + " (" + PreisPrognose.TAGE
+                        + Sprache.t(" Tage)", " days)")));
             } else {
-                rechts.getChildren().add(Formularbausteine.grauerText("Preis heute " + LebenRechnung.euro(p.aktuell(), false)
-                        + ". Der Verlauf erscheint nach ein paar Tagen."));
+                rechts.getChildren().add(Formularbausteine.grauerText(Sprache.t("Preis heute ", "Price today ") + LebenRechnung.euro(p.aktuell(), false)
+                        + Sprache.t(". Der Verlauf erscheint nach ein paar Tagen.", ". The history appears after a few days.")));
             }
             Label satz = new Label(p.satz());
             satz.setWrapText(true);
@@ -225,11 +228,11 @@ final class WishlistAnsicht extends BorderPane {
                 Button aufgabe = new Button(AnsichtText.ALS_AUFGABE_IN_DEN_KALENDER);
                 aufgabe.setOnAction(e -> {
                     dienst.alsAufgabe(profilId, z.id());
-                    Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Aufgabe „Kaufen: " + z.name() + "“ im Kalender.");
+                    Statusband.zeigen(MeldungBox.Typ.ERFOLG, Sprache.englisch() ? "Task “Buy: " + z.name() + "” is in the calendar." : "Aufgabe „Kaufen: " + z.name() + "“ im Kalender.");
                 });
                 rechts.getChildren().add(aufgabe);
             }
-        }, () -> rechts.getChildren().add(Formularbausteine.grauerText(z.abrufText().isEmpty() ? "Noch kein Preis." : z.abrufText())));
+        }, () -> rechts.getChildren().add(Formularbausteine.grauerText(z.abrufText().isEmpty() ? Sprache.t("Noch kein Preis.", "No price yet.") : z.abrufText())));
         rechts.getChildren().add(handPreis(z.id()));
         if (z.plan() != null) {
             Label plan = new Label((z.plan().passt() ? "" : Symbole.WARNUNG + " ") + z.plan().satz());
@@ -242,12 +245,12 @@ final class WishlistAnsicht extends BorderPane {
     /** Preis von Hand für heute, wenn der Shop ihn nicht automatisch hergibt (auch aus der Zwischenablage eingefügt, z. B. „47,99 €“). */
     private VBox handPreis(Long id) {
         TextField feld = new TextField();
-        feld.setPromptText("z. B. 47,99");
+        feld.setPromptText(Sprache.t("z. B. 47,99", "e.g. 47.99"));
         Formularbausteine.feldBreite(feld, Formularbausteine.Feldbreite.KURZ);
         Button knopf = new Button(AnsichtText.PREIS_EINTRAGEN);
         Formularbausteine.GrundKnopf eintragen = new Formularbausteine.GrundKnopf(knopf);
-        eintragen.setFehler("Gib zuerst einen Preis ein.");
-        feld.textProperty().addListener((o, a, b) -> eintragen.setFehler(b.isBlank() ? "Gib zuerst einen Preis ein." : null));
+        eintragen.setFehler(Sprache.t("Gib zuerst einen Preis ein.", "Enter a price first."));
+        feld.textProperty().addListener((o, a, b) -> eintragen.setFehler(b.isBlank() ? Sprache.t("Gib zuerst einen Preis ein.", "Enter a price first.") : null));
         Runnable speichern = () -> {
             if (eintragen.fehler() != null) {
                 FehlerKonzept.amKnopf(eintragen.fehler(), eintragen);
@@ -259,7 +262,7 @@ final class WishlistAnsicht extends BorderPane {
                 FehlerKonzept.amFeld(feld, falsch.getMessage(), eintragen);
                 return;
             }
-            Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Preis für heute eingetragen.");
+            Statusband.zeigen(MeldungBox.Typ.ERFOLG, Sprache.t("Preis für heute eingetragen.", "Price for today saved."));
             neuLaden();
         };
         knopf.setOnAction(e -> speichern.run());

@@ -26,39 +26,44 @@ public final class StammdatenPlausibilitaet {
         boolean verheiratet = s.verheiratet();
         if (klasse != null && s.familienstand() != null) {
             if (!verheiratet && klasse >= 3 && klasse <= 5) {
-                w.add("Steuerklasse III, IV und V gibt es nur für Verheiratete.");
+                w.add(Sprache.t("Steuerklasse III, IV und V gibt es nur für Verheiratete.", "Tax classes III, IV and V exist only for married people."));
             } else if (verheiratet && (klasse == 1 || klasse == 2)) {
-                w.add("Verheiratet: meist Steuerklasse IV, sonst III oder V.");
+                w.add(Sprache.t("Verheiratet: meist Steuerklasse IV, sonst III oder V.", "Married: usually tax class IV, otherwise III or V."));
             }
         }
         if (klasse != null && klasse == 2 && (s.kinder() == null || s.kinder() == 0)) {
-            w.add("Steuerklasse II gibt es nur mit Kind.");
+            w.add(Sprache.t("Steuerklasse II gibt es nur mit Kind.", "Tax class II exists only with a child."));
         }
         if (s.beschaeftigung() == Stammdaten.Beschaeftigung.WERKSTUDENT && Boolean.FALSE.equals(s.rentenpflicht())) {
-            w.add("Als Werkstudent bist du rentenversicherungspflichtig.");
+            w.add(Sprache.t("Als Werkstudent bist du rentenversicherungspflichtig.", "As a working student you pay into pension insurance."));
         }
         SteuerWerte.Foerderung f = SteuerWerte.foerderung(heute.getYear());
         if (s.kv() == Stammdaten.Krankenversicherung.FAMILIE && s.bruttoJahr() != null) {
             double grenze = s.beschaeftigung() == Stammdaten.Beschaeftigung.MINIJOB ? f.famVersMinijob() : f.famVersGrenze();
             if (s.bruttoJahr() / 12 > grenze) {
-                w.add("Familienversichert geht nur bis " + FinanzPrognose.euro(grenze) + " im Monat. Darüber brauchst du eine eigene Versicherung.");
+                w.add(Sprache.englisch() ? "Family insurance works only up to " + FinanzPrognose.euro(grenze) + " per month. Above that you need your own insurance."
+                        : "Familienversichert geht nur bis " + FinanzPrognose.euro(grenze) + " im Monat. Darüber brauchst du eine eigene Versicherung.");
             }
         }
         Stammdaten.Mehr m = s.mehr();
         boolean bafoeg = m.bafoegBetrag() != null && m.bafoegBetrag() > 0;
         if (bafoeg && m.bafoegBis() != null && !m.bafoegBis().isBefore(heute) && m.bafoegBis().isBefore(heute.plusMonths(2))) {
-            w.add("Dein BAföG endet am " + TAG.format(m.bafoegBis()) + ": Folgeantrag stellen.");
+            w.add(Sprache.englisch() ? "Your BAföG ends on " + TAG.format(m.bafoegBis()) + ": apply for the next period."
+                    : "Dein BAföG endet am " + TAG.format(m.bafoegBis()) + ": Folgeantrag stellen.");
         }
         if (bafoeg && m.bafoegBetrag() > f.bafoegHoechst()) {
-            w.add("Das ist mehr als der BAföG-Höchstsatz (" + FinanzPrognose.euro(f.bafoegHoechst()) + ").");
+            w.add(Sprache.englisch() ? "That is more than the maximum BAföG rate (" + FinanzPrognose.euro(f.bafoegHoechst()) + ")."
+                    : "Das ist mehr als der BAföG-Höchstsatz (" + FinanzPrognose.euro(f.bafoegHoechst()) + ").");
         }
         Integer hoechst = m.bafoegHoechstdauer() != null ? m.bafoegHoechstdauer() : regelstudienzeit;
         if (bafoeg && hoechst != null && fachsemester != null && fachsemester >= hoechst) {
-            w.add("Die Förderungshöchstdauer (" + hoechst + " Semester) endet mit diesem Semester. Danach gibt es kein BAföG mehr.");
+            w.add(Sprache.englisch() ? "The maximum funding period (" + hoechst + " semesters) ends with this semester. After that there is no BAföG."
+                    : "Die Förderungshöchstdauer (" + hoechst + " Semester) endet mit diesem Semester. Danach gibt es kein BAföG mehr.");
         }
         if (Boolean.TRUE.equals(m.kindergeld())) {
             s.alter(heute).filter(a -> a >= f.kindergeldBisAlter()).ifPresent(a ->
-                    w.add("Kindergeld gibt es im Studium nur bis zum " + f.kindergeldBisAlter() + ". Geburtstag."));
+                    w.add(Sprache.englisch() ? "Child benefit during studies is paid only until age " + f.kindergeldBisAlter() + "."
+                            : "Kindergeld gibt es im Studium nur bis zum " + f.kindergeldBisAlter() + ". Geburtstag."));
         }
         return w;
     }

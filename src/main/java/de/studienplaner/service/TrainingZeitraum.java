@@ -17,7 +17,8 @@ import java.util.Set;
 public final class TrainingZeitraum {
 
     public enum Einheit {
-        WOCHE("Wochen", "diese Woche", "zu letzter Woche"), MONAT("Monate", "diesen Monat", "zum letzten Monat");
+        WOCHE(Sprache.t("Wochen", "Weeks"), Sprache.t("diese Woche", "this week"), Sprache.t("zu letzter Woche", "vs. last week")),
+        MONAT(Sprache.t("Monate", "Months"), Sprache.t("diesen Monat", "this month"), Sprache.t("zum letzten Monat", "vs. last month"));
 
         private final String mehrzahl;
         private final String jetzt;
@@ -49,13 +50,13 @@ public final class TrainingZeitraum {
     public record Veraenderung(double jetzt, double vorher, Integer prozent) {
         public String text() {
             if (prozent == null) {
-                return jetzt > 0 ? "neu" : "–";
+                return jetzt > 0 ? Sprache.t("neu", "new") : "–";
             }
-            return prozent > 0 ? "▲ +" + prozent + " %" : prozent < 0 ? "▼ −" + -prozent + " %" : "● gleich";
+            return prozent > 0 ? "▲ +" + prozent + " %" : prozent < 0 ? "▼ −" + -prozent + " %" : Sprache.t("● gleich", "● same");
         }
     }
 
-    private static final DateTimeFormatter MONAT = DateTimeFormatter.ofPattern("MMM", Locale.GERMAN);
+    private static final DateTimeFormatter MONAT = DateTimeFormatter.ofPattern("MMM", Sprache.locale());
 
     private TrainingZeitraum() {
     }

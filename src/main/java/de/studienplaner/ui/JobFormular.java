@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.model.Verguetung;
 import de.studienplaner.service.ArbeitRechnung;
 import de.studienplaner.service.StandardDatum;
@@ -47,14 +49,14 @@ final class JobFormular extends VBox implements TrackerFormular {
     private final Runnable beiAbbrechen;
     private final Consumer<Long> loeschenAnfrage;
 
-    private final Label kopf = Formularbausteine.ueberschrift("Job-Profil hinzufügen");
+    private final Label kopf = Formularbausteine.ueberschrift(Sprache.t("Job-Profil hinzufügen", "Add job profile"));
     private final TextField name = new TextField();
     private final TextField arbeitgeber = new TextField();
     // Vergütung, Berechnung und die dazu passenden Felder: dieselbe Komponente wie im Block "Neues Job-Profil".
     private final VerguetungFelder verguetung = new VerguetungFelder(true, this::freigabeAktualisieren);
     private final DatePicker seit = new DatePicker();
     private final DatePicker bis = new DatePicker();
-    private final SchalterZelle festeZeiten = new SchalterZelle("Feste Zeiten");
+    private final SchalterZelle festeZeiten = new SchalterZelle(Sprache.t("Feste Zeiten", "Fixed times"));
     private final List<ToggleButton> tage = WOCHE.stream().map(KalenderFormular::tagesKnopf).toList();
     private final TextField von = new TextField();
     private final TextField bisUhr = new TextField();
@@ -89,11 +91,11 @@ final class JobFormular extends VBox implements TrackerFormular {
 
         // Runde 8: Hinweise aus den Stammdaten (Minijob-Grenze, Mindestlohn, 20 Stunden als Werkstudent)
         verguetung.grenzenSetzen(service.beschaeftigung(studiengangId).orElse(null), java.time.LocalDate.now().getYear());
-        name.setPromptText("z. B. Kellner");
-        arbeitgeber.setPromptText("z. B. Café Sonne"); // Pflicht: kein "optional"
+        name.setPromptText(Sprache.t("z. B. Kellner", "e.g. Waiter"));
+        arbeitgeber.setPromptText(Sprache.t("z. B. Café Sonne", "e.g. Café Sun")); // Pflicht: kein "optional"
         KalenderFormular.datumFeldEinrichten(seit);
         KalenderFormular.datumFeldEinrichten(bis);
-        Formularbausteine.optional(bis, "Leer = das Job-Profil läuft noch.");
+        Formularbausteine.optional(bis, Sprache.t("Leer = das Job-Profil läuft noch.", "Empty = the job profile is still running."));
         Formularbausteine.uhrzeitFeldEinrichten(von, true);
         Formularbausteine.uhrzeitFeldEinrichten(bisUhr, true);
         Formularbausteine.optional(von); // optionale Uhrzeiten: Platzhalter "optional" statt "00:00"
@@ -113,28 +115,28 @@ final class JobFormular extends VBox implements TrackerFormular {
                 return null;
             }
         });
-        Formularbausteine.optional(kommentar, "Höchstens 300 Zeichen.");
+        Formularbausteine.optional(kommentar, Sprache.t("Höchstens 300 Zeichen.", "At most 300 characters."));
         kommentar.setPrefRowCount(3);
         kommentar.setWrapText(true);
 
         HBox tageZeile = KalenderFormular.tageZeile(tage);
-        festeBox = new VBox(8, feld("Wochentage", tageZeile), new HBox(10, feld("von", von), feld("bis", bisUhr)),
-                feld("Ort", ort));
+        festeBox = new VBox(8, feld(Sprache.t("Wochentage", "Weekdays"), tageZeile), new HBox(10, feld(Sprache.t("von", "from"), von), feld(Sprache.t("bis", "to"), bisUhr)),
+                feld(Sprache.t("Ort", "Place"), ort));
 
         for (ToggleButton knopf : tage) {
             knopf.selectedProperty().addListener((o, alt, neu) -> freigabeAktualisieren());
         }
         name.textProperty().addListener((o, alt, neu) -> freigabeAktualisieren());
         arbeitgeber.textProperty().addListener((o, alt, neu) -> freigabeAktualisieren());
-        Formularbausteine.optional(seit, "Leer = Datum des ersten Einsatzes.");
+        Formularbausteine.optional(seit, Sprache.t("Leer = Datum des ersten Einsatzes.", "Empty = date of the first shift."));
         festeZeiten.selectedProperty().addListener((o, alt, neu) -> festeZeitenGeaendert(alt, neu));
         // Von-Bis-Paare (VonBisFelder): Beschäftigt seit/bis und die festen Zeiten von/bis.
-        VonBisFelder.datumsPaar(seit, bis, "Beschäftigt seit", "Beschäftigt bis", () -> true);
-        VonBisFelder.zeitPaar(von, bisUhr, "Von", "Bis", () -> true, true); // P7: Nachtschicht erlaubt
+        VonBisFelder.datumsPaar(seit, bis, Sprache.t("Beschäftigt seit", "Employed since"), Sprache.t("Beschäftigt bis", "Employed until"), () -> true);
+        VonBisFelder.zeitPaar(von, bisUhr, Sprache.t("Von", "From"), Sprache.t("Bis", "To"), () -> true, true); // P7: Nachtschicht erlaubt
 
-        getChildren().addAll(kopf, feld("Name", name), feld("Arbeitgeber", arbeitgeber),
-                verguetung, feld("Beschäftigt seit", seit),
-                feld("Beschäftigt bis", bis), wegFeld(), festeZeiten, festeBox, feld("Kommentar", kommentar), knopfBereich);
+        getChildren().addAll(kopf, feld(Sprache.t("Name", "Name"), name), feld(Sprache.t("Arbeitgeber", "Employer"), arbeitgeber),
+                verguetung, feld(Sprache.t("Beschäftigt seit", "Employed since"), seit),
+                feld(Sprache.t("Beschäftigt bis", "Employed until"), bis), wegFeld(), festeZeiten, festeBox, feld(Sprache.t("Kommentar", "Comment"), kommentar), knopfBereich);
         neu();
     }
 
@@ -145,7 +147,7 @@ final class JobFormular extends VBox implements TrackerFormular {
         laedt = true;
         bearbeiteteId = null;
         bearbeiteterName = null;
-        kopf.setText("Job-Profil hinzufügen");
+        kopf.setText(Sprache.t("Job-Profil hinzufügen", "Add job profile"));
         name.setText("");
         arbeitgeber.setText("");
         verguetung.leeren();
@@ -173,7 +175,7 @@ final class JobFormular extends VBox implements TrackerFormular {
         JobEingabe e = zeile.eingabe();
         bearbeiteteId = zeile.id();
         bearbeiteterName = zeile.name();
-        kopf.setText("Job-Profil bearbeiten");
+        kopf.setText(Sprache.t("Job-Profil bearbeiten", "Edit job profile"));
         name.setText(e.name());
         arbeitgeber.setText(e.arbeitgeber() == null ? "" : e.arbeitgeber());
         verguetung.setzen(e.verguetung(), e.gehaltsart(), e.stundenlohn(), e.einheitMinuten(), e.monatsgehalt(),
@@ -228,7 +230,7 @@ final class JobFormular extends VBox implements TrackerFormular {
             return;
         }
         if (!jetzt && alt && festeWerteVorhanden()
-                && !Formularbausteine.bestaetigen(de.studienplaner.service.RueckfrageText.FESTE_ZEITEN_VERWERFEN, "Verwerfen", "Abbrechen", true)) {
+                && !Formularbausteine.bestaetigen(de.studienplaner.service.RueckfrageText.FESTE_ZEITEN_VERWERFEN, Sprache.t("Verwerfen", "Discard"), Sprache.t("Abbrechen", "Cancel"), true)) {
             laedt = true;
             festeZeiten.setSelected(true);
             laedt = false;
@@ -247,9 +249,9 @@ final class JobFormular extends VBox implements TrackerFormular {
     }
 
     private void knoepfeSetzen() {
-        HBox knoepfe = Formularbausteine.formularKnoepfe(bearbeiteteId == null ? "Speichern" : "Aktualisieren",
+        HBox knoepfe = Formularbausteine.formularKnoepfe(bearbeiteteId == null ? Sprache.t("Speichern", "Save") : Sprache.t("Aktualisieren", "Update"),
                 this::speichern, beiAbbrechen, bearbeiteteId == null ? null : () -> loeschenAnfrage.accept(bearbeiteteId),
-                "Job-Profil löschen", null);
+                Sprache.t("Job-Profil löschen", "Delete job profile"), null);
         speichernKnopf = (Formularbausteine.GrundKnopf) knoepfe.getChildren().get(0);
         knopfBereich.getChildren().setAll(knoepfe);
         freigabeAktualisieren();
@@ -340,8 +342,9 @@ final class JobFormular extends VBox implements TrackerFormular {
             JobEingabe eingabe = eingabeLesen();
             JobZeile gespeichert = bearbeiteteId == null ? service.jobAnlegen(studiengangId, eingabe)
                     : service.jobAendern(bearbeiteteId, eingabe);
-            nachSpeichern.accept("Job-Profil '" + gespeichert.name() + "' "
-                    + (bearbeiteteId == null ? "angelegt." : "geändert."));
+            nachSpeichern.accept(Sprache.englisch()
+                    ? "Job profile '" + gespeichert.name() + "' " + (bearbeiteteId == null ? "created." : "changed.")
+                    : "Job-Profil '" + gespeichert.name() + "' " + (bearbeiteteId == null ? "angelegt." : "geändert."));
             return true;
         } catch (IllegalArgumentException fehler) {
             if (Datumsformat.DATUM_UNGUELTIG.equals(fehler.getMessage())) {

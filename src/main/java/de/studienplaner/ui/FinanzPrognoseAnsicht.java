@@ -4,6 +4,7 @@ import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.FinanzPrognose;
 import de.studienplaner.service.LebenRechnung;
 import de.studienplaner.service.LebenService;
+import de.studienplaner.service.Sprache;
 import de.studienplaner.service.VermoegenTipps;
 import de.studienplaner.service.LebenService.PlanZeile;
 import javafx.collections.FXCollections;
@@ -38,9 +39,14 @@ import java.util.Optional;
  */
 final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
 
-    static final String HINWEIS = "Eine Rechnung, keine Anlageberatung. Zins und Rendite bleiben in der Rechnung gleich; Steuern und Gebühren fehlen.";
-    static final String HINWEIS_SPAREN = "Eine Rechnung, keine Anlageberatung. Rendite bleibt in der Rechnung gleich; Kosten nur, wenn du sie einträgst;"
-            + " Steuern fehlen.";
+    static final String HINWEIS = Sprache.t("Eine Rechnung, keine Anlageberatung. Zins und Rendite bleiben in der Rechnung gleich; Steuern und Gebühren fehlen.",
+            "A calculation, not investment advice. Interest and return stay the same in the calculation; taxes and fees are missing.");
+    static final String HINWEIS_SPAREN = Sprache.t("Eine Rechnung, keine Anlageberatung. Rendite bleibt in der Rechnung gleich; Kosten nur, wenn du sie einträgst;"
+            + " Steuern fehlen.", "A calculation, not investment advice. The return stays the same in the calculation; costs only if you enter them;"
+            + " taxes are missing.");
+    /** Namen der Linien im Vermögens-Diagramm; Legende und Linien-Map müssen dieselben Texte nutzen. */
+    private static final String VERMOEGEN = Sprache.t("Vermögen", "Wealth");
+    private static final String EINGEZAHLT = Sprache.t("Eingezahlt", "Paid in");
 
     private final LebenService dienst;
     private final Long profilId;
@@ -74,13 +80,13 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
     private boolean horizontLaedt;
     /** Runde 6: für welche Kredite gerechnet wird (alle oder einer) und die Empfehlung aus den Kontodaten dazu. */
     private final javafx.scene.control.ComboBox<String> kreditWahl = new javafx.scene.control.ComboBox<>();
-    static final String ALLE_KREDITE = "Alle Kredite";
+    static final String ALLE_KREDITE = Sprache.t("Alle Kredite", "All loans");
     private final VBox empfehlungBox = new VBox(6);
     /** Runde 6, Vermögensaufbau: welche Sparpläne gerechnet werden und welches Girokonto „Infos zu deiner Situation“ nimmt. */
     private final javafx.scene.control.ComboBox<String> planWahl = new javafx.scene.control.ComboBox<>();
     private final javafx.scene.control.ComboBox<String> kontoWahl = new javafx.scene.control.ComboBox<>();
-    static final String ALLE_PLAENE = "Alle Sparpläne";
-    static final String ALLE_KONTEN = "Alle Konten";
+    static final String ALLE_PLAENE = Sprache.t("Alle Sparpläne", "All savings plans");
+    static final String ALLE_KONTEN = Sprache.t("Alle Konten", "All accounts");
     private final TableView<PlanZeile> tabelle = new TableView<>();
     private final VBox links = new VBox(10);
     private Formularbausteine.GrundKnopf speichern;
@@ -100,14 +106,17 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         } else {
             dienst.bafoegDarlehenText(profilId).ifPresent(t -> hinweis.setText(HINWEIS + " " + t)); // Runde 10 (4.6)
         }
-        setTop(LebenBausteine.kopf(kredit ? "Kredite" : "Vermögensaufbau", hinweis));
+        setTop(LebenBausteine.kopf(kredit ? Sprache.t("Kredite", "Loans") : Sprache.t("Vermögensaufbau", "Wealth building"), hinweis));
         setCenter(links);
         if (kredit) {
             setRight(rechts());
         } else {
-            depotFeld = new Ablagefeld("DEPOT IMPORTIEREN", "Trade Republic: Transaktionsexport (CSV)", List.of(".csv", ".txt"), this::depotWaehlen,
+            depotFeld = new Ablagefeld(Sprache.t("DEPOT IMPORTIEREN", "IMPORT PORTFOLIO"), Sprache.t("Trade Republic: Transaktionsexport (CSV)", "Trade Republic: transaction export (CSV)"),
+                    List.of(".csv", ".txt"), this::depotWaehlen,
                     dateien -> depotImportieren(dateien.get(0)));
-            javafx.scene.control.Tooltip.install(depotFeld, TooltipFabrik.neu("Trade Republic: Profil › Kontoauszüge › Transaktionsexport (CSV).\nWird"
+            javafx.scene.control.Tooltip.install(depotFeld, TooltipFabrik.neu(Sprache.englisch()
+                    ? "Trade Republic: Profile › Statements › Transaction export (CSV).\nBecomes the savings plan “" + LebenService.DEPOT_PLAN + "”, nothing twice."
+                    : "Trade Republic: Profil › Kontoauszüge › Transaktionsexport (CSV).\nWird"
                     + " zum Sparplan „" + LebenService.DEPOT_PLAN + "“, nichts doppelt."));
             setRight(LebenBausteine.rechtsMitAblage(depotFeld, rechts()));
         }
@@ -121,11 +130,11 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
     }
 
     private Node rechts() {
-        name.setPromptText(kredit ? "z. B. Studienkredit" : "z. B. Laptop oder Depot");
-        betrag.setPromptText(kredit ? "z. B. 8.000" : "leer = kein Ziel");
-        start.setPromptText("z. B. 500");
-        zins.setPromptText(kredit ? "z. B. 4,5" : "0 = ohne Zinsen");
-        monatlich.setPromptText("z. B. 150");
+        name.setPromptText(kredit ? Sprache.t("z. B. Studienkredit", "e.g. Student loan") : Sprache.t("z. B. Laptop oder Depot", "e.g. Laptop or portfolio"));
+        betrag.setPromptText(kredit ? Sprache.t("z. B. 8.000", "e.g. 8,000") : Sprache.t("leer = kein Ziel", "empty = no goal"));
+        start.setPromptText(Sprache.t("z. B. 500", "e.g. 500"));
+        zins.setPromptText(kredit ? Sprache.t("z. B. 4,5", "e.g. 4.5") : Sprache.t("0 = ohne Zinsen", "0 = no interest"));
+        monatlich.setPromptText(Sprache.t("z. B. 150", "e.g. 150"));
         for (TextField f : List.of(name, betrag, start, zins, monatlich, kaufkosten, laufend)) {
             f.textProperty().addListener((o, a, n) -> pruefen());
         }
@@ -137,10 +146,11 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         live.getStyleClass().add("leben-wert");
         HBox knoepfe = Formularbausteine.formularKnoepfe(this::speichern, this::leeren, null, "", null);
         speichern = Formularbausteine.speichernKnopf(knoepfe);
-        VBox box = new VBox(8, KalenderFormular.feld("Name", name));
+        VBox box = new VBox(8, KalenderFormular.feld(Sprache.t("Name", "Name"), name));
         if (kredit) {
-            box.getChildren().addAll(KalenderFormular.feld("Restschuld (€)", betrag), KalenderFormular.feld("Sollzins (% im Jahr)", zins),
-                    zinsSchaetzer(), KalenderFormular.feld("Rate im Monat (€), Zinsen und Tilgung", monatlich));
+            box.getChildren().addAll(KalenderFormular.feld(Sprache.t("Restschuld (€)", "Remaining debt (€)"), betrag),
+                    KalenderFormular.feld(Sprache.t("Sollzins (% im Jahr)", "Interest rate (% per year)"), zins),
+                    zinsSchaetzer(), KalenderFormular.feld(Sprache.t("Rate im Monat (€), Zinsen und Tilgung", "Payment per month (€), interest and repayment"), monatlich));
         } else {
             anlage.getItems().setAll(FinanzPrognose.Anlageart.values());
             anlage.setConverter(new javafx.util.StringConverter<>() {
@@ -154,7 +164,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
                     return null;
                 }
             });
-            Formularbausteine.platzhalterAuswahl(anlage, "Wie legst du an?");
+            Formularbausteine.platzhalterAuswahl(anlage, Sprache.t("Wie legst du an?", "How do you invest?"));
             anlage.setMaxWidth(Double.MAX_VALUE);
             anlage.valueProperty().addListener((o, alt, neu) -> anlageGewaehlt(alt, neu));
             anlageHinweis.setWrapText(true);
@@ -162,17 +172,18 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
             Formularbausteine.sichtbar(anlageHinweis, false);
             KalenderFormular.datumFeldEinrichten(zielDatum);
             Formularbausteine.optional(zielDatum, de.studienplaner.service.SparzielText.DATUM_HILFE);
-            box.getChildren().addAll(KalenderFormular.feld("Zielbetrag (€), leer = reiner Vermögensaufbau", betrag),
+            box.getChildren().addAll(KalenderFormular.feld(Sprache.t("Zielbetrag (€), leer = reiner Vermögensaufbau", "Target amount (€), empty = pure wealth building"), betrag),
                     KalenderFormular.feld(de.studienplaner.service.SparzielText.DATUM_FELD, zielDatum),
-                    KalenderFormular.feld("Anlageart", anlage), anlageHinweis,
-                    KalenderFormular.feld("Schon vorhanden (€)", start),
-                    paar(KalenderFormular.feld("Sparrate im Monat (€)", monatlich), KalenderFormular.feld("Rendite (% im Jahr)", zins)), kostenZeile());
+                    KalenderFormular.feld(Sprache.t("Anlageart", "Investment type"), anlage), anlageHinweis,
+                    KalenderFormular.feld(Sprache.t("Schon vorhanden (€)", "Already saved (€)"), start),
+                    paar(KalenderFormular.feld(Sprache.t("Sparrate im Monat (€)", "Savings per month (€)"), monatlich),
+                            KalenderFormular.feld(Sprache.t("Rendite (% im Jahr)", "Return (% per year)"), zins)), kostenZeile());
         }
         box.getChildren().addAll(live, knoepfe);
-        spalte = new Klappspalte(kredit ? "Kredit anlegen" : "Sparplan anlegen", box);
+        spalte = new Klappspalte(kredit ? Sprache.t("Kredit anlegen", "Add loan") : Sprache.t("Sparplan anlegen", "Add savings plan"), box);
         if (kredit) {
-            spalte.abschnitt("Empfehlung", empfehlungBox, false); // Runde 7: Wunschtermin gleich darunter, nicht am unteren Rand
-            spalte.abschnitt("Wunschtermin", zielBox, false); // „Schuldenfrei bis“ füllt krediteZeigen, sobald es Kredite gibt
+            spalte.abschnitt(Sprache.t("Empfehlung", "Recommendation"), empfehlungBox, false); // Runde 7: Wunschtermin gleich darunter, nicht am unteren Rand
+            spalte.abschnitt(Sprache.t("Wunschtermin", "Target date"), zielBox, false); // „Schuldenfrei bis“ füllt krediteZeigen, sobald es Kredite gibt
         } else {
             // die Hinweise aus deinen Zahlen: groß, solange das Formular zu ist; sie scrollen in sich (nichts wird abgeschnitten)
             javafx.scene.control.ScrollPane rollen = new javafx.scene.control.ScrollPane(tippBox);
@@ -180,7 +191,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
             rollen.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
             rollen.getStyleClass().addAll("edge-to-edge", "klapp-rollen");
             rollen.setMinHeight(120);
-            spalte.abschnitt("Infos zu deiner Situation", rollen, true);
+            spalte.abschnitt(Sprache.t("Infos zu deiner Situation", "Info on your situation"), rollen, true);
         }
         spalte.setPrefWidth(LebenBausteine.RECHTS_BREITE);
         spalte.setMinWidth(LebenBausteine.RECHTS_BREITE);
@@ -213,7 +224,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
     }
 
     private void depotWaehlen() {
-        List<java.io.File> d = LifestyleImporte.waehlen(this, "Depot-Export wählen", "Transaktionsexport (CSV)", List.of(".csv", ".txt"));
+        List<java.io.File> d = LifestyleImporte.waehlen(this, Sprache.t("Depot-Export wählen", "Choose portfolio export"), Sprache.t("Transaktionsexport (CSV)", "Transaction export (CSV)"),List.of(".csv", ".txt"));
         if (!d.isEmpty()) {
             depotImportieren(d.get(0));
         }
@@ -223,17 +234,19 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
     void depotImportieren(java.io.File datei) {
         try {
             if (datei.length() > 20L * 1024 * 1024) {
-                throw new IllegalArgumentException("Die Datei ist größer als 20 MB.");
+                throw new IllegalArgumentException(Sprache.t("Die Datei ist größer als 20 MB.", "The file is larger than 20 MB."));
             }
             de.studienplaner.service.DepotImport.Ergebnis e = de.studienplaner.service.DepotImport.lesen(
                     de.studienplaner.service.NotizDatei.text(java.nio.file.Files.readAllBytes(datei.toPath())));
             boolean neu = dienst.depotUebernehmen(profilId, e);
             // P6: die Meldung nennt keine Beträge (Finanzdaten); sie stehen in der Seite
-            Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Sparplan „" + LebenService.DEPOT_PLAN + "“ " + (neu ? "angelegt" : "aktualisiert") + " ("
+            Statusband.zeigen(MeldungBox.Typ.ERFOLG, Sprache.englisch()
+                    ? "Savings plan “" + LebenService.DEPOT_PLAN + "” " + (neu ? "created" : "updated") + " (" + e.kaeufe() + " purchases)."
+                    : "Sparplan „" + LebenService.DEPOT_PLAN + "“ " + (neu ? "angelegt" : "aktualisiert") + " ("
                     + e.kaeufe() + " Käufe).");
             neuLaden();
         } catch (java.io.IOException nichtLesbar) {
-            FehlerKonzept.amKnopf("Die Datei ließ sich nicht lesen.", depotFeld);
+            FehlerKonzept.amKnopf(Sprache.t("Die Datei ließ sich nicht lesen.", "The file could not be read."), depotFeld);
         } catch (IllegalArgumentException falsch) {
             FehlerKonzept.amKnopf(falsch.getMessage(), depotFeld);
         }
@@ -241,9 +254,11 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
 
     /** Kosten nebeneinander (spart Höhe): je Kauf in Euro und laufend in Prozent; beide schlägt die Anlageart vor. */
     private Node kostenZeile() {
-        javafx.scene.layout.GridPane zeile = paar(KalenderFormular.feld("Kosten je Kauf (€)", kaufkosten), KalenderFormular.feld("Kosten im Jahr (%)", laufend));
-        javafx.scene.control.Tooltip.install(zeile, TooltipFabrik.neu("Je Kauf: Ordergebühr je Sparrate.\nIm Jahr: z. B."
-                + " TER eines ETF; mindert die Rendite."));
+        javafx.scene.layout.GridPane zeile = paar(KalenderFormular.feld(Sprache.t("Kosten je Kauf (€)", "Cost per purchase (€)"), kaufkosten),
+                KalenderFormular.feld(Sprache.t("Kosten im Jahr (%)", "Cost per year (%)"), laufend));
+        javafx.scene.control.Tooltip.install(zeile, TooltipFabrik.neu(Sprache.t("Je Kauf: Ordergebühr je Sparrate.\nIm Jahr: z. B."
+                + " TER eines ETF; mindert die Rendite.", "Per purchase: order fee per savings instalment.\nPer year: e.g."
+                + " TER of an ETF; reduces the return.")));
         return zeile;
     }
 
@@ -270,7 +285,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
 
     /** „Zins unbekannt?“: aus der Restschuld vor einiger Zeit, der Restschuld jetzt und der Rate (FinanzPrognose.zinsSchaetzen). */
     private Node zinsSchaetzer() {
-        javafx.scene.control.Hyperlink link = HilfeLink.aktion("Zins unbekannt? Aus früherer Restschuld schätzen", () -> { });
+        javafx.scene.control.Hyperlink link = HilfeLink.aktion(Sprache.t("Zins unbekannt? Aus früherer Restschuld schätzen", "Interest rate unknown? Estimate from an earlier remaining debt"), () -> { });
         frueher.setPromptText("€");
         frueher.setPrefColumnCount(7);
         frueherMonate.getItems().setAll(3, 6, 12, 24);
@@ -278,7 +293,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         frueherMonate.setConverter(new javafx.util.StringConverter<>() {
             @Override
             public String toString(Integer m) {
-                return m == null ? "" : "vor " + m + " Monaten";
+                return m == null ? "" : Sprache.englisch() ? m + " months ago" : "vor " + m + " Monaten";
             }
 
             @Override
@@ -292,7 +307,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         schaetzText.getStyleClass().add("optionen-erklaerung");
         HBox zeile = new HBox(6, frueherMonate, frueher, rechnen);
         zeile.setAlignment(Pos.CENTER_LEFT);
-        VBox panel = new VBox(4, Formularbausteine.beschriftung("Restschuld damals"), zeile, schaetzText);
+        VBox panel = new VBox(4, Formularbausteine.beschriftung(Sprache.t("Restschuld damals", "Remaining debt then")), zeile, schaetzText);
         Formularbausteine.sichtbar(panel, false);
         link.setOnAction(e -> Formularbausteine.sichtbar(panel, !panel.isVisible()));
         return new VBox(2, link, panel);
@@ -303,15 +318,17 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         Optional<Double> damals = zahl(frueher.getText());
         Optional<Double> rate = zahl(monatlich.getText());
         if (jetzt.isEmpty() || damals.isEmpty() || rate.isEmpty()) {
-            schaetzText.setText("Trag Restschuld jetzt, Rate und die Restschuld damals ein.");
+            schaetzText.setText(Sprache.t("Trag Restschuld jetzt, Rate und die Restschuld damals ein.", "Enter the remaining debt now, the payment and the remaining debt then."));
             return;
         }
         Optional<Double> z = FinanzPrognose.zinsSchaetzen(damals.get(), jetzt.get(), rate.get(), frueherMonate.getValue());
         if (z.isPresent()) {
             zins.setText(feld(z.get()));
-            schaetzText.setText("Geschätzt: etwa " + LebenRechnung.zahl(z.get(), 2) + " % im Jahr (steht jetzt oben).");
+            schaetzText.setText(Sprache.englisch() ? "Estimated: about " + LebenRechnung.zahl(z.get(), 2) + " % per year (now entered above)."
+                    : "Geschätzt: etwa " + LebenRechnung.zahl(z.get(), 2) + " % im Jahr (steht jetzt oben).");
         } else {
-            schaetzText.setText("Die Werte passen zu keinem Zins zwischen 0 und 60 %. Prüf Restschuld und Rate.");
+            schaetzText.setText(Sprache.t("Die Werte passen zu keinem Zins zwischen 0 und 60 %. Prüf Restschuld und Rate.",
+                    "The values fit no interest rate between 0 and 60 %. Check the remaining debt and payment."));
         }
     }
 
@@ -326,10 +343,11 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         box.getChildren().clear();
         if (!konten.isEmpty()) {
             kontoWahl.setMaxWidth(Double.MAX_VALUE);
-            box.getChildren().add(new VBox(4, Formularbausteine.beschriftung("Aus welchem Konto"), kontoWahl));
+            box.getChildren().add(new VBox(4, Formularbausteine.beschriftung(Sprache.t("Aus welchem Konto", "From which account")), kontoWahl));
         }
         if (tipps.isEmpty()) {
-            box.getChildren().add(Formularbausteine.grauerText("Gerade nichts. Mit Kontoauszügen und Krediten werden die Hinweise genauer."));
+            box.getChildren().add(Formularbausteine.grauerText(Sprache.t("Gerade nichts. Mit Kontoauszügen und Krediten werden die Hinweise genauer.",
+                    "Nothing right now. With account statements and loans the hints get more precise.")));
         }
         // Runde 7: ein Stil für alle; die Wichtigkeit zeigen die Zeichen (!!, !, i), nicht die Farbe. Runde 8: dieselben runden Zeichen wie in
         // „Auf einen Blick“ (das kleine „ℹ“ war schwer zu erkennen)
@@ -339,7 +357,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
             if (t.warnung()) {
                 zeichen.getStyleClass().add("blick-symbol-achtung");
             }
-            javafx.scene.control.Tooltip.install(zeichen, TooltipFabrik.neu(t.stufe() >= 2 ? "Wichtig" : t.warnung() ? "Achtung" : "Info"));
+            javafx.scene.control.Tooltip.install(zeichen, TooltipFabrik.neu(t.stufe() >= 2 ? Sprache.t("Wichtig", "Important") : t.warnung() ? Sprache.t("Achtung", "Caution") : Sprache.t("Info", "Info")));
             Label l = new Label(t.text());
             l.setWrapText(true);
             l.setMaxWidth(Double.MAX_VALUE);
@@ -370,7 +388,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
             zielMonat.setConverter(new javafx.util.StringConverter<>() {
                 @Override
                 public String toString(java.time.Month m) {
-                    return m == null ? "" : m.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.GERMAN);
+                    return m == null ? "" : m.getDisplayName(java.time.format.TextStyle.FULL, de.studienplaner.service.Sprache.locale());
                 }
 
                 @Override
@@ -392,8 +410,9 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         zielText.setWrapText(true);
         HBox wahl = new HBox(8, zielKredit, zielMonat, zielJahr);
         wahl.setAlignment(Pos.CENTER_LEFT);
-        VBox zeile = new VBox(4, Formularbausteine.erklaertesLabel("Schuldenfrei bis",
-                "Wähle einen Kredit und den Monat, bis zu dem er getilgt sein soll; die App rechnet die nötige Rate."), wahl);
+        VBox zeile = new VBox(4, Formularbausteine.erklaertesLabel(Sprache.t("Schuldenfrei bis", "Debt-free by"),
+                Sprache.t("Wähle einen Kredit und den Monat, bis zu dem er getilgt sein soll; die App rechnet die nötige Rate.",
+                        "Choose a loan and the month by which it should be repaid; the app calculates the payment needed.")), wahl);
         zielRechnen();
         return zeile; // der Satz dazu steht unter der Zeile (zielText)
     }
@@ -408,21 +427,27 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         int monate = (int) java.time.temporal.ChronoUnit.MONTHS.between(java.time.YearMonth.from(dienst.heute()), bis);
         Optional<Double> rate = FinanzPrognose.rateFuer(k.betrag() == null ? 0 : k.betrag(), k.zinsProzent(), monate);
         if (rate.isEmpty()) {
-            zielText.setText("Wähle einen Monat nach diesem.");
+            zielText.setText(Sprache.t("Wähle einen Monat nach diesem.", "Choose a month after this one."));
             return;
         }
         double mehr = rate.get() - k.monatlich();
-        zielText.setText("Dafür brauchst du " + FinanzPrognose.euro(rate.get()) + " im Monat"
+        zielText.setText(Sprache.englisch()
+                ? "For that you need " + FinanzPrognose.euro(rate.get()) + " per month"
+                + (mehr > 0.005 ? ", " + FinanzPrognose.euro(mehr) + " more than now." : mehr < -0.005 ? "; your payment is already enough." : ".")
+                : "Dafür brauchst du " + FinanzPrognose.euro(rate.get()) + " im Monat"
                 + (mehr > 0.005 ? ", " + FinanzPrognose.euro(mehr) + " mehr als jetzt." : mehr < -0.005 ? "; deine Rate reicht schon." : "."));
     }
 
     private void tabelleAufbauen() {
-        TableColumn<PlanZeile, String> n = Formularbausteine.spalte("Name", PlanZeile::name);
-        TableColumn<PlanZeile, String> b = Formularbausteine.spalte(kredit ? "Restschuld" : "Ziel",
+        TableColumn<PlanZeile, String> n = Formularbausteine.spalte(Sprache.t("Name", "Name"), PlanZeile::name);
+        TableColumn<PlanZeile, String> b = Formularbausteine.spalte(kredit ? Sprache.t("Restschuld", "Remaining debt") : Sprache.t("Ziel", "Goal"),
                 p -> p.betrag() == null ? "–" : FinanzPrognose.euro(p.betrag()));
-        TableColumn<PlanZeile, String> z = Formularbausteine.spalte(kredit ? "Zins" : "Rendite", p -> LebenRechnung.zahl(p.zinsProzent(), 2) + " %");
-        TableColumn<PlanZeile, String> m = Formularbausteine.spalte(kredit ? "Rate" : "Sparrate", p -> FinanzPrognose.euro(p.monatlich()));
-        TableColumn<PlanZeile, String> e = Formularbausteine.spalte(kredit ? "Mit deinen Raten" : "Ergebnis", this::ergebnis);
+        TableColumn<PlanZeile, String> z = Formularbausteine.spalte(kredit ? Sprache.t("Zins", "Interest") : Sprache.t("Rendite", "Return"),
+                p -> LebenRechnung.zahl(p.zinsProzent(), 2) + " %");
+        TableColumn<PlanZeile, String> m = Formularbausteine.spalte(kredit ? Sprache.t("Rate", "Payment") : Sprache.t("Sparrate", "Savings rate"),
+                p -> FinanzPrognose.euro(p.monatlich()));
+        TableColumn<PlanZeile, String> e = Formularbausteine.spalte(kredit ? Sprache.t("Mit deinen Raten", "With your payments") : Sprache.t("Ergebnis", "Result"),
+                this::ergebnis);
         tabelle.getColumns().add(n);
         tabelle.getColumns().add(b);
         tabelle.getColumns().add(z);
@@ -469,21 +494,23 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         LocalDate heute = dienst.heute();
         if (kredit) {
             FinanzPrognose.Tilgung t = FinanzPrognose.tilgen(p.kredit());
-            return "Getilgt " + FinanzPrognose.dauerIn(t.monate()) + " (" + FinanzPrognose.monatText(heute, t.monate()) + "), Zinsen "
-                    + FinanzPrognose.euro(t.zinsen());
+            return Sprache.t("Getilgt ", "Repaid ") + FinanzPrognose.dauerIn(t.monate()) + " (" + FinanzPrognose.monatText(heute, t.monate())
+                    + Sprache.t("), Zinsen ", "), interest ") + FinanzPrognose.euro(t.zinsen());
         }
         Optional<de.studienplaner.service.SparzielRechnung.Stand> ziel = dienst.sparziel(profilId, p.id());
         if (ziel.isPresent()) {
             return de.studienplaner.service.SparzielText.zeile(ziel.get(), dienst.planZielDatum(p.id()).orElseThrow());
         }
         if (p.betrag() == null) {
-            return "Nach 1 Jahr " + FinanzPrognose.euro(FinanzPrognose.kapitalNach(p.sparplan(), 1)) + ", 5 Jahren "
-                    + FinanzPrognose.euro(FinanzPrognose.kapitalNach(p.sparplan(), 5)) + ", 10 Jahren "
+            return Sprache.t("Nach 1 Jahr ", "After 1 year ") + FinanzPrognose.euro(FinanzPrognose.kapitalNach(p.sparplan(), 1))
+                    + Sprache.t(", 5 Jahren ", ", 5 years ")
+                    + FinanzPrognose.euro(FinanzPrognose.kapitalNach(p.sparplan(), 5)) + Sprache.t(", 10 Jahren ", ", 10 years ")
                     + FinanzPrognose.euro(FinanzPrognose.kapitalNach(p.sparplan(), 10));
         }
         FinanzPrognose.Sparergebnis s = FinanzPrognose.sparen(p.sparplan(), 0);
-        return s.monate().map(mon -> "Erreicht " + FinanzPrognose.dauerIn(mon) + " (" + FinanzPrognose.monatText(heute, mon) + "), davon Ertrag "
-                + FinanzPrognose.euro(s.ertrag())).orElse("In 100 Jahren nicht erreichbar. Erhöhe die Sparrate.");
+        return s.monate().map(mon -> Sprache.t("Erreicht ", "Reached ") + FinanzPrognose.dauerIn(mon) + " (" + FinanzPrognose.monatText(heute, mon)
+                + Sprache.t("), davon Ertrag ", "), of which return ") + FinanzPrognose.euro(s.ertrag()))
+                .orElse(Sprache.t("In 100 Jahren nicht erreichbar. Erhöhe die Sparrate.", "Not reachable within 100 years. Increase the savings rate."));
     }
 
     /** Liest "8.000", "8000,50" oder "4,5"; leer bei leerem oder unlesbarem Text. */
@@ -517,25 +544,25 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         Optional<Double> z = zahl(zins.getText());
         Optional<Double> m = zahl(monatlich.getText());
         if (leer(name)) {
-            fehler = "Gib einen Namen an.";
+            fehler = Sprache.t("Gib einen Namen an.", "Enter a name.");
         } else if (kredit && leer(betrag)) {
-            fehler = "Gib die Restschuld an.";
+            fehler = Sprache.t("Gib die Restschuld an.", "Enter the remaining debt.");
         } else if (!leer(betrag) && b.isEmpty()) {
-            fehler = "Der Betrag ist keine Zahl.";
+            fehler = Sprache.t("Der Betrag ist keine Zahl.", "The amount is not a number.");
             falsch = betrag;
         } else if (!leer(start) && s.isEmpty()) {
-            fehler = "Das Startkapital ist keine Zahl.";
+            fehler = Sprache.t("Das Startkapital ist keine Zahl.", "The starting capital is not a number.");
             falsch = start;
         } else if (!leer(zins) && z.isEmpty()) {
-            fehler = "Der Zins ist keine Zahl.";
+            fehler = Sprache.t("Der Zins ist keine Zahl.", "The interest rate is not a number.");
             falsch = zins;
         } else if (kredit && leer(monatlich)) {
-            fehler = "Gib die monatliche Rate an.";
+            fehler = Sprache.t("Gib die monatliche Rate an.", "Enter the monthly payment.");
         } else if (!leer(monatlich) && m.isEmpty()) {
-            fehler = "Der monatliche Betrag ist keine Zahl.";
+            fehler = Sprache.t("Der monatliche Betrag ist keine Zahl.", "The monthly amount is not a number.");
             falsch = monatlich;
         } else if (!kredit && (!leer(kaufkosten) && zahl(kaufkosten.getText()).isEmpty() || !leer(laufend) && zahl(laufend.getText()).isEmpty())) {
-            fehler = "Die Kosten sind keine Zahl.";
+            fehler = Sprache.t("Die Kosten sind keine Zahl.", "The costs are not a number.");
             falsch = !leer(kaufkosten) && zahl(kaufkosten.getText()).isEmpty() ? kaufkosten : laufend;
         } else {
             fehler = (kredit ? FinanzPrognose.kreditFehler(b.orElse(0.0), z.orElse(0.0), m.orElse(0.0))
@@ -549,7 +576,9 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         speichern.setFehler(fehler);
         if (kredit && fehler == null) {
             FinanzPrognose.Kredit k = new FinanzPrognose.Kredit("", b.get(), z.orElse(0.0), m.get());
-            live.setText("Im ersten Monat: " + FinanzPrognose.euro(k.zinsenImMonat()) + " Zinsen, " + FinanzPrognose.euro(k.tilgungImMonat()) + " Tilgung.");
+            live.setText(Sprache.englisch()
+                    ? "In the first month: " + FinanzPrognose.euro(k.zinsenImMonat()) + " interest, " + FinanzPrognose.euro(k.tilgungImMonat()) + " repayment."
+                    : "Im ersten Monat: " + FinanzPrognose.euro(k.zinsenImMonat()) + " Zinsen, " + FinanzPrognose.euro(k.tilgungImMonat()) + " Tilgung.");
         } else {
             live.setText("");
         }
@@ -573,7 +602,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
             FehlerKonzept.amKnopf(falsch.getMessage(), speichern);
             return false;
         }
-        Statusband.zeigen(MeldungBox.Typ.ERFOLG, kredit ? "Kredit gespeichert." : "Sparplan gespeichert.");
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, kredit ? Sprache.t("Kredit gespeichert.", "Loan saved.") : Sprache.t("Sparplan gespeichert.", "Savings plan saved."));
         leeren();
         spalte.setOffen(false); // die Hinweise darunter sind wieder ganz zu sehen
         neuLaden();
@@ -615,7 +644,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
     }
 
     private void loeschen(PlanZeile p) {
-        if (Formularbausteine.loeschen((kredit ? "Kredit " : "Sparplan ") + de.studienplaner.service.RueckfrageText.nameLoeschen(p.name()))) {
+        if (Formularbausteine.loeschen((kredit ? Sprache.t("Kredit ", "Loan ") : Sprache.t("Sparplan ", "Savings plan ")) + de.studienplaner.service.RueckfrageText.nameLoeschen(p.name()))) {
             dienst.planLoeschen(p.id());
             leeren();
             neuLaden();
@@ -649,9 +678,11 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
                 fuerDich(zeilen);
             }
             links.getChildren().add(LebenBausteine.leer(kredit
-                    ? "Trage deine Kredite ein: Restschuld, Sollzins und Rate. Die Seite zeigt, wann jeder getilgt ist, wie viel Zinsen du zahlst und"
-                    + " was ein Zusatzbetrag im Monat bringt."
-                    : "Lege einen Sparplan an. Mit Zielbetrag siehst du, wann du dir etwas leisten kannst; ohne Ziel, wie dein Vermögen wächst.",
+                    ? Sprache.t("Trage deine Kredite ein: Restschuld, Sollzins und Rate. Die Seite zeigt, wann jeder getilgt ist, wie viel Zinsen du zahlst und"
+                    + " was ein Zusatzbetrag im Monat bringt.", "Enter your loans: remaining debt, interest rate and payment. The page shows when each is repaid, how much interest you pay and"
+                    + " what an extra amount per month achieves.")
+                    : Sprache.t("Lege einen Sparplan an. Mit Zielbetrag siehst du, wann du dir etwas leisten kannst; ohne Ziel, wie dein Vermögen wächst.",
+                    "Add a savings plan. With a target amount you see when you can afford something; without a goal, how your wealth grows."),
                     () -> {
                         spalte.setOffen(true);
                         name.requestFocus();
@@ -699,15 +730,18 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         boolean nie = ohne.monate() >= FinanzPrognose.MAX_MONATE;
         double rest = summen.restschuld();
         List<VBox> kacheln = new ArrayList<>();
-        kacheln.add(LebenBausteine.kachel("Schuldenfrei", nie ? "nie" : FinanzPrognose.monatText(heute, ohne.monate()),
-                nie ? "Die Raten decken die Zinsen nicht." : FinanzPrognose.dauerIn(ohne.monate()) + ", ohne Änderung", nie ? "leben-minus" : null));
-        kacheln.add(LebenBausteine.kachel("Restschuld heute", FinanzPrognose.euro(rest), kredite.size() == 1 ? "1 Kredit" : kredite.size() + " Kredite",
+        kacheln.add(LebenBausteine.kachel(Sprache.t("Schuldenfrei", "Debt-free"), nie ? Sprache.t("nie", "never") : FinanzPrognose.monatText(heute, ohne.monate()),
+                nie ? Sprache.t("Die Raten decken die Zinsen nicht.", "The payments do not cover the interest.")
+                : FinanzPrognose.dauerIn(ohne.monate()) + Sprache.t(", ohne Änderung", ", without changes"), nie ? "leben-minus" : null));
+        kacheln.add(LebenBausteine.kachel(Sprache.t("Restschuld heute", "Remaining debt today"), FinanzPrognose.euro(rest),
+                kredite.size() == 1 ? Sprache.t("1 Kredit", "1 loan") : kredite.size() + Sprache.t(" Kredite", " loans"),
                 null));
-        kacheln.add(LebenBausteine.kachel("Zinsen bis dahin", nie ? "–" : FinanzPrognose.euro(ohne.zinsen()), "jetzt " + FinanzPrognose.euro(zinsenJetzt)
-                + " von " + FinanzPrognose.euro(raten) + " Rate im Monat", null));
+        kacheln.add(LebenBausteine.kachel(Sprache.t("Zinsen bis dahin", "Interest until then"), nie ? "–" : FinanzPrognose.euro(ohne.zinsen()),
+                Sprache.englisch() ? "now " + FinanzPrognose.euro(zinsenJetzt) + " of " + FinanzPrognose.euro(raten) + " payment per month"
+                : "jetzt " + FinanzPrognose.euro(zinsenJetzt) + " von " + FinanzPrognose.euro(raten) + " Rate im Monat", null));
 
         extra.setText(zusatz == 0 ? "" : feld(zusatz));
-        extra.setPromptText("z. B. 100");
+        extra.setPromptText(Sprache.t("z. B. 100", "e.g. 100"));
         extra.setPrefWidth(120);
         extra.setOnAction(e -> extraSpeichern());
         extra.focusedProperty().addListener((o, a, fokus) -> {
@@ -715,8 +749,8 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
                 extraSpeichern();
             }
         });
-        HBox zusatzZeile = new HBox(8, Formularbausteine.erklaertesLabel("Was wäre, wenn ich im Monat mehr zahle? (€)",
-                "Zusätzlich zu den Raten, jeden Monat."), extra);
+        HBox zusatzZeile = new HBox(8, Formularbausteine.erklaertesLabel(Sprache.t("Was wäre, wenn ich im Monat mehr zahle? (€)", "What if I pay more per month? (€)"),
+                Sprache.t("Zusätzlich zu den Raten, jeden Monat.", "On top of the payments, every month.")), extra);
         zusatzZeile.setAlignment(Pos.CENTER_LEFT);
         VBox satz = new VBox(4);
         satz.getStyleClass().addAll("lauf-antwort", "kredit-zeilen", mit == null ? "lauf-antwort-info" : "lauf-antwort-gut");
@@ -742,7 +776,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
             }
         }
         VBox weg = new VBox(2);
-        javafx.scene.control.Hyperlink wie = HilfeLink.aktion("So rechnet die App ▸", () -> { });
+        javafx.scene.control.Hyperlink wie = HilfeLink.aktion(Sprache.t("So rechnet die App ▸", "How the app calculates ▸"), () -> { });
         if (mit != null) {
             int nr = 1;
             for (String schritt : FinanzPrognose.zusatzWeg(kredite, zusatz, heute)) {
@@ -756,29 +790,30 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         Formularbausteine.sichtbar(wie, mit != null);
         wie.setOnAction(e -> {
             Formularbausteine.sichtbar(weg, !weg.isVisible());
-            wie.setText(weg.isVisible() ? "So rechnet die App ▾" : "So rechnet die App ▸");
+            wie.setText(weg.isVisible() ? Sprache.t("So rechnet die App ▾", "How the app calculates ▾") : Sprache.t("So rechnet die App ▸", "How the app calculates ▸"));
         });
         Map<String, Map<LocalDate, Double>> linien = new LinkedHashMap<>();
         LocalDate achsenEnde = heute.plusMonths(Math.max(ohne.verlauf().size(), mit == null ? 0 : mit.verlauf().size()) - 1L);
-        linien.put("Restschuld mit deinen Raten", punkte(ohne.verlauf(), heute, achsenEnde));
+        linien.put(Sprache.t("Restschuld mit deinen Raten", "Remaining debt with your payments"), punkte(ohne.verlauf(), heute, achsenEnde));
         if (mit != null) {
-            linien.put("Mit " + FinanzPrognose.euro(zusatz) + " mehr im Monat", punkte(mit.verlauf(), heute, achsenEnde));
+            linien.put(Sprache.englisch() ? "With " + FinanzPrognose.euro(zusatz) + " more per month" : "Mit " + FinanzPrognose.euro(zusatz) + " mehr im Monat",
+                    punkte(mit.verlauf(), heute, achsenEnde));
         }
-        javafx.scene.chart.LineChart<Number, Number> verlauf = LebenBausteine.linien("Restschuld (€)", linien, false);
+        javafx.scene.chart.LineChart<Number, Number> verlauf = LebenBausteine.linien(Sprache.t("Restschuld (€)", "Remaining debt (€)"), linien, false);
         // Runde 7: ein Satz je Punkt mit Monat und Jahr („Mai 2034: 1.529,40 € Restschuld“) statt nur dem Jahr
         List<Map<LocalDate, Double>> werteJeLinie = new ArrayList<>(linien.values());
         for (int i = 0; i < werteJeLinie.size(); i++) {
             Map<LocalDate, Double> werte = werteJeLinie.get(i);
             LebenBausteine.punktTexte(verlauf, i, tag -> werte.containsKey(tag) ? MONAT_JAHR.format(tag) + ": " + FinanzPrognose.euro(werte.get(tag))
-                    + " Restschuld" : null);
+                    + Sprache.t(" Restschuld", " remaining debt") : null);
         }
         verlauf.setLegendVisible(false); // eigene Legende darüber, die nie verschwindet
-        Node legende = LebenBausteine.legende("Restschuld aller Kredite zusammen:", new ArrayList<>(linien.keySet()));
+        Node legende = LebenBausteine.legende(Sprache.t("Restschuld aller Kredite zusammen:", "Remaining debt of all loans combined:"), new ArrayList<>(linien.keySet()));
         VBox.setVgrow(verlauf, Priority.ALWAYS);
         verlauf.setMinHeight(90); // Runde 8: Platz für die zweite Zeile im grünen Feld
         verlauf.setPrefHeight(200);
         Node ziel = schuldenfreiBis(alleZeilen);
-        HBox wahlZeile = new HBox(8, Formularbausteine.beschriftung("Rechnen für"), kreditWahl);
+        HBox wahlZeile = new HBox(8, Formularbausteine.beschriftung(Sprache.t("Rechnen für", "Calculate for")), kreditWahl);
         wahlZeile.setAlignment(Pos.CENTER_LEFT);
         JetztMarke.zeitraum(verlauf, heute.withDayOfMonth(1), heute.withDayOfMonth(heute.lengthOfMonth())); // der laufende Monat
         links.getChildren().addAll(wahlZeile, LebenBausteine.kachelReihe(kacheln), zusatzZeile, satz, wie, weg, legende, verlauf);
@@ -791,8 +826,9 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         Optional<de.studienplaner.service.KreditEmpfehlung.Ergebnis> e = de.studienplaner.service.KreditEmpfehlung.rechnen(
                 de.studienplaner.service.FinanzMuster.schnitt(dienst.buchungen(profilId), java.time.YearMonth.from(dienst.heute()), 3), kredite);
         if (e.isEmpty()) {
-            Label ohne = Formularbausteine.grauerText("Importiere Kontoauszüge (Finanzen › Einnahmen und Ausgaben), dann schlägt die App vor, wie"
-                    + " viel du im Monat zusätzlich tilgen könntest.");
+            Label ohne = Formularbausteine.grauerText(Sprache.t("Importiere Kontoauszüge (Finanzen › Einnahmen und Ausgaben), dann schlägt die App vor, wie"
+                    + " viel du im Monat zusätzlich tilgen könntest.", "Import account statements (Finances › Income and expenses), then the app suggests how"
+                    + " much extra you could repay each month."));
             ohne.setWrapText(true);
             empfehlungBox.getChildren().setAll(ohne);
             return;
@@ -805,7 +841,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         javafx.scene.control.Tooltip.install(satz, TooltipFabrik.neu(de.studienplaner.service.KreditEmpfehlung.rechenweg(e.get())));
         empfehlungBox.getChildren().setAll(satz);
         if (e.get().betrag() > 0) {
-            javafx.scene.control.Hyperlink rechnen = HilfeLink.aktion("Links mit diesem Betrag rechnen", () -> {
+            javafx.scene.control.Hyperlink rechnen = HilfeLink.aktion(Sprache.t("Links mit diesem Betrag rechnen", "Calculate on the left with this amount"), () -> {
                 extra.setText(feld(e.get().betrag()));
                 extraSpeichern();
             });
@@ -915,26 +951,29 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
                 : FinanzPrognose.verlauf(plaene, h);
         FinanzPrognose.Stand ende = verlaufDaten.get(verlaufDaten.size() - 1);
         List<VBox> kacheln = new ArrayList<>();
-        VBox heuteKachel = LebenBausteine.kachel("Heute", FinanzPrognose.euro(verlaufDaten.get(0).vermoegen()), zeilen.size() == 1 ? "1 Sparplan"
-                : zeilen.size() + " Sparpläne", null);
-        javafx.scene.control.Tooltip.install(heuteKachel, TooltipFabrik.neu("„Schon vorhanden“ der gewählten Sparpläne (ohne Girokonto)."));
+        VBox heuteKachel = LebenBausteine.kachel(Sprache.t("Heute", "Today"), FinanzPrognose.euro(verlaufDaten.get(0).vermoegen()),
+                zeilen.size() == 1 ? Sprache.t("1 Sparplan", "1 savings plan") : zeilen.size() + Sprache.t(" Sparpläne", " savings plans"), null);
+        javafx.scene.control.Tooltip.install(heuteKachel, TooltipFabrik.neu(Sprache.t("„Schon vorhanden“ der gewählten Sparpläne (ohne Girokonto).",
+                "“Already saved” of the selected savings plans (without current account).")));
         kacheln.add(heuteKachel);
-        kacheln.add(LebenBausteine.kachel("Sparrate", FinanzPrognose.euro(FinanzPrognose.sparrate(plaene)), "im Monat",
-                null));
+        kacheln.add(LebenBausteine.kachel(Sprache.t("Sparrate", "Savings rate"), FinanzPrognose.euro(FinanzPrognose.sparrate(plaene)),
+                Sprache.t("im Monat", "per month"), null));
         double zielSumme = FinanzPrognose.zielSumme(plaene);
         if (bisZumZiel) {
-            kacheln.add(LebenBausteine.kachel("Ziel erreicht", FinanzPrognose.monatText(heute, bisZiel.getAsInt()),
+            kacheln.add(LebenBausteine.kachel(Sprache.t("Ziel erreicht", "Goal reached"), FinanzPrognose.monatText(heute, bisZiel.getAsInt()),
                     FinanzPrognose.dauerIn(bisZiel.getAsInt()) + " · " + FinanzPrognose.euro(zielSumme), "leben-plus"));
         } else {
-            kacheln.add(LebenBausteine.kachel("In " + (h.jahre() == 1 ? "1 Jahr" : h.jahre() + " Jahren"), FinanzPrognose.euro(ende.vermoegen()),
-                    "▲ davon " + FinanzPrognose.euro(ende.ertrag()) + " Ertrag", "leben-plus"));
+            kacheln.add(LebenBausteine.kachel(Sprache.englisch() ? "In " + (h.jahre() == 1 ? "1 year" : h.jahre() + " years")
+                    : "In " + (h.jahre() == 1 ? "1 Jahr" : h.jahre() + " Jahren"), FinanzPrognose.euro(ende.vermoegen()),
+                    Sprache.englisch() ? "▲ of which " + FinanzPrognose.euro(ende.ertrag()) + " return"
+                    : "▲ davon " + FinanzPrognose.euro(ende.ertrag()) + " Ertrag", "leben-plus"));
         }
         // Runde 9 (A3): Punkte wie bei den Krediten auf den Achsenstrichen, dazu Start und Ende (dieselbe Stelle: punkte)
         List<FinanzPrognose.Stand> monatlich = FinanzPrognose.verlaufMonatlich(plaene, ende.monat());
         Map<String, Map<LocalDate, Double>> linien = vermoegenLinien(plaene, ende.monat(), heute);
         Map<LocalDate, FinanzPrognose.Stand> jeTag = new LinkedHashMap<>();
         java.time.YearMonth start = java.time.YearMonth.from(heute);
-        for (LocalDate tag : linien.get("Vermögen").keySet()) {
+        for (LocalDate tag : linien.get(VERMOEGEN).keySet()) {
             jeTag.put(tag, monatlich.get((int) java.time.temporal.ChronoUnit.MONTHS.between(start, java.time.YearMonth.from(tag))));
         }
         // Runde 7: das Ziel als gerade Linie (ohne Punkte), wenn es eines gibt
@@ -942,7 +981,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
             Map<LocalDate, Double> ziel = new LinkedHashMap<>();
             ziel.put(heute.plusMonths(verlaufDaten.get(0).monat()), zielSumme);
             ziel.put(heute.plusMonths(ende.monat()), zielSumme);
-            linien.put("Ziel", ziel);
+            linien.put(Sprache.t("Ziel", "Goal"), ziel);
         }
         javafx.scene.chart.LineChart<Number, Number> verlauf = LebenBausteine.linien("€", linien, true);
         verlauf.getStyleClass().add("vermoegen-diagramm"); // Neon-Rot für „Vermögen“ (Linie und Punkte, siehe CSS); Runde 8: „Eingezahlt“ gestrichelt, ohne Rendite liegt sie sonst genau auf „Vermögen“
@@ -951,9 +990,9 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         JetztMarke.zeitraum(verlauf, heute.withDayOfMonth(1), heute.withDayOfMonth(heute.lengthOfMonth()));
         LebenBausteine.punktTexte(verlauf, 0, tag -> {
             FinanzPrognose.Stand st = jeTag.get(tag);
-            return st == null ? null : DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.GERMAN).format(tag) + "\nVermögen: "
-                    + FinanzPrognose.euro(st.vermoegen()) + "\nEingezahlt: " + FinanzPrognose.euro(st.eingezahlt()) + "\nErtrag: "
-                    + FinanzPrognose.euro(st.ertrag());
+            return st == null ? null : MONAT_JAHR.format(tag) + "\n" + VERMOEGEN + ": "
+                    + FinanzPrognose.euro(st.vermoegen()) + "\n" + EINGEZAHLT + ": " + FinanzPrognose.euro(st.eingezahlt())
+                    + Sprache.t("\nErtrag: ", "\nReturn: ") + FinanzPrognose.euro(st.ertrag());
         });
         LebenBausteine.punktTexte(verlauf, 1, tag -> null);
         verlauf.setMinHeight(160);
@@ -961,24 +1000,25 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         VBox.setVgrow(verlauf, Priority.ALWAYS);
         Region luecke = new Region();
         HBox.setHgrow(luecke, Priority.ALWAYS);
-        List<String> legende = new ArrayList<>(List.of("Vermögen", "Eingezahlt"));
+        List<String> legende = new ArrayList<>(List.of(VERMOEGEN, EINGEZAHLT));
         if (bisZiel.isPresent()) {
-            legende.add("Ziel " + FinanzPrognose.euro(zielSumme));
+            legende.add(Sprache.t("Ziel ", "Goal ") + FinanzPrognose.euro(zielSumme));
         }
-        HBox legendeBox = LebenBausteine.legende(null, legende, Map.of("Eingezahlt", "Der Abstand zur roten Linie ist der Ertrag."),
-                java.util.Set.of("Eingezahlt"));
+        HBox legendeBox = LebenBausteine.legende(null, legende, Map.of(EINGEZAHLT, Sprache.t("Der Abstand zur roten Linie ist der Ertrag.", "The gap to the red line is the return.")),
+                java.util.Set.of(EINGEZAHLT));
         legendeBox.getStyleClass().add("vermoegen-legende"); // „Vermögen“ in Neon-Rot wie die Linie
         HBox kopf = new HBox(12, legendeBox, luecke,
-                Formularbausteine.beschriftung("Zeitraum"), horizont);
+                Formularbausteine.beschriftung(Sprache.t("Zeitraum", "Period")), horizont);
         kopf.setAlignment(Pos.CENTER_LEFT);
-        javafx.scene.Node zinseszins = Formularbausteine.erklaert(Formularbausteine.beschriftung("Warum wird die Linie steiler?"), "Zinseszins: Der Ertrag bringt selbst wieder Ertrag.");
-        HBox wahlZeile = new HBox(8, Formularbausteine.beschriftung("Rechnen mit"), planWahl);
+        javafx.scene.Node zinseszins = Formularbausteine.erklaert(Formularbausteine.beschriftung(Sprache.t("Warum wird die Linie steiler?", "Why does the line get steeper?")),
+                Sprache.t("Zinseszins: Der Ertrag bringt selbst wieder Ertrag.", "Compound interest: the return earns a return itself."));
+        HBox wahlZeile = new HBox(8, Formularbausteine.beschriftung(Sprache.t("Rechnen mit", "Calculate with")), planWahl);
         wahlZeile.setAlignment(Pos.CENTER_LEFT);
         links.getChildren().addAll(wahlZeile, LebenBausteine.kachelReihe(kacheln), kopf, zinseszins, verlauf);
         fuerDich(alleZeilen);
     }
 
-    private static final DateTimeFormatter MONAT_JAHR = DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.GERMAN);
+    private static final DateTimeFormatter MONAT_JAHR = DateTimeFormatter.ofPattern("MMMM yyyy", Sprache.locale());
 
     /**
      * Die monatliche Restschuld als Datum → Wert: heute, jeder Strich der Achse (Monats- bzw. Jahresanfang) und das Ende (der Monat, in dem
@@ -990,8 +1030,8 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         List<FinanzPrognose.Stand> monatlich = FinanzPrognose.verlaufMonatlich(plaene, monate);
         LocalDate ende = heute.plusMonths(monate);
         Map<String, Map<LocalDate, Double>> linien = new LinkedHashMap<>();
-        linien.put("Vermögen", punkte(monatlich.stream().map(FinanzPrognose.Stand::vermoegen).toList(), heute, ende));
-        linien.put("Eingezahlt", punkte(monatlich.stream().map(FinanzPrognose.Stand::eingezahlt).toList(), heute, ende));
+        linien.put(VERMOEGEN, punkte(monatlich.stream().map(FinanzPrognose.Stand::vermoegen).toList(), heute, ende));
+        linien.put(EINGEZAHLT, punkte(monatlich.stream().map(FinanzPrognose.Stand::eingezahlt).toList(), heute, ende));
         return linien;
     }
 

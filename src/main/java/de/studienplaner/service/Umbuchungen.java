@@ -61,7 +61,8 @@ public final class Umbuchungen {
         if (eingabe == null || eingabe.isBlank()) {
             return Optional.empty();
         }
-        return teil(eingabe).isPresent() ? Optional.empty() : Optional.of("So eingeben: DE12…3456 (erste und letzte 4 Zeichen der IBAN).");
+        return teil(eingabe).isPresent() ? Optional.empty() : Optional.of(Sprache.t("So eingeben: DE12…3456 (erste und letzte 4 Zeichen der IBAN).",
+                "Enter like this: DE12…3456 (first and last 4 characters of the IBAN)."));
     }
 
     /** Der IBAN-Teil der ersten IBAN im Text (PDF-Auszug); leer ohne IBAN. */

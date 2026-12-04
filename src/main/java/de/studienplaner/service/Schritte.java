@@ -22,9 +22,11 @@ public final class Schritte {
 
     public static Optional<String> fehler(Integer schritte) {
         if (schritte == null) {
-            return Optional.of("Gib die Schritte an.");
+            return Optional.of(Sprache.t("Gib die Schritte an.", "Enter the steps."));
         }
-        return schritte < 0 || schritte > MAX ? Optional.of("Die Schritte liegen zwischen 0 und " + MAX + ".") : Optional.empty();
+        return schritte < 0 || schritte > MAX
+                ? Optional.of(Sprache.englisch() ? "Steps must be between 0 and " + MAX + "." : "Die Schritte liegen zwischen 0 und " + MAX + ".")
+                : Optional.empty();
     }
 
     /** Durchschnitt der letzten {@code tage} Tage (nur Tage mit Eintrag); 0 ohne Eintrag. */

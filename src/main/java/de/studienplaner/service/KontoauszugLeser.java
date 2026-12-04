@@ -42,7 +42,8 @@ public final class KontoauszugLeser {
         }
     }
 
-    private static final List<String> DATUM = List.of("buchungstag", "buchungsdatum", "datum", "date", "wertstellung", "valuta");
+    // bleibt deutsch: Spaltenköpfe und Stichwörter, mit denen Kontoauszüge gelesen und Buchungen vorsortiert werden (gespeicherte Kategorien)
+    private static final List<String> DATUM =List.of("buchungstag", "buchungsdatum", "datum", "date", "wertstellung", "valuta");
     private static final List<String> BETRAG = List.of("betrag (eur)", "betrag", "umsatz", "amount", "betrag (€)");
     private static final List<String> SOLL = List.of("soll", "ausgang", "belastung");
     private static final List<String> HABEN = List.of("haben", "eingang", "gutschrift");
@@ -244,7 +245,8 @@ public final class KontoauszugLeser {
 
     /** Der übliche Text, wenn nichts erkannt wurde. */
     public static Optional<String> fehler(Ergebnis e) {
-        return e.buchungen().isEmpty() ? Optional.of("In der Datei stehen keine Buchungen mit Datum und Betrag. Nimm den Kontoauszug als PDF oder CSV.")
+        return e.buchungen().isEmpty() ? Optional.of(Sprache.t("In der Datei stehen keine Buchungen mit Datum und Betrag. Nimm den Kontoauszug als PDF oder CSV.",
+                "The file contains no entries with a date and an amount. Use the account statement as PDF or CSV."))
                 : Optional.empty();
     }
 }

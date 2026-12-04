@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.Ernaehrung;
 import de.studienplaner.service.LebenRechnung;
@@ -65,14 +67,14 @@ final class ErnaehrungAnsicht extends BorderPane implements Verlassbar {
         this.profilId = profilId;
         this.zumKoerper = zumKoerper;
         setPadding(new Insets(15));
-        Ablagefeld importieren = new Ablagefeld("ESSEN IMPORTIEREN", "Apple Health (export.zip) oder CSV deiner Kalorien-App", ENDUNGEN,
+        Ablagefeld importieren = new Ablagefeld(Sprache.t("ESSEN IMPORTIEREN", "IMPORT FOOD"), Sprache.t("Apple Health (export.zip) oder CSV deiner Kalorien-App", "Apple Health (export.zip) or CSV from your calorie app"), ENDUNGEN,
                 this::importieren, this::importieren);
         javafx.scene.control.Tooltip.install(importieren, TooltipFabrik.neu(LifestyleImporte.APPLE_HILFE
-                + " Eine CSV (z. B. MyFitnessPal) braucht Spalten für Datum und Kalorien."));
+                + Sprache.t(" Eine CSV (z. B. MyFitnessPal) braucht Spalten für Datum und Kalorien.", " A CSV (e.g. MyFitnessPal) needs columns for date and calories.")));
         importKnopf = importieren;
         javafx.scene.layout.Region luecke = new javafx.scene.layout.Region();
         HBox.setHgrow(luecke, Priority.ALWAYS);
-        HBox oben = new HBox(12, LebenBausteine.kopf("Ernährung", LebenBausteine.keineBeratung()), luecke);
+        HBox oben = new HBox(12, LebenBausteine.kopf(Sprache.t("Ernährung", "Nutrition"),LebenBausteine.keineBeratung()), luecke);
         dienst.ernaehrungText(profilId).ifPresent(t -> oben.getChildren().add(1, Formularbausteine.grauerText(t))); // Runde 10: aus den Stammdaten
         setTop(oben);
         setCenter(links);
@@ -91,7 +93,7 @@ final class ErnaehrungAnsicht extends BorderPane implements Verlassbar {
             }
         });
         name.setEditable(true);
-        name.setPromptText("z. B. Haferflocken mit Milch");
+        name.setPromptText(Sprache.t("z. B. Haferflocken mit Milch", "e.g. oatmeal with milk"));
         name.setMaxWidth(Double.MAX_VALUE);
         name.valueProperty().addListener((o, a, n) -> vorlageUebernehmen(n));
         kcal.setPromptText("kcal");
@@ -102,12 +104,12 @@ final class ErnaehrungAnsicht extends BorderPane implements Verlassbar {
         kcal.textProperty().addListener((o, a, n) -> pruefen());
         HBox knoepfe = Formularbausteine.formularKnoepfe(this::speichern, this::leeren, null, "", null);
         speichern = Formularbausteine.speichernKnopf(knoepfe);
-        HBox makros = new HBox(8, KalenderFormular.feld("Eiweiß", eiweiss), KalenderFormular.feld("Kohlenh.", kh), KalenderFormular.feld("Fett", fett));
+        HBox makros = new HBox(8, KalenderFormular.feld(Sprache.t("Eiweiß", "Protein"), eiweiss), KalenderFormular.feld(Sprache.t("Kohlenh.", "Carbs"), kh), KalenderFormular.feld(Sprache.t("Fett", "Fat"), fett));
 
         ziel.getItems().setAll(Ernaehrung.Ziel.values());
         ziel.setConverter(text(Ernaehrung.Ziel::text));
         tempo.getItems().setAll(TEMPO);
-        tempo.setConverter(text(d -> LebenRechnung.zahl(d, 2) + " kg je Woche"));
+        tempo.setConverter(text(d -> LebenRechnung.zahl(d, 2) + Sprache.t(" kg je Woche", " kg per week")));
         Map.Entry<Ernaehrung.Ziel, Double> z = dienst.ziel(profilId);
         ziel.setValue(z.getKey());
         tempo.setValue(TEMPO.contains(z.getValue()) ? z.getValue() : 0.5);
@@ -115,10 +117,11 @@ final class ErnaehrungAnsicht extends BorderPane implements Verlassbar {
         tempo.valueProperty().addListener((o, a, n) -> zielSpeichern());
         zielText.setWrapText(true);
         HBox zielZeile = new HBox(8, ziel, tempo);
-        VBox box = new VBox(8, Formularbausteine.abschnittskopf("Eintragen"), KalenderFormular.feld("Datum", datum),
-                KalenderFormular.feld("Was", name), KalenderFormular.feld("Kalorien (kcal)", kcal),
-                Formularbausteine.erklaertesLabel("Nährwerte (optional)", "Gramm Eiweiß, Kohlenhydrate und Fett, wenn du sie weißt."), makros, knoepfe,
-                Formularbausteine.abschnittskopf("Dein Ziel"), zielZeile, zielText);
+        VBox box = new VBox(8, Formularbausteine.abschnittskopf(Sprache.t("Eintragen", "Add entry")), KalenderFormular.feld(Sprache.t("Datum", "Date"), datum),
+                KalenderFormular.feld(Sprache.t("Was", "What"), name), KalenderFormular.feld(Sprache.t("Kalorien (kcal)", "Calories (kcal)"), kcal),
+                Formularbausteine.erklaertesLabel(Sprache.t("Nährwerte (optional)", "Nutrients (optional)"),
+                        Sprache.t("Gramm Eiweiß, Kohlenhydrate und Fett, wenn du sie weißt.", "Grams of protein, carbs and fat, if you know them.")), makros, knoepfe,
+                Formularbausteine.abschnittskopf(Sprache.t("Dein Ziel", "Your goal")), zielZeile, zielText);
         box.setPrefWidth(LebenBausteine.RECHTS_BREITE);
         box.setMinWidth(LebenBausteine.RECHTS_BREITE);
         pruefen();
@@ -140,9 +143,9 @@ final class ErnaehrungAnsicht extends BorderPane implements Verlassbar {
     }
 
     private void tabelleAufbauen() {
-        TableColumn<Ernaehrung.Eintrag, String> was = Formularbausteine.spalte("Was", Ernaehrung.Eintrag::name);
+        TableColumn<Ernaehrung.Eintrag, String> was = Formularbausteine.spalte(Sprache.t("Was", "What"), Ernaehrung.Eintrag::name);
         TableColumn<Ernaehrung.Eintrag, String> k = Formularbausteine.spalte("kcal", e -> String.valueOf(e.kcal()));
-        TableColumn<Ernaehrung.Eintrag, String> m = Formularbausteine.spalte("E / K / F (g)", e -> makro(e.eiweiss()) + " / " + makro(e.kohlenhydrate())
+        TableColumn<Ernaehrung.Eintrag, String> m = Formularbausteine.spalte(Sprache.t("E / K / F (g)", "P / C / F (g)"),e -> makro(e.eiweiss()) + " / " + makro(e.kohlenhydrate())
                 + " / " + makro(e.fett()));
         tabelle.getColumns().add(was);
         tabelle.getColumns().add(k);
@@ -195,7 +198,7 @@ final class ErnaehrungAnsicht extends BorderPane implements Verlassbar {
         try {
             return Double.parseDouble(t);
         } catch (NumberFormatException keineZahl) {
-            throw new IllegalArgumentException("„" + f.getText() + "“ ist keine Zahl.");
+            throw new IllegalArgumentException(Sprache.englisch() ? "“" + f.getText() + "” is not a number." : "„" + f.getText() + "“ ist keine Zahl.");
         }
     }
 
@@ -206,7 +209,7 @@ final class ErnaehrungAnsicht extends BorderPane implements Verlassbar {
     private void pruefen() {
         String fehler = Ernaehrung.fehler(nameText(), kcalWert().orElse(null)).orElse(null);
         if (fehler == null && !kcal.getText().isBlank() && kcalWert().isEmpty()) {
-            fehler = "Die Kalorien sind keine ganze Zahl.";
+            fehler = Sprache.t("Die Kalorien sind keine ganze Zahl.", "The calories are not a whole number.");
         }
         speichern.setFehler(fehler);
     }
@@ -223,7 +226,7 @@ final class ErnaehrungAnsicht extends BorderPane implements Verlassbar {
             FehlerKonzept.amFeld(kcal, falsch.getMessage(), speichern);
             return false;
         }
-        Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Eintrag gespeichert.");
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, Sprache.t("Eintrag gespeichert.", "Entry saved."));
         leeren();
         neuLaden();
         return true;
@@ -271,7 +274,7 @@ final class ErnaehrungAnsicht extends BorderPane implements Verlassbar {
     }
 
     void importieren() {
-        List<java.io.File> dateien = LifestyleImporte.waehlen(this, "Ernährung importieren", "Apple Health oder CSV", ENDUNGEN);
+        List<java.io.File> dateien = LifestyleImporte.waehlen(this, Sprache.t("Ernährung importieren", "Import nutrition"), Sprache.t("Apple Health oder CSV", "Apple Health or CSV"), ENDUNGEN);
         if (!dateien.isEmpty()) {
             importieren(dateien);
         }
@@ -288,7 +291,7 @@ final class ErnaehrungAnsicht extends BorderPane implements Verlassbar {
                     LifestyleImporte.appleHealthStarten(dienst, profilId, f, (Ablagefeld) importKnopf, this::neuLaden);
                 }
             } catch (java.io.IOException | IllegalArgumentException falsch) {
-                FehlerKonzept.amKnopf(falsch instanceof IllegalArgumentException ? falsch.getMessage() : "Die Datei ließ sich nicht lesen.", importKnopf);
+                FehlerKonzept.amKnopf(falsch instanceof IllegalArgumentException ? falsch.getMessage() : Sprache.t("Die Datei ließ sich nicht lesen.", "The file could not be read."), importKnopf);
                 return;
             }
         }
@@ -297,7 +300,8 @@ final class ErnaehrungAnsicht extends BorderPane implements Verlassbar {
             return;
         }
         de.studienplaner.service.LifestyleService.ImportZahlen z = dienst.essenImportieren(profilId, gelesen);
-        Statusband.zeigen(MeldungBox.Typ.ERFOLG, z.neu() + " Einträge übernommen" + (z.geaendert() > 0 ? ", " + z.geaendert() + " aktualisiert." : "."));
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, Sprache.englisch() ? z.neu() + " entries imported" + (z.geaendert() > 0 ? ", " + z.geaendert() + " updated." : ".")
+                : z.neu() + " Einträge übernommen" + (z.geaendert() > 0 ? ", " + z.geaendert() + " aktualisiert." : "."));
         neuLaden();
     }
 
@@ -325,10 +329,10 @@ final class ErnaehrungAnsicht extends BorderPane implements Verlassbar {
         tempo.setDisable(ziel.getValue() == Ernaehrung.Ziel.HALTEN);
         zielText.getStyleClass().remove("plausi-hinweis");
         if (zielKcal.isEmpty()) {
-            zielText.setText("Für das Tagesziel fehlen Größe, Alter, Geschlecht oder ein Gewicht.");
+            zielText.setText(Sprache.t("Für das Tagesziel fehlen Größe, Alter, Geschlecht oder ein Gewicht.", "The daily target needs height, age, sex or a weight."));
         } else {
             Optional<String> h = dienst.zielHinweis(profilId);
-            zielText.setText("Tagesziel: " + zielKcal.get() + " kcal." + h.map(t -> " " + t).orElse(""));
+            zielText.setText(Sprache.t("Tagesziel: ", "Daily target: ") + zielKcal.get() + " kcal." + h.map(t -> " " + t).orElse(""));
             if (h.isPresent()) {
                 zielText.getStyleClass().add("plausi-hinweis");
             }
@@ -338,18 +342,18 @@ final class ErnaehrungAnsicht extends BorderPane implements Verlassbar {
         List<Ernaehrung.Tag> tage = Ernaehrung.tage(alle);
         Ernaehrung.Tag heute = tage.stream().filter(t -> t.datum().equals(tag)).findFirst().orElse(new Ernaehrung.Tag(tag, 0, 0, 0, 0));
         List<String[]> stat = new ArrayList<>();
-        stat.add(new String[] {"Gegessen am " + TAG.format(tag), heute.kcal() + " kcal"});
+        stat.add(new String[] {Sprache.t("Gegessen am ", "Eaten on ") + TAG.format(tag), heute.kcal() + " kcal"});
         if (zielKcal.isPresent()) {
             int rest = zielKcal.get() - heute.kcal();
-            stat.add(new String[] {rest >= 0 ? "Noch übrig" : "Über dem Ziel", Math.abs(rest) + (rest >= 0 ? " kcal" : " kcal ▲")});
+            stat.add(new String[] {rest >= 0 ? Sprache.t("Noch übrig", "Left today") : Sprache.t("Über dem Ziel", "Over the target"),Math.abs(rest) + (rest >= 0 ? " kcal" : " kcal ▲")});
         } else {
-            Hyperlink link = HilfeLink.aktion("Körperdaten eintragen ›", zumKoerper);
-            links.getChildren().add(new HBox(8, Formularbausteine.grauerText("Ohne Körperdaten gibt es kein Tagesziel."), link));
+            Hyperlink link = HilfeLink.aktion(Sprache.t("Körperdaten eintragen ›", "Enter body data ›"), zumKoerper);
+            links.getChildren().add(new HBox(8, Formularbausteine.grauerText(Sprache.t("Ohne Körperdaten gibt es kein Tagesziel.", "Without body data there is no daily target.")), link));
         }
-        stat.add(new String[] {"Eiweiß / Kohlenh. / Fett", LebenRechnung.zahl(heute.eiweiss(), 0) + " / " + LebenRechnung.zahl(heute.kohlenhydrate(), 0)
+        stat.add(new String[] {Sprache.t("Eiweiß / Kohlenh. / Fett", "Protein / Carbs / Fat"),LebenRechnung.zahl(heute.eiweiss(), 0) + " / " + LebenRechnung.zahl(heute.kohlenhydrate(), 0)
                 + " / " + LebenRechnung.zahl(heute.fett(), 0) + " g"});
         int schnitt = Ernaehrung.schnitt7(tage, tag);
-        stat.add(new String[] {"Schnitt 7 Tage", schnitt == 0 ? "–" : schnitt + " kcal"});
+        stat.add(new String[] {Sprache.t("Schnitt 7 Tage", "7-day average"),schnitt == 0 ? "–" : schnitt + " kcal"});
         Map<String, Map<LocalDate, Double>> linien = new LinkedHashMap<>();
         Map<LocalDate, Double> gegessen = new LinkedHashMap<>();
         Map<LocalDate, Double> zielLinie = new LinkedHashMap<>();
@@ -358,11 +362,11 @@ final class ErnaehrungAnsicht extends BorderPane implements Verlassbar {
             tage.stream().filter(t -> t.datum().equals(d)).findFirst().ifPresent(t -> gegessen.put(d, (double) t.kcal()));
             zielKcal.ifPresent(z -> zielLinie.put(d, (double) z));
         }
-        linien.put("Gegessen", gegessen);
+        linien.put(Sprache.t("Gegessen", "Eaten"), gegessen);
         if (!zielLinie.isEmpty()) {
-            linien.put("Ziel", zielLinie);
+            linien.put(Sprache.t("Ziel", "Target"), zielLinie);
         }
-        Node tagTitel = Formularbausteine.abschnittskopf("Einträge am " + TAG.format(tag));
+        Node tagTitel = Formularbausteine.abschnittskopf(Sprache.t("Einträge am ", "Entries on ") + TAG.format(tag));
         if (gegessen.isEmpty()) {
             links.getChildren().addAll(LebenBausteine.statistik(stat), tagTitel, tabelle);
             return;

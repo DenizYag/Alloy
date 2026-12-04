@@ -266,24 +266,28 @@ public final class KlausurTerminPlan {
 
     /** Grund für die rote Zelle "Modul" und unter "Übernehmen"; {@code kuerzel} ist das Kürzel (sonst die Nummer) aus dem Text. */
     public static String keinModul(String kuerzel) {
-        return "Modul " + kuerzel + " existiert nicht. Lege es mit '" + KlausurTerminText.NEUES_MODUL + "' an oder wähle ein anderes Modul.";
+        return Sprache.t("Modul " + kuerzel + " existiert nicht. Lege es mit '" + KlausurTerminText.NEUES_MODUL + "' an oder wähle ein anderes Modul.",
+                "Module " + kuerzel + " does not exist. Create it with '" + KlausurTerminText.NEUES_MODUL + "' or choose another module.");
     }
-    public static final String OHNE_TERMIN = "Termin selbst beantragen";
-    public static final String KEINE_ZEILE = "Keine der Zeilen ändert bestehende Daten. Falsche Daten eingetragen? Passe sie an.";
-    public static final String SCHON_EINGETRAGEN = "Schon eingetragen";
-    public static final String WIRD_ERSETZT = "Wird ersetzt";
-    public static final String WIRD_ERSETZT_LANG = "Der vorhandene Eintrag wird durch diese Zeile ersetzt. Beim Übernehmen zeigt eine Liste, was überschrieben wird.";
-    public static final String KEIN_DATUM = "Trage ein gültiges Datum ein.";
-    public static final String VERSUCH_DOPPELT = "Diese Versuchsnummer gibt es schon.";
-    public static final String VERSUCH_LUECKE = "Trage zuerst die früheren Versuche ein.";
-    public static final String BESTANDEN = "Modul bestanden";
-    public static final String KEINE_VERSUCHE = "Keine Versuche mehr";
-    public static final String ZU_VIELE_TERMINE = "Höchstens 2 Termine je Semester und Modul.";
-    public static final String TERMIN_BELEGT = "Dieser Termin ist im Semester schon belegt.";
-    public static final String ERSETZEN_FRAGE = "Termin schon eingetragen. Ersetzen? (Uhrzeit und Ort werden aktualisiert)";
+    public static final String OHNE_TERMIN = Sprache.t("Termin selbst beantragen", "Register for the exam yourself");
+    public static final String KEINE_ZEILE = Sprache.t("Keine der Zeilen ändert bestehende Daten. Falsche Daten eingetragen? Passe sie an.",
+            "None of the rows changes existing data. Entered wrong data? Adjust it.");
+    public static final String SCHON_EINGETRAGEN = Sprache.t("Schon eingetragen", "Already entered");
+    public static final String WIRD_ERSETZT = Sprache.t("Wird ersetzt", "Will be replaced");
+    public static final String WIRD_ERSETZT_LANG = Sprache.t("Der vorhandene Eintrag wird durch diese Zeile ersetzt. Beim Übernehmen zeigt eine Liste, was überschrieben wird.",
+            "The existing entry is replaced by this row. When you apply, a list shows what is overwritten.");
+    public static final String KEIN_DATUM = Sprache.t("Trage ein gültiges Datum ein.", "Enter a valid date.");
+    public static final String VERSUCH_DOPPELT = Sprache.t("Diese Versuchsnummer gibt es schon.", "This attempt number already exists.");
+    public static final String VERSUCH_LUECKE = Sprache.t("Trage zuerst die früheren Versuche ein.", "Enter the earlier attempts first.");
+    public static final String BESTANDEN = Sprache.t("Modul bestanden", "Module passed");
+    public static final String KEINE_VERSUCHE = Sprache.t("Keine Versuche mehr", "No attempts left");
+    public static final String ZU_VIELE_TERMINE = Sprache.t("Höchstens 2 Termine je Semester und Modul.", "At most 2 dates per semester and module.");
+    public static final String TERMIN_BELEGT = Sprache.t("Dieser Termin ist im Semester schon belegt.", "This date is already taken in the semester.");
+    public static final String ERSETZEN_FRAGE = Sprache.t("Termin schon eingetragen. Ersetzen? (Uhrzeit und Ort werden aktualisiert)",
+            "Date already entered. Replace? (Time and place are updated)");
 
     public static final String STATUS_NEU = "Neu";
-    public static final String STATUS_GESPERRT = "Gesperrt";
+    public static final String STATUS_GESPERRT = Sprache.t("Gesperrt", "Locked");
 
     private KlausurTerminPlan() {
     }
@@ -363,7 +367,7 @@ public final class KlausurTerminPlan {
         if (versuchNr > m.maxVersuche()) {
             versuchFehler = KEINE_VERSUCHE;
         } else if (z.versuchNr != null && z.versuchNr != versuchNr) {
-            versuchFehler = z.versuchNr > m.maxVersuche() ? "Höchstens " + m.maxVersuche() + " Versuche." : z.versuchNr <= bisher ? VERSUCH_DOPPELT
+            versuchFehler = z.versuchNr > m.maxVersuche() ? Sprache.t("Höchstens " + m.maxVersuche() + " Versuche.", "At most " + m.maxVersuche() + " attempts.") : z.versuchNr <= bisher ? VERSUCH_DOPPELT
                     : VERSUCH_LUECKE;
             versuchNr = z.versuchNr;
         }
@@ -606,9 +610,9 @@ public final class KlausurTerminPlan {
                 continue;
             }
             String ursache = e.datumFehler() != null
-                    ? (KEIN_DATUM.equals(e.datumFehler()) ? "Datum fehlt" : e.datumFehler()) : e.terminFehler() != null ? e.terminFehler()
+                    ? (KEIN_DATUM.equals(e.datumFehler()) ? Sprache.t("Datum fehlt", "Date missing") : e.datumFehler()) : e.terminFehler() != null ? e.terminFehler()
                     : e.versuchFehler();
-            gruende.add("Zeile " + name + ": " + ursache);
+            gruende.add(Sprache.t("Zeile ", "Row ") + name + ": " + ursache);
         }
         if (gruende.isEmpty() && !uebernehmbar(zeilen, ergebnisse)) {
             gruende.add(KEINE_ZEILE);
@@ -616,7 +620,7 @@ public final class KlausurTerminPlan {
         if (gruende.size() > 3) {
             int rest = gruende.size() - 3;
             List<String> kurz = new ArrayList<>(gruende.subList(0, 3));
-            kurz.add("und " + rest + (rest == 1 ? " weiterer" : " weitere"));
+            kurz.add(Sprache.englisch() ? "and " + rest + " more" : "und " + rest + (rest == 1 ? " weiterer" : " weitere"));
             return kurz;
         }
         return gruende;

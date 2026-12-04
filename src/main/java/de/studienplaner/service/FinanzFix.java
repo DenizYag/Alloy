@@ -48,7 +48,7 @@ public final class FinanzFix {
 
         /** Runde 9: die kleine graue Marke neben dem Namen, „Bündel · 2 Posten“. */
         public String marke() {
-            return "Bündel · " + sachen + " Posten";
+            return Sprache.t("Bündel · " + sachen + " Posten", "Bundle · " + sachen + " items");
         }
 
         /** Als Zeile der Tabelle „Wiederkehrende Zahlungen“ (Betrag je Rhythmus, umgerechnet auf einen Monat). */
@@ -148,9 +148,9 @@ public final class FinanzFix {
                 boolean tag = Math.abs(a.tag() - b.tag()) <= TAG_NAH;
                 boolean betrag = nah(a.betrag(), b.betrag()) || nah(b.betrag(), a.betrag());
                 if (tag && betrag) {
-                    beides.add(new Vorschlag(List.of(a, b), "ähnlicher Tag und Betrag"));
+                    beides.add(new Vorschlag(List.of(a, b), Sprache.t("ähnlicher Tag und Betrag", "similar day and amount")));
                 } else if (tag || betrag) {
-                    eins.add(new Vorschlag(List.of(a, b), tag ? "ähnlicher Tag" : "ähnlicher Betrag"));
+                    eins.add(new Vorschlag(List.of(a, b), tag ? Sprache.t("ähnlicher Tag", "similar day") : Sprache.t("ähnlicher Betrag", "similar amount")));
                 }
             }
         }
@@ -173,7 +173,7 @@ public final class FinanzFix {
 
     /** Runde 9: die Liste beim Hovern über ein Bündel: je Posten Name und Betrag, unten die Summe. */
     public static String hover(Buendel b, List<LebenRechnung.Buchung> alle) {
-        return String.join("\n", inhalt(b, alle)) + "\nSumme " + LebenRechnung.euro(b.einnahme() ? b.betrag() : b.betrag().negate(), true);
+        return String.join("\n", inhalt(b, alle)) + Sprache.t("\nSumme ", "\nTotal ") + LebenRechnung.euro(b.einnahme() ? b.betrag() : b.betrag().negate(), true);
     }
 
     /** Runde 8: Eine Kategorie mit „Fix“ im Namen („Fixkosten“, „fix“, „Wohnen fix“; Groß/klein egal) macht eine Ausgabe zur Fixkosten-Buchung. */
@@ -194,15 +194,16 @@ public final class FinanzFix {
         while (klein.contains(("Bündel (" + i + ")").toLowerCase(Locale.GERMAN))) {
             i++;
         }
-        return "Bündel (" + i + ")";
+        return "Bündel (" + i + ")"; // bleibt deutsch: gespeicherter Standardname, wird mit vorhandenen Namen verglichen
     }
 
     /** Fehler beim Namen eines Bündels; leer = in Ordnung. */
     public static Optional<String> nameFehler(String name) {
         if (name == null || name.isBlank()) {
-            return Optional.of("Gib dem Bündel einen Namen.");
+            return Optional.of(Sprache.t("Gib dem Bündel einen Namen.", "Give the bundle a name."));
         }
-        return name.strip().length() > NAME_MAX ? Optional.of("Der Name ist zu lang (höchstens " + NAME_MAX + " Zeichen).") : Optional.empty();
+        return name.strip().length() > NAME_MAX ? Optional.of(Sprache.t("Der Name ist zu lang (höchstens " + NAME_MAX + " Zeichen).",
+                "The name is too long (at most " + NAME_MAX + " characters).")) : Optional.empty();
     }
 
     /**

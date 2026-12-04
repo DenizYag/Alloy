@@ -18,20 +18,24 @@ public final class KalenderText {
 
     /** Tooltip der Warnung an einer ganztägigen Klausur. */
     public static final String KEINE_UHRZEIT_KALENDER =
-            "Keine Uhrzeit eingetragen. Klausuren dauern nicht den ganzen Tag.";
+            Sprache.t("Keine Uhrzeit eingetragen. Klausuren dauern nicht den ganzen Tag.",
+                    "No time entered. Exams don't last all day.");
 
     private KalenderText() {
     }
 
     /** Das Suchfeld oben im Kalender. */
-    public static final String SUCHE_PLATZHALTER = "Suchen";
-    public static final String SUCHE_TIPP = "Sucht in Titel, Modul, Ort und Art aller Einträge. Esc leert das Feld.";
-    public static final String SUCHE_LEEREN_TIPP = "Suche leeren";
-    public static final String SUCHE_KEIN_TREFFER = "Keine Einträge gefunden.";
+    public static final String SUCHE_PLATZHALTER = Sprache.t("Suchen", "Search");
+    public static final String SUCHE_TIPP = Sprache.t("Sucht in Titel, Modul, Ort und Art aller Einträge. Esc leert das Feld.",
+            "Searches title, module, place and type of all entries. Esc clears the field.");
+    public static final String SUCHE_LEEREN_TIPP = Sprache.t("Suche leeren", "Clear search");
+    public static final String SUCHE_KEIN_TREFFER = Sprache.t("Keine Einträge gefunden.", "No entries found.");
 
     /** Der Hinweis, wenn es mehr als die erlaubten Treffer gibt. */
     public static String sucheGekuerzt(int hoechstens) {
-        return "Es werden nur die ersten " + hoechstens + " Treffer gezeigt. Suche genauer, um weniger zu finden.";
+        return Sprache.englisch()
+                ? "Only the first " + hoechstens + " results are shown. Search more precisely to narrow them down."
+                : "Es werden nur die ersten " + hoechstens + " Treffer gezeigt. Suche genauer, um weniger zu finden.";
     }
 
     /** Die Überschrift eines Tages in der Trefferliste: "Fr 16.10.2026". */
@@ -42,13 +46,13 @@ public final class KalenderText {
     /** "Mo", "Di", ... */
     public static String kurz(DayOfWeek tag) {
         return switch (tag) {
-            case MONDAY -> "Mo";
-            case TUESDAY -> "Di";
-            case WEDNESDAY -> "Mi";
-            case THURSDAY -> "Do";
-            case FRIDAY -> "Fr";
-            case SATURDAY -> "Sa";
-            case SUNDAY -> "So";
+            case MONDAY -> Sprache.t("Mo", "Mon");
+            case TUESDAY -> Sprache.t("Di", "Tue");
+            case WEDNESDAY -> Sprache.t("Mi", "Wed");
+            case THURSDAY -> Sprache.t("Do", "Thu");
+            case FRIDAY -> Sprache.t("Fr", "Fri");
+            case SATURDAY -> Sprache.t("Sa", "Sat");
+            case SUNDAY -> Sprache.t("So", "Sun");
         };
     }
 
@@ -77,10 +81,10 @@ public final class KalenderText {
      */
     public static String zeitpunkte(KalenderTermin t) {
         if (t.typ() == KalenderTyp.EINMALIGE_FRIST && t.start().equals(t.ende())) {
-            return "Frist " + zeitpunkt(t.ende());
+            return Sprache.t("Frist ", "Deadline ") + zeitpunkt(t.ende());
         }
-        String start = "Verfügbar ab " + zeitpunkt(t.start());
-        return t.ende() == null ? start : start + " · Frist " + zeitpunkt(t.ende());
+        String start = Sprache.t("Verfügbar ab ", "Available from ") + zeitpunkt(t.start());
+        return t.ende() == null ? start : start + Sprache.t(" · Frist ", " · Deadline ") + zeitpunkt(t.ende());
     }
 
     private static String zeitpunkt(LocalDateTime zeit) {
@@ -93,18 +97,18 @@ public final class KalenderText {
      */
     public static String tagesZeit(KalenderTermin t) {
         if (t.ganztaegig()) {
-            return "ganztägig";
+            return Sprache.t("ganztägig", "all day");
         }
         if (t.ende() == null) {
-            return "ab " + uhr(t.start());
+            return Sprache.t("ab ", "from ") + uhr(t.start());
         }
         // Einmalige Frist ohne "Verfügbar ab": nur der Frist-Zeitpunkt.
         if (t.typ() == KalenderTyp.EINMALIGE_FRIST && t.start().equals(t.ende())) {
-            return "bis " + uhr(t.ende());
+            return Sprache.t("bis ", "until ") + uhr(t.ende());
         }
         return t.start().toLocalDate().equals(t.ende().toLocalDate())
                 ? uhr(t.start()) + "–" + uhr(t.ende())
-                : "ab " + kurz(t.start().getDayOfWeek()) + " " + uhr(t.start()) + " bis "
+                : Sprache.t("ab ", "from ") + kurz(t.start().getDayOfWeek()) + " " + uhr(t.start()) + Sprache.t(" bis ", " until ")
                 + kurz(t.ende().getDayOfWeek()) + " " + uhr(t.ende());
     }
 
@@ -138,11 +142,11 @@ public final class KalenderText {
             text += "\n" + t.arbeit().tooltipZeile();
         }
         if (t.abgehakt()) {
-            text += "\nErledigt";
+            text += "\n" + Sprache.t("Erledigt", "Done");
         }
         // Importierte Termine nennen ihre Quelle (Lehrveranstaltung = Stine, Moodle-Frist = Moodle).
         if (t.art() != null && t.art().istImportArt()) {
-            text += "\n" + IcsText.quelleImTooltip(t.art() == KalenderArt.MOODLE_FRIST ? "Moodle" : "Stine");
+            text += "\n" + IcsText.quelleImTooltip(t.art() == KalenderArt.MOODLE_FRIST ? "Moodle" : "Stine"); // Quellennamen sind Eigennamen
         }
         // Ein verschobenes Vorkommen sagt, wo es ursprünglich stand.
         if (t.verschoben()) {
@@ -156,13 +160,15 @@ public final class KalenderText {
         KalenderTermin.KlausurInfo k = t.klausur();
         List<String> zeilen = new ArrayList<>();
         zeilen.add(t.modulName());
-        zeilen.add("Klausur · " + k.terminText() + " · Versuch " + k.versuchNr() + " von " + k.maxVersuche());
-        zeilen.add("Datum: " + kurz(t.start().getDayOfWeek()) + " "
+        zeilen.add(Sprache.englisch()
+                ? "Exam · " + k.terminText() + " · Attempt " + k.versuchNr() + " of " + k.maxVersuche()
+                : "Klausur · " + k.terminText() + " · Versuch " + k.versuchNr() + " von " + k.maxVersuche());
+        zeilen.add(Sprache.t("Datum: ", "Date: ") + kurz(t.start().getDayOfWeek()) + " "
                 + DateTimeFormatter.ofPattern("dd.MM.yyyy").format(t.start()));
-        zeilen.add("Uhrzeit: " + (k.ganztaegig() ? "–" : t.zeitText()));
-        zeilen.add("Ort: " + (t.ort() == null || t.ort().isBlank() ? "–" : t.ort()));
+        zeilen.add(Sprache.t("Uhrzeit: ", "Time: ") + (k.ganztaegig() ? "–" : t.zeitText()));
+        zeilen.add(Sprache.t("Ort: ", "Place: ") + (t.ort() == null || t.ort().isBlank() ? "–" : t.ort()));
         if (k.ergebnis() != Versuchsergebnis.GEPLANT) {
-            zeilen.add("Ergebnis: " + k.ergebnis().getAnzeigename());
+            zeilen.add(Sprache.t("Ergebnis: ", "Result: ") + k.ergebnis().getAnzeigename());
         } else if (k.ganztaegig()) {
             zeilen.add("⚠ " + KEINE_UHRZEIT_KALENDER);
         }

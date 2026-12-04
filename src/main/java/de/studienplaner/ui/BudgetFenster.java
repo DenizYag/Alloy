@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
 import de.studienplaner.service.FensterText;
 import de.studienplaner.service.ArbeitRechnung;
 import de.studienplaner.service.BudgetRechnung;
@@ -70,7 +71,7 @@ final class BudgetFenster {
         int i = 0;
         for (Map.Entry<String, BigDecimal> e : dienst.budgets(profilId).entrySet()) {
             TextField f = new TextField(e.getValue() == null ? "" : Formularbausteine.geldText(e.getValue().toPlainString()).orElse(""));
-            f.setPromptText("kein Budget");
+            f.setPromptText(Sprache.t("kein Budget", "no budget"));
             Formularbausteine.geldFeld(f);
             Formularbausteine.feldBreite(f, Formularbausteine.Feldbreite.MITTEL);
             f.textProperty().addListener((o, a, n) -> pruefen());
@@ -85,16 +86,17 @@ final class BudgetFenster {
         abbrechen.setOnAction(e -> schliessenFragen());
         HBox knoepfe = new HBox(8, speichern, abbrechen);
         knoepfe.setAlignment(Pos.CENTER_LEFT);
-        VBox inhalt = new VBox(12, Formularbausteine.ueberschrift("Budget je Monat"),
-                Formularbausteine.grauerText("Wie viel willst du je Monat höchstens ausgeben (€)? Leer heißt: kein Budget. Ab 90 % zeigt die Seite "
-                        + "einen Hinweis, darüber ein Warnzeichen."), raster, knoepfe);
+        VBox inhalt = new VBox(12, Formularbausteine.ueberschrift(Sprache.t("Budget je Monat", "Budget per month")),
+                Formularbausteine.grauerText(Sprache.t("Wie viel willst du je Monat höchstens ausgeben (€)? Leer heißt: kein Budget. Ab 90 % zeigt die Seite "
+                        + "einen Hinweis, darüber ein Warnzeichen.", "How much do you want to spend at most per month (€)? Empty means: no budget. From 90 % the page shows "
+                        + "a notice, above that a warning sign.")), raster, knoepfe);
         inhalt.setPadding(new Insets(16));
         inhalt.setPrefWidth(felder.size() > JE_SPALTE ? 640 : 420);
         Scene szene = new Scene(new StackPane(inhalt, Sprechblase.installieren()));
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
         FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
-        fenster.setTitle("Budgets");
+        fenster.setTitle(Sprache.t("Budgets", "Budgets"));
         fenster.setResizable(false);
         fenster.setOnCloseRequest(e -> {
             e.consume();
@@ -121,7 +123,7 @@ final class BudgetFenster {
 
     private void pruefen() {
         Optional<Map<String, BigDecimal>> b = gelesen();
-        speichern.setFehler(b.isEmpty() ? "Gib jedes Budget als Betrag ein, zum Beispiel 250,00, oder lass das Feld leer."
+        speichern.setFehler(b.isEmpty() ? Sprache.t("Gib jedes Budget als Betrag ein, zum Beispiel 250,00, oder lass das Feld leer.", "Enter each budget as an amount, for example 250.00, or leave the field empty.")
                 : b.get().values().stream().map(BudgetRechnung::fehler).flatMap(Optional::stream).findFirst().orElse(null));
     }
 
@@ -145,7 +147,7 @@ final class BudgetFenster {
         ausgang = stand();
         fenster.close();
         gespeichert.run();
-        Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Budgets gespeichert.");
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, Sprache.t("Budgets gespeichert.", "Budgets saved."));
         return true;
     }
 

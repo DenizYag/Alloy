@@ -29,7 +29,8 @@ public final class ProfilBild {
             bild = null;
         }
         if (bild == null) {
-            throw new IllegalArgumentException("Das ist kein Bild, das die App lesen kann (PNG oder JPEG).");
+            throw new IllegalArgumentException(Sprache.t("Das ist kein Bild, das die App lesen kann (PNG oder JPEG).",
+                    "This is not an image the app can read (PNG or JPEG)."));
         }
         int seite = Math.min(bild.getWidth(), bild.getHeight());
         BufferedImage quadrat = bild.getSubimage((bild.getWidth() - seite) / 2, (bild.getHeight() - seite) / 2, seite, seite);
@@ -59,7 +60,8 @@ public final class ProfilBild {
     public static byte[] zuschneiden(byte[] datei, BildZuschnitt wahl, double kreis) {
         BufferedImage bild = lesen(datei);
         if (bild == null) {
-            throw new IllegalArgumentException("Das ist kein Bild, das die App lesen kann (PNG oder JPEG).");
+            throw new IllegalArgumentException(Sprache.t("Das ist kein Bild, das die App lesen kann (PNG oder JPEG).",
+                    "This is not an image the app can read (PNG or JPEG)."));
         }
         double[] r = wahl.ausschnitt(kreis);
         int ziel = (int) Math.max(1, Math.min(GROESSE, Math.round(r[2])));

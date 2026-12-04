@@ -1,6 +1,7 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.service.Leistungseinheit;
+import de.studienplaner.service.Sprache;
 import de.studienplaner.model.Versuchsergebnis;
 
 import java.math.BigDecimal;
@@ -34,7 +35,9 @@ final class Notenformat {
 
     /** Tooltip am Notenfeld. */
     static String noteTooltip() {
-        return "Leer lassen = bestanden ohne Note (B). Zählt zu den " + Leistungseinheit.name() + ", nicht zum Notendurchschnitt.";
+        return Sprache.englisch()
+                ? "Leave empty = passed without a grade (P). Counts towards " + Leistungseinheit.name() + ", not towards the grade average."
+                : "Leer lassen = bestanden ohne Note (B). Zählt zu den " + Leistungseinheit.name() + ", nicht zum Notendurchschnitt.";
     }
 
     /**
@@ -46,7 +49,7 @@ final class Notenformat {
         if (!bestanden) {
             return "";
         }
-        return note == null ? "B" : formatieren(note);
+        return note == null ? Sprache.t("B", "P") : formatieren(note);
     }
 
     /**
@@ -77,7 +80,7 @@ final class Notenformat {
      */
     static String ergebnisAnzeigeLang(Versuchsergebnis ergebnis, Double note) {
         if (ergebnis == Versuchsergebnis.BESTANDEN) {
-            return ergebnis.getAnzeigename() + (note == null ? " (B)" : " " + formatieren(note));
+            return ergebnis.getAnzeigename() + (note == null ? Sprache.t(" (B)", " (P)") :" " + formatieren(note));
         }
         return ergebnis.getAnzeigename();
     }
@@ -108,7 +111,7 @@ final class Notenformat {
             // Java erwartet einen Punkt als Dezimaltrennzeichen.
             return Double.parseDouble(text.strip().replace(',', '.'));
         } catch (NumberFormatException fehler) {
-            throw new IllegalArgumentException("Bitte eine Note wie 1,7 eingeben.");
+            throw new IllegalArgumentException(Sprache.t("Bitte eine Note wie 1,7 eingeben.", "Please enter a grade like 1.7."));
         }
     }
 }

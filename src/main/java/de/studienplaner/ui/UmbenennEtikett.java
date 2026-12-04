@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import javafx.event.EventHandler;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -30,7 +32,8 @@ final class UmbenennEtikett extends StackPane {
         anzeige = new Label(name);
         anzeige.getStyleClass().add("umbenennbar");
         anzeige.setMinWidth(USE_PREF_SIZE); // Wichtiges nie abgeschnitten
-        javafx.scene.control.Tooltip.install(anzeige, TooltipFabrik.neu(urspruenglich == null ? "Klicken zum Umbenennen"
+        javafx.scene.control.Tooltip.install(anzeige, TooltipFabrik.neu(urspruenglich == null ? Sprache.t("Klicken zum Umbenennen", "Click to rename")
+                : Sprache.englisch() ? "Original: " + urspruenglich + ". Click to rename, empty = original name."
                 : "Ursprünglich: " + urspruenglich + ". Klicken zum Umbenennen, leer = ursprünglicher Name."));
         feld.setVisible(false);
         feld.setPrefColumnCount(14);

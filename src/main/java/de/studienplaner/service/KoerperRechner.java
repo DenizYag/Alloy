@@ -16,8 +16,10 @@ public final class KoerperRechner {
 
     /** Der Alltag ohne Training: Faktor auf den Grundumsatz (enthält die Energie für Verdauung, etwa 10 %). */
     public enum Alltag {
-        SITZEND(1.2, "Sitzend (Büro, Lernen)"), GEMISCHT(1.3, "Gemischt (sitzen und gehen)"), STEHEND(1.4, "Viel stehen und gehen"),
-        KOERPERLICH(1.55, "Körperlich schwer (Bau, Pflege, Lager)");
+        SITZEND(1.2, Sprache.t("Sitzend (Büro, Lernen)", "Sitting (office, studying)")),
+        GEMISCHT(1.3, Sprache.t("Gemischt (sitzen und gehen)", "Mixed (sitting and walking)")),
+        STEHEND(1.4, Sprache.t("Viel stehen und gehen", "Lots of standing and walking")),
+        KOERPERLICH(1.55, Sprache.t("Körperlich schwer (Bau, Pflege, Lager)", "Physically heavy (construction, care, warehouse)"));
 
         private final double faktor;
         private final String text;
@@ -85,18 +87,18 @@ public final class KoerperRechner {
     public static String einstufungKoerperfett(double kf, LebenRechnung.Geschlecht g) {
         boolean frau = g == LebenRechnung.Geschlecht.WEIBLICH;
         if (kf < (frau ? 14 : 6)) {
-            return "Sehr niedrig (Wettkampf)";
+            return Sprache.t("Sehr niedrig (Wettkampf)", "Very low (competition)");
         }
         if (kf < (frau ? 21 : 14)) {
-            return "Athletisch";
+            return Sprache.t("Athletisch", "Athletic");
         }
         if (kf < (frau ? 25 : 18)) {
-            return "Fit";
+            return Sprache.t("Fit", "Fit");
         }
         if (kf < (frau ? 32 : 25)) {
-            return "Durchschnitt";
+            return Sprache.t("Durchschnitt", "Average");
         }
-        return "Erhöht";
+        return Sprache.t("Erhöht", "Elevated");
     }
 
     /** Fettfreie Masse in kg. */
@@ -118,12 +120,12 @@ public final class KoerperRechner {
     public static Ergebnis rechnen(Angaben a, Bewegung b) {
         double bmi = LebenRechnung.bmi(a.kg(), a.groesseCm());
         Double kf = a.koerperfettProzent();
-        String quelle = kf != null ? "eingegeben" : null;
+        String quelle = kf != null ? Sprache.t("eingegeben", "entered") : null;
         if (kf == null) {
             Optional<Double> navy = navy(a.geschlecht(), a.groesseCm(), a.bauchCm(), a.halsCm(), a.huefteCm());
             if (navy.isPresent()) {
                 kf = navy.get();
-                quelle = "aus Maßband (US-Navy)";
+                quelle = Sprache.t("aus Maßband (US-Navy)", "from tape measure (US Navy)");
             }
         }
         Double fettfrei = kf == null ? null : fettfrei(a.kg(), kf);
@@ -133,20 +135,23 @@ public final class KoerperRechner {
         if (kf != null) {
             einstufung = einstufungKoerperfett(kf, a.geschlecht());
             bmiHinweis = bmi >= 25 && ffmi != null && ffmi >= (a.geschlecht() == LebenRechnung.Geschlecht.WEIBLICH ? 17 : 20)
-                    ? "Der BMI ist hoch, weil du viel Muskelmasse hast; er trennt Muskeln nicht von Fett. Maßgeblich ist hier das Körperfett."
-                    : "Der BMI trennt Muskeln nicht von Fett; das Körperfett sagt mehr.";
+                    ? Sprache.t("Der BMI ist hoch, weil du viel Muskelmasse hast; er trennt Muskeln nicht von Fett. Maßgeblich ist hier das Körperfett.",
+                            "The BMI is high because you have a lot of muscle mass; it does not separate muscle from fat. Body fat is what counts here.")
+                    : Sprache.t("Der BMI trennt Muskeln nicht von Fett; das Körperfett sagt mehr.",
+                            "The BMI does not separate muscle from fat; body fat says more.");
         } else {
-            einstufung = LebenRechnung.whoEinstufung(bmi) + " (nur BMI)";
-            bmiHinweis = "Der BMI trennt Muskeln nicht von Fett. Miss Bauch und Hals (Frauen auch Hüfte), dann rechnet die App mit dem Körperfett.";
+            einstufung = LebenRechnung.whoEinstufung(bmi) + Sprache.t(" (nur BMI)", " (BMI only)");
+            bmiHinweis = Sprache.t("Der BMI trennt Muskeln nicht von Fett. Miss Bauch und Hals (Frauen auch Hüfte), dann rechnet die App mit dem Körperfett.",
+                    "The BMI does not separate muscle from fat. Measure waist and neck (women also hips), then the app calculates with body fat.");
         }
         int grund;
         String formel;
         if (fettfrei != null) {
             grund = (int) Math.round(370 + 21.6 * fettfrei);
-            formel = "Katch-McArdle (mit fettfreier Masse)";
+            formel = Sprache.t("Katch-McArdle (mit fettfreier Masse)", "Katch-McArdle (with lean body mass)");
         } else {
             grund = LebenRechnung.grundumsatz(a.kg(), a.groesseCm(), a.alter(), a.geschlecht());
-            formel = "Mifflin-St Jeor (ohne Körperfett)";
+            formel = Sprache.t("Mifflin-St Jeor (ohne Körperfett)", "Mifflin-St Jeor (without body fat)");
         }
         int alltag = (int) Math.round(grund * b.alltag().faktor()) - grund;
         int schritte = (int) Math.round(Math.max(0, b.schritteJeTag() - SCHRITTE_GRUND) * KCAL_JE_SCHRITT_UND_KG * a.kg());

@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.model.ArbeitStatus;
 import de.studienplaner.service.ArbeitRechnung;
 import de.studienplaner.service.EinsatzDatum;
@@ -72,11 +74,11 @@ final class MonatsStatusFormular extends VBox implements TrackerFormular {
                 return null;
             }
         });
-        statusBox = feld("Status", status);
+        statusBox = feld(Sprache.t("Status", "Status"), status);
         status.valueProperty().addListener((o, alt, neu) -> statusGewechselt(neu));
         for (DatePicker picker : List.of(fertigAm, erhaltenAm)) {
             KalenderFormular.datumFeldEinrichten(picker);
-            Formularbausteine.optional(picker, "Leer = noch kein Datum.");
+            Formularbausteine.optional(picker, Sprache.t("Leer = noch kein Datum.", "Empty = no date yet."));
             // Wählbar sind nur Tage ab dem Monatsanfang bis heute (ein getipptes früheres Datum setzt der Service auf den Monatsanfang).
             picker.setDayCellFactory(p -> new DateCell() {
                 @Override
@@ -89,13 +91,13 @@ final class MonatsStatusFormular extends VBox implements TrackerFormular {
                 }
             });
         }
-        fertigBox = feld("Fertig am", fertigAm);
-        erhaltenBox = feld("Erhalten am", erhaltenAm);
+        fertigBox = feld(Sprache.t("Fertig am", "Done on"), fertigAm);
+        erhaltenBox = feld(Sprache.t("Erhalten am", "Received on"), erhaltenAm);
         // "Fertig am" ≤ "Erhalten am": ein später gesetztes früheres Datum zieht das andere mit (Abgeschickt gibt es hier nicht)
         VonBisFelder.statusPaar(fertigAm, new DatePicker(), erhaltenAm);
 
         knopfZeile = Formularbausteine.formularKnoepfe(this::speichern, beiAbbrechen, null, "");
-        getChildren().addAll(Formularbausteine.ueberschrift("Gehalt " + ArbeitRechnung.monatText(monat)), grau, statusBox,
+        getChildren().addAll(Formularbausteine.ueberschrift(Sprache.t("Gehalt ", "Salary ") + ArbeitRechnung.monatText(monat)), grau, statusBox,
                 fertigBox, erhaltenBox, knopfZeile);
         laden();
     }
@@ -165,7 +167,7 @@ final class MonatsStatusFormular extends VBox implements TrackerFormular {
             LocalDate erhalten = erhaltenAm.isDisabled() ? null : Datumsformat.datumLesen(erhaltenAm.getEditor().getText());
             List<String> hinweise = hatAenderungen() ? service.monatsStatusMitDatenSetzen(jobId, monat, status.getValue(),
                     new StatusDaten(fertig, null, erhalten)) : List.of();
-            String text = "Gehalt " + ArbeitRechnung.monatText(monat) + " gespeichert.";
+            String text = Sprache.t("Gehalt ", "Salary ") + ArbeitRechnung.monatText(monat) + Sprache.t(" gespeichert.", " saved.");
             nachSpeichern.accept(text);
             if (!hinweise.isEmpty()) {
                 Statusband.zeigen(MeldungBox.Typ.HINWEIS, text + " " + String.join(" ", hinweise));

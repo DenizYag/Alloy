@@ -40,18 +40,21 @@ public final class StundenkontoText {
     /** Die Zahl mit Wort, ohne Vorzeichen: "165,57 h" + "im Minus", "12,50 h" + "im Plus", "ausgeglichen". */
     public static Anzeige anzeige(int minuten) {
         return switch (art(minuten)) {
-            case MINUS -> new Anzeige(Stundenkonto.stundenText(minuten), "im Minus");
-            case PLUS -> new Anzeige(Stundenkonto.stundenText(minuten), "im Plus");
-            case AUSGEGLICHEN -> new Anzeige("ausgeglichen", "");
+            case MINUS -> new Anzeige(Stundenkonto.stundenText(minuten), Sprache.t("im Minus", "in deficit"));
+            case PLUS -> new Anzeige(Stundenkonto.stundenText(minuten), Sprache.t("im Plus", "in surplus"));
+            case AUSGEGLICHEN -> new Anzeige(Sprache.t("ausgeglichen", "balanced"), "");
         };
     }
 
     /** Der eine Satz unter der Zahl, ohne die Zahl zu wiederholen. */
     public static String satz(int minuten) {
         return switch (art(minuten)) {
-            case MINUS -> "Du hast bisher weniger gearbeitet, als vereinbart war.";
-            case PLUS -> "Du hast bisher mehr gearbeitet, als vereinbart war.";
-            case AUSGEGLICHEN -> "Du hast genau so viel gearbeitet, wie vereinbart war.";
+            case MINUS -> Sprache.t("Du hast bisher weniger gearbeitet, als vereinbart war.",
+                    "You have worked less so far than agreed.");
+            case PLUS -> Sprache.t("Du hast bisher mehr gearbeitet, als vereinbart war.",
+                    "You have worked more so far than agreed.");
+            case AUSGEGLICHEN -> Sprache.t("Du hast genau so viel gearbeitet, wie vereinbart war.",
+                    "You have worked exactly as much as agreed.");
         };
     }
 
@@ -60,19 +63,21 @@ public final class StundenkontoText {
      * abgeschlossenen Monat "Noch kein Monat abgeschlossen".
      */
     public static String gezaehltBis(YearMonth letzterAbgeschlossener, YearMonth heute) {
-        return letzterAbgeschlossener == null ? "Noch kein Monat abgeschlossen"
-                : "Gezählt bis Ende " + monat(letzterAbgeschlossener, heute);
+        return letzterAbgeschlossener == null ? Sprache.t("Noch kein Monat abgeschlossen", "No month completed yet")
+                : Sprache.t("Gezählt bis Ende ", "Counted until end of ") + monat(letzterAbgeschlossener, heute);
     }
 
     /** "Ende Oktober voraussichtlich: 219,73 h im Minus" (die Prognose bis zum Monatsende). */
     public static String endeVoraussichtlich(YearMonth monat, int minuten, YearMonth heute) {
-        return "Ende " + monat(monat, heute) + " voraussichtlich: " + anzeige(minuten).text();
+        return Sprache.englisch() ? "Expected end of " + monat(monat, heute) + ": " + anzeige(minuten).text()
+                : "Ende " + monat(monat, heute) + " voraussichtlich: " + anzeige(minuten).text();
     }
 
     /** "Vereinbart: 16 Std./Woche · 69,28 h pro Monat". */
     public static String vereinbart(BigDecimal sollProWoche, int sollProMonatMinuten) {
-        return "Vereinbart: " + Stundenkonto.zahlOhneNullen(sollProWoche) + " Std./Woche · "
-                + Stundenkonto.stundenText(sollProMonatMinuten) + " pro Monat";
+        return Sprache.t("Vereinbart: ", "Agreed: ") + Stundenkonto.zahlOhneNullen(sollProWoche)
+                + Sprache.t(" Std./Woche · ", " hrs/week · ")
+                + Stundenkonto.stundenText(sollProMonatMinuten) + Sprache.t(" pro Monat", " per month");
     }
 
     /** "Oktober", mit Jahr ("Dezember 2025"), wenn es nicht das Jahr von {@code heute} ist. */

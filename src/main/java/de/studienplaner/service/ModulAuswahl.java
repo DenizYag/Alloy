@@ -12,9 +12,9 @@ import java.util.List;
  */
 public final class ModulAuswahl {
 
-    public static final String KEINE_OFFENEN = "Keine offenen Module.";
-    public static final String BESTANDEN_GRUND = "Dieses Modul ist bestanden.";
-    public static final String BEREITS_BESTANDEN = "Dieses Modul ist bereits bestanden.";
+    public static final String KEINE_OFFENEN = Sprache.t("Keine offenen Module.", "No open modules.");
+    public static final String BESTANDEN_GRUND = Sprache.t("Dieses Modul ist bestanden.", "This module is passed.");
+    public static final String BEREITS_BESTANDEN = Sprache.t("Dieses Modul ist bereits bestanden.", "This module is already passed.");
 
     private ModulAuswahl() {
     }

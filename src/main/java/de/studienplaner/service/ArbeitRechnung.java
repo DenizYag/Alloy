@@ -24,10 +24,10 @@ import java.util.regex.Pattern;
  */
 public final class ArbeitRechnung {
 
-    public static final String KEINE_UHRZEIT = "Keine Uhrzeit, Stunden fehlen.";
-    public static final String AUSSERHALB = "Einsatz liegt außerhalb der Beschäftigung.";
-    public static final String KEINE_TAETIGKEIT = "Keinem Job-Profil zugeordnet.";
-    public static final String ENDE_GLEICH_BEGINN = "Beginn und Ende dürfen nicht gleich sein.";
+    public static final String KEINE_UHRZEIT = Sprache.t("Keine Uhrzeit, Stunden fehlen.", "No time, hours are missing.");
+    public static final String AUSSERHALB = Sprache.t("Einsatz liegt außerhalb der Beschäftigung.", "Shift is outside the employment period.");
+    public static final String KEINE_TAETIGKEIT = Sprache.t("Keinem Job-Profil zugeordnet.", "Not assigned to a job profile.");
+    public static final String ENDE_GLEICH_BEGINN = Sprache.t("Beginn und Ende dürfen nicht gleich sein.", "Start and end must not be the same.");
 
     private static final BigDecimal SECHZIG = BigDecimal.valueOf(60);
     private static final Pattern UHRZEIT = Pattern.compile("^(\\d{1,2})(?::?(\\d{2}))?$");
@@ -173,22 +173,25 @@ public final class ArbeitRechnung {
 
     /** "Oktober 2026". */
     public static String monatText(YearMonth monat) {
-        return monat.getMonth().getDisplayName(TextStyle.FULL_STANDALONE, Locale.GERMAN) + " " + monat.getYear();
+        return monat.getMonth().getDisplayName(TextStyle.FULL_STANDALONE, Sprache.locale()) + " " + monat.getYear();
     }
 
     /** Name eines Monats auf Deutsch ("Oktober"). */
     public static String monatName(Month monat) {
-        return monat.getDisplayName(TextStyle.FULL_STANDALONE, Locale.GERMAN);
+        return monat.getDisplayName(TextStyle.FULL_STANDALONE, Sprache.locale());
     }
 
     /** "seit 7 Monaten", "seit 1 Monat" oder "seit weniger als einem Monat" (Seit-Datum in der Zukunft: "ab dem …"). */
     public static String seitText(LocalDate seit, LocalDate heute) {
         if (seit.isAfter(heute)) {
-            return "noch nicht begonnen";
+            return Sprache.t("noch nicht begonnen", "not started yet");
         }
         long monate = ChronoUnit.MONTHS.between(seit, heute);
         if (monate < 1) {
-            return "seit weniger als einem Monat";
+            return Sprache.t("seit weniger als einem Monat", "for less than a month");
+        }
+        if (Sprache.englisch()) {
+            return monate == 1 ? "for 1 month" : "for " + monate + " months";
         }
         return monate == 1 ? "seit 1 Monat" : "seit " + monate + " Monaten";
     }
@@ -249,7 +252,7 @@ public final class ArbeitRechnung {
      * @throws IllegalArgumentException wenn der Text kein Betrag ist
      */
     public static BigDecimal betragLesen(String text) {
-        return zahlLesen(text, false, "Bitte gib einen Betrag ein, zum Beispiel 12,50.");
+        return zahlLesen(text, false, Sprache.t("Bitte gib einen Betrag ein, zum Beispiel 12,50.", "Please enter an amount, for example 12,50."));
     }
 
     /**
@@ -281,7 +284,7 @@ public final class ArbeitRechnung {
      *         IllegalArgumentException
      */
     public static LocalTime[] zeitBereichLesen(String text) {
-        String fehler = "Die Zeit ist ungültig. Bitte gib sie so ein: 14:00–16:00.";
+        String fehler = Sprache.t("Die Zeit ist ungültig. Bitte gib sie so ein: 14:00–16:00.", "The time is invalid. Please enter it like this: 14:00–16:00.");
         if (text == null || text.isBlank()) {
             throw new IllegalArgumentException(fehler);
         }

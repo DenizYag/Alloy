@@ -42,11 +42,13 @@ public final class ModulInfoRegeln {
      */
     public static void pruefen(ModulInfo e) {
         if (e.kuerzel() != null && e.kuerzel().length() > Modul.MAX_KUERZEL_LAENGE) {
-            throw new IllegalArgumentException("Das Kürzel darf höchstens " + Modul.MAX_KUERZEL_LAENGE + " Zeichen haben.");
+            throw new IllegalArgumentException(Sprache.englisch()
+                    ? "The abbreviation may have at most " + Modul.MAX_KUERZEL_LAENGE + " characters."
+                    : "Das Kürzel darf höchstens " + Modul.MAX_KUERZEL_LAENGE + " Zeichen haben.");
         }
-        laenge(e.studienleistung(), MAX_STUDIENLEISTUNG, "Die Studienleistung");
-        laenge(e.benotung(), MAX_BENOTUNG, "Die Benotung");
-        laenge(e.pruefungsformText(), MAX_PRUEFUNGSFORM_TEXT, "Die Beschreibung der Prüfungsform");
+        laenge(e.studienleistung(), MAX_STUDIENLEISTUNG, Sprache.t("Die Studienleistung", "The coursework"));
+        laenge(e.benotung(), MAX_BENOTUNG, Sprache.t("Die Benotung", "The grading"));
+        laenge(e.pruefungsformText(), MAX_PRUEFUNGSFORM_TEXT, Sprache.t("Die Beschreibung der Prüfungsform", "The exam type description"));
         // Alle Zahlen (Prüfungsdauer, Übungs-CP, Stunden): die Regeln stehen in ModulPlausibilitaet.
         ModulPlausibilitaet.pruefeOderWirf(e, null);
     }
@@ -59,7 +61,8 @@ public final class ModulInfoRegeln {
 
     private static void laenge(String text, int max, String name) {
         if (text != null && text.length() > max) {
-            throw new IllegalArgumentException(name + " darf höchstens " + max + " Zeichen haben.");
+            throw new IllegalArgumentException(name + (Sprache.englisch() ? " may have at most " + max + " characters."
+                    : " darf höchstens " + max + " Zeichen haben."));
         }
     }
 }

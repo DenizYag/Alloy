@@ -39,9 +39,10 @@ public final class KontoauszugPdf {
             s.setSortByPosition(true);
             return ausText(s.getText(d));
         } catch (InvalidPasswordException passwort) {
-            throw new IllegalArgumentException("Die PDF braucht ein Passwort zum Öffnen. Speichere sie im Online-Banking ohne Passwort.");
+            throw new IllegalArgumentException(Sprache.t("Die PDF braucht ein Passwort zum Öffnen. Speichere sie im Online-Banking ohne Passwort.",
+                    "The PDF needs a password to open. Save it without a password in your online banking."));
         } catch (IOException kaputt) {
-            throw new IllegalArgumentException("Die Datei ist keine lesbare PDF.");
+            throw new IllegalArgumentException(Sprache.t("Die Datei ist keine lesbare PDF.", "The file is not a readable PDF."));
         }
     }
 

@@ -33,6 +33,7 @@ public final class Kuerzel {
 
     /** Die Meldung, wenn das Kürzel in diesem Profil schon vergeben ist. */
     public static String doppeltMeldung(String kuerzel) {
-        return "Ein Modul mit dem Kürzel \"" + kuerzel + "\" gibt es in diesem Profil schon. Wähle ein anderes Kürzel.";
+        return Sprache.t("Ein Modul mit dem Kürzel \"" + kuerzel + "\" gibt es in diesem Profil schon. Wähle ein anderes Kürzel.",
+                "A module with the code \"" + kuerzel + "\" already exists in this profile. Choose another code.");
     }
 }

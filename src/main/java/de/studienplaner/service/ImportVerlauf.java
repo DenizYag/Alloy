@@ -47,25 +47,26 @@ public final class ImportVerlauf {
         return ergebnis;
     }
 
-    public static final String WEITERE = "Weitere";
+    public static final String WEITERE = Sprache.t("Weitere", "More");
 
     /** „12 neu, 3 schon vorhanden“; ohne Neues „nichts Neues (3 schon vorhanden)“. */
     public static String zahlenText(int neu, int doppelt) {
         if (neu == 0) {
-            return doppelt == 0 ? "nichts gefunden" : "nichts Neues (" + doppelt + " schon vorhanden)";
+            return doppelt == 0 ? Sprache.t("nichts gefunden", "nothing found")
+                    : Sprache.t("nichts Neues (" + doppelt + " schon vorhanden)", "nothing new (" + doppelt + " already there)");
         }
-        return neu + " neu" + (doppelt > 0 ? ", " + doppelt + " schon vorhanden" : "");
+        return neu + Sprache.t(" neu", " new") + (doppelt > 0 ? ", " + doppelt + Sprache.t(" schon vorhanden", " already there") : "");
     }
 
     /** „heute, 14:05“, „gestern, 09:10“, „vor 3 Tagen“, ab 14 Tagen „am 02.10.2026“. */
     public static String wann(LocalDateTime zeit, LocalDateTime jetzt) {
         long tage = ChronoUnit.DAYS.between(zeit.toLocalDate(), jetzt.toLocalDate());
         if (tage <= 0) {
-            return "heute, " + UHR.format(zeit);
+            return Sprache.t("heute, ", "today, ") + UHR.format(zeit);
         }
         if (tage == 1) {
-            return "gestern, " + UHR.format(zeit);
+            return Sprache.t("gestern, ", "yesterday, ") + UHR.format(zeit);
         }
-        return tage < 14 ? "vor " + tage + " Tagen" : "am " + TAG.format(zeit);
+        return tage < 14 ? Sprache.t("vor " + tage + " Tagen", tage + " days ago") : Sprache.t("am ", "on ") + TAG.format(zeit);
     }
 }

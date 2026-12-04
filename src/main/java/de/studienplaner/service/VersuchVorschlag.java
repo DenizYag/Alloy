@@ -11,8 +11,8 @@ package de.studienplaner.service;
  */
 public final class VersuchVorschlag {
 
-    public static final String KNOPF_NEU = "Versuch eintragen";
-    public static final String KNOPF_WEITERER = "Weiteren Versuch eintragen";
+    public static final String KNOPF_NEU = Sprache.t("Versuch eintragen", "Add attempt");
+    public static final String KNOPF_WEITERER = Sprache.t("Weiteren Versuch eintragen", "Add another attempt");
 
     /** Der Vorschlag; {@code null} in einem Feld = keine Vorgabe. */
     public record Vorschlag(Long modulId, Integer semester, Integer terminNr) {
@@ -33,11 +33,12 @@ public final class VersuchVorschlag {
         return zeileGewaehlt ? KNOPF_WEITERER : KNOPF_NEU;
     }
 
-    public static final String GRUND_BESTANDEN = "Dieses Modul ist bereits bestanden.";
+    public static final String GRUND_BESTANDEN = Sprache.t("Dieses Modul ist bereits bestanden.", "This module is already passed.");
 
     /** Grund der Sperre bei erreichter Höchstzahl, z. B. "Für dieses Modul sind schon alle 4 Versuche eingetragen." */
     public static String grundHoechstzahl(int maxVersuche) {
-        return "Für dieses Modul sind schon alle " + maxVersuche + " Versuche eingetragen.";
+        return Sprache.englisch() ? "All " + maxVersuche + " attempts are already entered for this module."
+                : "Für dieses Modul sind schon alle " + maxVersuche + " Versuche eingetragen.";
     }
 
     /**

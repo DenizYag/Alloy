@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.EinsatzDatum;
 import de.studienplaner.service.JobService.TerminZeile;
 import javafx.application.Platform;
@@ -67,10 +69,31 @@ final class TerminZellBearbeitung {
     private TerminZellBearbeitung() {
     }
 
+    private static String englischerName(String schluessel) {
+        return switch (schluessel) {
+            case "Datum" -> "Date";
+            case "Zeit" -> "Time";
+            case "Ort" -> "Place";
+            case "Titel" -> "Title";
+            default -> schluessel;
+        };
+    }
+
+    /** Der Spaltenkopf kann englisch sein; die Zuordnung (SPALTEN) bleibt über die deutschen Schlüssel. */
+    static String schluessel(String titel) {
+        return switch (titel == null ? "" : titel) {
+            case "Date" -> "Datum";
+            case "Time" -> "Zeit";
+            case "Place" -> "Ort";
+            case "Title" -> "Titel";
+            default -> titel;
+        };
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     static void installieren(TableView<TerminZeile> tabelle, Aktionen aktionen) {
         for (TableColumn spalte : tabelle.getColumns()) {
-            String name = Formularbausteine.spaltenTitel(spalte);
+            String name = schluessel(Formularbausteine.spaltenTitel(spalte));
             if (!SPALTEN.contains(name)) {
                 continue;
             }
@@ -232,8 +255,9 @@ final class TerminZellBearbeitung {
             try {
                 List<String> hinweise = aktionen.speichern(zeile, spalte, eingabe);
                 zelle.setGraphic(null);
-                String text = spalte + " gespeichert."
-                        + (zeile.serie() && !"Datum".equals(spalte) ? " Gilt nur für diesen Einsatz, die Serie bleibt." : "");
+                String text = (Sprache.englisch() ? englischerName(spalte) + " saved." : spalte + " gespeichert.")
+                        + (zeile.serie() && !"Datum".equals(spalte)
+                                ? Sprache.t(" Gilt nur für diesen Einsatz, die Serie bleibt.", " Applies to this shift only, the series stays.") : "");
                 Statusband.zeigen(hinweise.isEmpty() ? MeldungBox.Typ.ERFOLG : MeldungBox.Typ.HINWEIS,
                         hinweise.isEmpty() ? text : text + " " + String.join(" ", hinweise));
                 aktionen.nachSpeichern(zeile);

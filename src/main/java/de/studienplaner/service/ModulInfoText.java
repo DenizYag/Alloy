@@ -9,12 +9,18 @@ import de.studienplaner.model.ModulFeld;
  */
 public final class ModulInfoText {
 
-    public static final String STUDIENLEISTUNG = "Eine Leistung, die du zusätzlich zur Prüfung erbringen musst, zum Beispiel "
-            + "Übungsblätter oder ein Referat. Sie ist oft Voraussetzung für die Prüfung. Was genau gilt, steht im Modulhandbuch.";
-    public static final String PRAESENZ = "Die Zeit, die an der Uni stattfindet, zum Beispiel in Vorlesung und Übung. Eine SWS "
-            + "(Semesterwochenstunde) ist eine Stunde pro Woche im Semester. Das ist nur eine Angabe, die App rechnet damit nicht.";
-    public static final String SELBSTSTUDIUM = "Die Zeit zum Lernen allein, die das Modulhandbuch für dieses Modul nennt, in Stunden. "
-            + "Das ist nur eine Angabe. Deine empfohlene Lernzeit steht oben unter Aufwand.";
+    public static final String STUDIENLEISTUNG = Sprache.t("Eine Leistung, die du zusätzlich zur Prüfung erbringen musst, zum Beispiel "
+            + "Übungsblätter oder ein Referat. Sie ist oft Voraussetzung für die Prüfung. Was genau gilt, steht im Modulhandbuch.",
+            "Work you must do in addition to the exam, for example exercise sheets or a presentation. "
+            + "It is often a requirement for the exam. What exactly applies is in the module handbook.");
+    public static final String PRAESENZ = Sprache.t("Die Zeit, die an der Uni stattfindet, zum Beispiel in Vorlesung und Übung. Eine SWS "
+            + "(Semesterwochenstunde) ist eine Stunde pro Woche im Semester. Das ist nur eine Angabe, die App rechnet damit nicht.",
+            "The time spent on campus, for example in lectures and tutorials. One SWS "
+            + "(weekly semester hour) is one hour per week during the semester. This is just information, the app does not use it for calculations.");
+    public static final String SELBSTSTUDIUM = Sprache.t("Die Zeit zum Lernen allein, die das Modulhandbuch für dieses Modul nennt, in Stunden. "
+            + "Das ist nur eine Angabe. Deine empfohlene Lernzeit steht oben unter Aufwand.",
+            "The time for studying alone that the module handbook gives for this module, in hours. "
+            + "This is just information. Your recommended study time is shown above under Effort.");
 
     private ModulInfoText() {
     }

@@ -64,25 +64,25 @@ public record Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, In
 
         Optional<String> fehler() {
             if (bafoegBetrag != null && (bafoegBetrag < 0 || bafoegBetrag > 2000)) {
-                return Optional.of("BAföG liegt zwischen 0 und 2.000 € im Monat.");
+                return Optional.of(Sprache.t("BAföG liegt zwischen 0 und 2.000 € im Monat.", "BAföG is between €0 and €2,000 per month."));
             }
             if (bafoegDarlehen != null && (bafoegDarlehen < 0 || bafoegDarlehen > 100)) {
-                return Optional.of("Der Darlehensanteil liegt zwischen 0 und 100 %.");
+                return Optional.of(Sprache.t("Der Darlehensanteil liegt zwischen 0 und 100 %.", "The loan share is between 0 and 100 %."));
             }
             if (bafoegHoechstdauer != null && (bafoegHoechstdauer < 1 || bafoegHoechstdauer > 20)) {
-                return Optional.of("Die Förderungshöchstdauer liegt zwischen 1 und 20 Semestern.");
+                return Optional.of(Sprache.t("Die Förderungshöchstdauer liegt zwischen 1 und 20 Semestern.", "The maximum funding period is between 1 and 20 semesters."));
             }
             if (notgroschenMonate != null && (notgroschenMonate < 0 || notgroschenMonate > 24)) {
-                return Optional.of("Notgroschen: 0 bis 24 Monate.");
+                return Optional.of(Sprache.t("Notgroschen: 0 bis 24 Monate.", "Emergency fund: 0 to 24 months."));
             }
             if (unterhalt != null && (unterhalt < 0 || unterhalt > 10_000)) {
-                return Optional.of("Der Unterhalt liegt zwischen 0 und 10.000 € im Monat.");
+                return Optional.of(Sprache.t("Der Unterhalt liegt zwischen 0 und 10.000 € im Monat.", "Maintenance is between €0 and €10,000 per month."));
             }
             if (schlafziel != null && (schlafziel < 4 || schlafziel > 12)) {
-                return Optional.of("Das Schlafziel liegt zwischen 4 und 12 Stunden.");
+                return Optional.of(Sprache.t("Das Schlafziel liegt zwischen 4 und 12 Stunden.", "The sleep goal is between 4 and 12 hours."));
             }
             if (unvertraeglich != null && unvertraeglich.strip().length() > 120) {
-                return Optional.of("Unverträglichkeiten: höchstens 120 Zeichen.");
+                return Optional.of(Sprache.t("Unverträglichkeiten: höchstens 120 Zeichen.", "Intolerances: at most 120 characters."));
             }
             return Optional.empty();
         }
@@ -109,14 +109,16 @@ public record Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, In
     }
 
     public enum Wohnsituation {
-        ALLEIN("allein"), WG("in einer WG"), ELTERN("bei den Eltern"), PARTNER("mit Partner oder Partnerin");
+        ALLEIN(Sprache.t("allein", "alone")), WG(Sprache.t("in einer WG", "in a shared flat")), ELTERN(Sprache.t("bei den Eltern", "with parents")),
+        PARTNER(Sprache.t("mit Partner oder Partnerin", "with partner"));
         private final String text;
         Wohnsituation(String text) { this.text = text; }
         @Override public String toString() { return text; }
     }
 
     public enum Ernaehrung {
-        ALLES("isst alles"), VEGETARISCH("vegetarisch"), VEGAN("vegan"), PESCETARISCH("pescetarisch");
+        ALLES(Sprache.t("isst alles", "eats everything")), VEGETARISCH(Sprache.t("vegetarisch", "vegetarian")), VEGAN("vegan"),
+        PESCETARISCH(Sprache.t("pescetarisch", "pescatarian"));
         private final String text;
         Ernaehrung(String text) { this.text = text; }
         @Override public String toString() { return text; }
@@ -151,7 +153,8 @@ public record Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, In
     }
 
     public enum Familienstand {
-        LEDIG("ledig"), VERHEIRATET("verheiratet oder eingetragene Partnerschaft"), GESCHIEDEN("geschieden"), VERWITWET("verwitwet");
+        LEDIG(Sprache.t("ledig", "single")), VERHEIRATET(Sprache.t("verheiratet oder eingetragene Partnerschaft", "married or civil partnership")),
+        GESCHIEDEN(Sprache.t("geschieden", "divorced")), VERWITWET(Sprache.t("verwitwet", "widowed"));
         private final String text;
         Familienstand(String text) { this.text = text; }
         @Override public String toString() { return text; }
@@ -159,24 +162,27 @@ public record Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, In
 
     /** Die 16 Länder; Kirchensteuer 8 % in Bayern und Baden-Württemberg, sonst 9 % ({@link SteuerWerte}). */
     public enum Bundesland {
-        BADEN_WUERTTEMBERG("Baden-Württemberg"), BAYERN("Bayern"), BERLIN("Berlin"), BRANDENBURG("Brandenburg"), BREMEN("Bremen"),
-        HAMBURG("Hamburg"), HESSEN("Hessen"), MECKLENBURG_VORPOMMERN("Mecklenburg-Vorpommern"), NIEDERSACHSEN("Niedersachsen"),
-        NORDRHEIN_WESTFALEN("Nordrhein-Westfalen"), RHEINLAND_PFALZ("Rheinland-Pfalz"), SAARLAND("Saarland"), SACHSEN("Sachsen"),
-        SACHSEN_ANHALT("Sachsen-Anhalt"), SCHLESWIG_HOLSTEIN("Schleswig-Holstein"), THUERINGEN("Thüringen");
+        BADEN_WUERTTEMBERG("Baden-Württemberg"), BAYERN(Sprache.t("Bayern", "Bavaria")), BERLIN("Berlin"), BRANDENBURG("Brandenburg"), BREMEN("Bremen"),
+        HAMBURG("Hamburg"), HESSEN(Sprache.t("Hessen", "Hesse")), MECKLENBURG_VORPOMMERN(Sprache.t("Mecklenburg-Vorpommern", "Mecklenburg-Western Pomerania")),
+        NIEDERSACHSEN(Sprache.t("Niedersachsen", "Lower Saxony")), NORDRHEIN_WESTFALEN(Sprache.t("Nordrhein-Westfalen", "North Rhine-Westphalia")),
+        RHEINLAND_PFALZ(Sprache.t("Rheinland-Pfalz", "Rhineland-Palatinate")), SAARLAND("Saarland"), SACHSEN(Sprache.t("Sachsen", "Saxony")),
+        SACHSEN_ANHALT(Sprache.t("Sachsen-Anhalt", "Saxony-Anhalt")), SCHLESWIG_HOLSTEIN("Schleswig-Holstein"), THUERINGEN(Sprache.t("Thüringen", "Thuringia"));
         private final String text;
         Bundesland(String text) { this.text = text; }
         @Override public String toString() { return text; }
     }
 
     public enum Krankenversicherung {
-        GESETZLICH("gesetzlich"), FAMILIE("gesetzlich, familienversichert"), STUDENTISCH("gesetzlich, studentisch"), PRIVAT("privat");
+        GESETZLICH(Sprache.t("gesetzlich", "statutory")), FAMILIE(Sprache.t("gesetzlich, familienversichert", "statutory, family insurance")),
+        STUDENTISCH(Sprache.t("gesetzlich, studentisch", "statutory, student")), PRIVAT(Sprache.t("privat", "private"));
         private final String text;
         Krankenversicherung(String text) { this.text = text; }
         @Override public String toString() { return text; }
     }
 
     public enum Studium {
-        VOLLZEIT("Vollzeitstudium"), TEILZEIT("Teilzeitstudium"), KEINES("kein Studium");
+        VOLLZEIT(Sprache.t("Vollzeitstudium", "Full-time studies")), TEILZEIT(Sprache.t("Teilzeitstudium", "Part-time studies")),
+        KEINES(Sprache.t("kein Studium", "no studies"));
         private final String text;
         Studium(String text) { this.text = text; }
         @Override public String toString() { return text; }
@@ -184,21 +190,24 @@ public record Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, In
 
     /** Erststudium: Kosten sind Sonderausgaben (höchstens {@link SteuerWerte.Werte#ausbildungMax}); Zweitstudium: Werbungskosten, Verlustvortrag. */
     public enum Studienart {
-        ERST("Erststudium"), ZWEIT("Zweitstudium (nach Ausbildung oder Abschluss)");
+        ERST(Sprache.t("Erststudium", "First degree")),
+        ZWEIT(Sprache.t("Zweitstudium (nach Ausbildung oder Abschluss)", "Second degree (after training or a degree)"));
         private final String text;
         Studienart(String text) { this.text = text; }
         @Override public String toString() { return text; }
     }
 
     public enum Beschaeftigung {
-        KEINE("keine"), MINIJOB("Minijob"), WERKSTUDENT("Werkstudent"), TEILZEIT("Teilzeit"), VOLLZEIT("Vollzeit");
+        KEINE(Sprache.t("keine", "none")), MINIJOB("Minijob"), WERKSTUDENT(Sprache.t("Werkstudent", "Working student")),
+        TEILZEIT(Sprache.t("Teilzeit", "Part-time")), VOLLZEIT(Sprache.t("Vollzeit", "Full-time"));
         private final String text;
         Beschaeftigung(String text) { this.text = text; }
         @Override public String toString() { return text; }
     }
 
     public enum Verkehrsmittel {
-        AUTO("Auto"), OEPNV("Bus und Bahn"), FAHRRAD("Fahrrad"), FUSS("zu Fuß"), MOTORRAD("Motorrad oder Roller");
+        AUTO(Sprache.t("Auto", "Car")), OEPNV(Sprache.t("Bus und Bahn", "Bus and train")), FAHRRAD(Sprache.t("Fahrrad", "Bicycle")),
+        FUSS(Sprache.t("zu Fuß", "On foot")), MOTORRAD(Sprache.t("Motorrad oder Roller", "Motorbike or scooter"));
         private final String text;
         Verkehrsmittel(String text) { this.text = text; }
         @Override public String toString() { return text; }
@@ -223,44 +232,45 @@ public record Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, In
     /** Der erste Fehler (unmögliche Werte werden nicht gespeichert); leer = in Ordnung. */
     public Optional<String> fehler(LocalDate heute) {
         if (geburtsdatum != null && (geburtsdatum.isAfter(heute.minusYears(14)) || geburtsdatum.isBefore(heute.minusYears(120)))) {
-            return Optional.of("Das Geburtsdatum passt nicht (14 bis 120 Jahre).");
+            return Optional.of(Sprache.t("Das Geburtsdatum passt nicht (14 bis 120 Jahre).", "The date of birth does not fit (14 to 120 years)."));
         }
         if (kinder != null && (kinder < 0 || kinder > 15)) {
-            return Optional.of("Kinder: 0 bis 15.");
+            return Optional.of(Sprache.t("Kinder: 0 bis 15.", "Children: 0 to 15."));
         }
         if (steuerklasse != null && (steuerklasse < 1 || steuerklasse > 6)) {
-            return Optional.of("Die Steuerklasse ist 1 bis 6.");
+            return Optional.of(Sprache.t("Die Steuerklasse ist 1 bis 6.", "The tax class is 1 to 6."));
         }
         if (zusatzbeitrag != null && (zusatzbeitrag < 0 || zusatzbeitrag > 6)) {
-            return Optional.of("Der Zusatzbeitrag liegt zwischen 0 und 6 %.");
+            return Optional.of(Sprache.t("Der Zusatzbeitrag liegt zwischen 0 und 6 %.", "The additional contribution is between 0 and 6 %."));
         }
         if (pkvBeitrag != null && (pkvBeitrag < 0 || pkvBeitrag > 3000)) {
-            return Optional.of("Der Beitrag zur privaten Versicherung liegt zwischen 0 und 3.000 € im Monat.");
+            return Optional.of(Sprache.t("Der Beitrag zur privaten Versicherung liegt zwischen 0 und 3.000 € im Monat.",
+                    "The private insurance premium is between €0 and €3,000 per month."));
         }
         if (bruttoJahr != null && (bruttoJahr < 0 || bruttoJahr > 1_000_000)) {
-            return Optional.of("Das Bruttoeinkommen liegt zwischen 0 und 1.000.000 € im Jahr.");
+            return Optional.of(Sprache.t("Das Bruttoeinkommen liegt zwischen 0 und 1.000.000 € im Jahr.", "Gross income is between €0 and €1,000,000 per year."));
         }
         for (Double km : new Double[] {kmUni, kmArbeit}) {
             if (km != null && (km < 0 || km > 500)) {
-                return Optional.of("Der Weg liegt zwischen 0 und 500 km.");
+                return Optional.of(Sprache.t("Der Weg liegt zwischen 0 und 500 km.", "The distance is between 0 and 500 km."));
             }
         }
         for (Integer t : new Integer[] {uniTage, arbeitsTage, homeofficeTage}) {
             if (t != null && (t < 0 || t > 7)) {
-                return Optional.of("Tage je Woche: 0 bis 7.");
+                return Optional.of(Sprache.t("Tage je Woche: 0 bis 7.", "Days per week: 0 to 7."));
             }
         }
         if (homeofficeTage != null && arbeitsTage != null && homeofficeTage > arbeitsTage) {
-            return Optional.of("Homeoffice-Tage sind ein Teil der Arbeitstage.");
+            return Optional.of(Sprache.t("Homeoffice-Tage sind ein Teil der Arbeitstage.", "Home office days are part of the working days."));
         }
         if (kasse != null && kasse.strip().length() > 60 || wohnort != null && wohnort.strip().length() > 60) {
-            return Optional.of("Kasse und Wohnort: höchstens 60 Zeichen.");
+            return Optional.of(Sprache.t("Kasse und Wohnort: höchstens 60 Zeichen.", "Insurer and place of residence: at most 60 characters."));
         }
         if (lohnsteuerEinbehalten != null && (lohnsteuerEinbehalten < 0 || lohnsteuerEinbehalten > 500_000)) {
-            return Optional.of("Die einbehaltene Lohnsteuer liegt zwischen 0 und 500.000 €.");
+            return Optional.of(Sprache.t("Die einbehaltene Lohnsteuer liegt zwischen 0 und 500.000 €.", "The income tax withheld is between €0 and €500,000."));
         }
         if (semesterbeitrag != null && (semesterbeitrag < 0 || semesterbeitrag > 5000)) {
-            return Optional.of("Der Semesterbeitrag liegt zwischen 0 und 5.000 €.");
+            return Optional.of(Sprache.t("Der Semesterbeitrag liegt zwischen 0 und 5.000 €.", "The semester fee is between €0 and €5,000."));
         }
         return mehr.fehler();
     }

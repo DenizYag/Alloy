@@ -1,6 +1,7 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.service.FehlerText;
+import de.studienplaner.service.Sprache;
 import javafx.scene.Node;
 
 import java.util.ArrayList;
@@ -61,12 +62,13 @@ final class Pflichtfelder {
             return null;
         }
         if (auswahlen.isEmpty()) {
-            return "Gib zuerst " + aufzaehlung(eingaben) + " ein.";
+            return Sprache.englisch() ? "Enter " + aufzaehlung(eingaben) + " first." : "Gib zuerst " + aufzaehlung(eingaben) + " ein.";
         }
         if (eingaben.isEmpty()) {
-            return "Wähle zuerst " + aufzaehlung(auswahlen) + ".";
+            return Sprache.englisch() ? "Choose " + aufzaehlung(auswahlen) + " first." : "Wähle zuerst " + aufzaehlung(auswahlen) + ".";
         }
-        return "Gib zuerst " + aufzaehlung(eingaben) + " ein und wähle " + aufzaehlung(auswahlen) + ".";
+        return Sprache.englisch() ? "Enter " + aufzaehlung(eingaben) + " first and choose " + aufzaehlung(auswahlen) + "."
+                : "Gib zuerst " + aufzaehlung(eingaben) + " ein und wähle " + aufzaehlung(auswahlen) + ".";
     }
 
     /** Fehlerkonzept: eine Blase je fehlendem Pflichtfeld, in der Reihenfolge des Formulars (Felder ohne Knoten stehen am Knopf). */
@@ -85,6 +87,6 @@ final class Pflichtfelder {
         if (teile.size() == 1) {
             return teile.get(0);
         }
-        return String.join(", ", teile.subList(0, teile.size() - 1)) + " und " + teile.get(teile.size() - 1);
+        return String.join(", ", teile.subList(0, teile.size() - 1)) + Sprache.t(" und ", " and ") + teile.get(teile.size() - 1);
     }
 }

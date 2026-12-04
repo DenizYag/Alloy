@@ -127,7 +127,7 @@ public class StudiengangService {
     public Studiengang profilOhneStudium(String nutzerName, Integer avatarFarbe) {
         String name = bereinigterNutzerName(nutzerName);
         if (name == null) {
-            throw new IllegalArgumentException("Gib deinen Namen ein.");
+            throw new IllegalArgumentException(Sprache.t("Gib deinen Namen ein.", "Enter your name."));
         }
         // Runde 10: 1 statt 0, weil ältere Datenbanken CHECK-Regeln aus @Min(1) haben; „kein Studium“ sagt allein studium_angelegt
         Studiengang s = new Studiengang("", 1, 1);
@@ -149,24 +149,25 @@ public class StudiengangService {
             return s;
         }
         if (gesamtCp == null || regelstudienzeit == null) {
-            throw new IllegalArgumentException(Leistungseinheit.text("Für das Studium brauchst du Gesamt-{LP} und Regelstudienzeit."));
+            throw new IllegalArgumentException(Leistungseinheit.text(Sprache.t("Für das Studium brauchst du Gesamt-{LP} und Regelstudienzeit.", "For your studies you need total {LP} and the standard period of study.")));
         }
         int erreicht = erreichteCp == null ? 0 : erreichteCp;
         int versuche = erlaubteVersuche == null ? s.getErlaubteVersuche() : erlaubteVersuche;
         if (s.getName() == null || s.getName().isBlank()) {
-            throw new IllegalArgumentException("Bitte einen Namen für den Studiengang angeben.");
+            throw new IllegalArgumentException(Sprache.t("Bitte einen Namen für den Studiengang angeben.", "Please enter a name for the degree program."));
         }
         if (gesamtCp < 1 || gesamtCp > 1000) {
-            throw new IllegalArgumentException(Leistungseinheit.text("Die Gesamt-{LP} liegen zwischen 1 und 1000."));
+            throw new IllegalArgumentException(Leistungseinheit.text(Sprache.t("Die Gesamt-{LP} liegen zwischen 1 und 1000.", "The total {LP} are between 1 and 1000.")));
         }
         if (regelstudienzeit < 1 || regelstudienzeit > Studienverlauf.MAX_SEMESTER) {
-            throw new IllegalArgumentException("Die Regelstudienzeit liegt zwischen 1 und " + Studienverlauf.MAX_SEMESTER + " Semestern.");
+            throw new IllegalArgumentException(Sprache.englisch() ? "The standard period of study is between 1 and " + Studienverlauf.MAX_SEMESTER + " semesters."
+                    : "Die Regelstudienzeit liegt zwischen 1 und " + Studienverlauf.MAX_SEMESTER + " Semestern.");
         }
         if (erreicht < 0 || erreicht > gesamtCp) {
-            throw new IllegalArgumentException(Leistungseinheit.text("Die schon erreichten {LP} liegen zwischen 0 und den Gesamt-{LP}."));
+            throw new IllegalArgumentException(Leistungseinheit.text(Sprache.t("Die schon erreichten {LP} liegen zwischen 0 und den Gesamt-{LP}.", "The {LP} already earned are between 0 and the total {LP}.")));
         }
         if (versuche < 1 || versuche > 10) {
-            throw new IllegalArgumentException("Prüfungsversuche: 1 bis 10.");
+            throw new IllegalArgumentException(Sprache.t("Prüfungsversuche: 1 bis 10.", "Exam attempts: 1 to 10."));
         }
         s.setGesamtCp(gesamtCp);
         s.setRegelstudienzeit(regelstudienzeit);
@@ -187,14 +188,14 @@ public class StudiengangService {
         Studiengang s = profilLaden(studiengangId);
         String person = bereinigterNutzerName(nutzerName);
         if (person == null) {
-            throw new IllegalArgumentException("Gib deinen Namen ein.");
+            throw new IllegalArgumentException(Sprache.t("Gib deinen Namen ein.", "Enter your name."));
         }
         String name = bezeichnung == null ? "" : bezeichnung.strip();
         if (s.isStudiumAngelegt() && name.isEmpty()) {
-            throw new IllegalArgumentException("Bitte einen Namen für den Studiengang angeben.");
+            throw new IllegalArgumentException(Sprache.t("Bitte einen Namen für den Studiengang angeben.", "Please enter a name for the degree program."));
         }
         if (name.length() > 100) {
-            throw new IllegalArgumentException("Der Name des Studiengangs ist zu lang (höchstens 100 Zeichen).");
+            throw new IllegalArgumentException(Sprache.t("Der Name des Studiengangs ist zu lang (höchstens 100 Zeichen).", "The name of the degree program is too long (at most 100 characters)."));
         }
         pruefeDetails(hochschule, studienbeginn, angerechneteFachsemester, s.getWunschNote(), s.getAvatarFarbe());
         s.setNutzerName(person);
@@ -214,7 +215,7 @@ public class StudiengangService {
         Studiengang s = profilLaden(studiengangId);
         String person = bereinigterNutzerName(nutzerName);
         if (person == null) {
-            throw new IllegalArgumentException("Gib deinen Namen ein.");
+            throw new IllegalArgumentException(Sprache.t("Gib deinen Namen ein.", "Enter your name."));
         }
         pruefeDetails(s.getHochschule(), s.getStudienbeginn(), s.getAngerechneteFachsemester(), s.getWunschNote(), avatarFarbe);
         s.setNutzerName(person);
@@ -354,22 +355,25 @@ public class StudiengangService {
                                       Integer avatarFarbe) {
         String schule = leerZuNull(hochschule);
         if (schule != null && schule.length() > Studiengang.MAX_HOCHSCHULE_LAENGE) {
-            throw new IllegalArgumentException("Die Hochschule darf höchstens " + Studiengang.MAX_HOCHSCHULE_LAENGE
+            throw new IllegalArgumentException(Sprache.englisch()
+                    ? "The university may have at most " + Studiengang.MAX_HOCHSCHULE_LAENGE + " characters, but has " + schule.length() + "."
+                    : "Die Hochschule darf höchstens " + Studiengang.MAX_HOCHSCHULE_LAENGE
                     + " Zeichen lang sein, hat aber " + schule.length() + ".");
         }
         String beginn = leerZuNull(studienbeginn);
         if (beginn != null && Studienverlauf.beginn(beginn) == null) {
-            throw new IllegalArgumentException("Bitte einen Studienbeginn aus der Liste wählen.");
+            throw new IllegalArgumentException(Sprache.t("Bitte einen Studienbeginn aus der Liste wählen.", "Please choose a start of studies from the list."));
         }
         if (angerechnet != null && (angerechnet < 0 || angerechnet > Studienverlauf.MAX_SEMESTER)) {
-            throw new IllegalArgumentException("Die angerechneten Fachsemester müssen zwischen 0 und "
-                    + Studienverlauf.MAX_SEMESTER + " liegen.");
+            throw new IllegalArgumentException(Sprache.englisch()
+                    ? "The credited subject semesters must be between 0 and " + Studienverlauf.MAX_SEMESTER + "."
+                    : "Die angerechneten Fachsemester müssen zwischen 0 und " + Studienverlauf.MAX_SEMESTER + " liegen.");
         }
         if (wunschNote != null && stufeOderNull(wunschNote) == null) {
-            throw new IllegalArgumentException("Bitte als Wunschnote eine der Notenstufen von 1,0 bis 4,0 wählen.");
+            throw new IllegalArgumentException(Sprache.t("Bitte als Wunschnote eine der Notenstufen von 1,0 bis 4,0 wählen.", "Please choose a target grade from the grade steps 1.0 to 4.0."));
         }
         if (avatarFarbe != null && (avatarFarbe < 0 || avatarFarbe >= Studiengang.AVATAR_FARBEN)) {
-            throw new IllegalArgumentException("Bitte eine der Farben aus der Liste wählen.");
+            throw new IllegalArgumentException(Sprache.t("Bitte eine der Farben aus der Liste wählen.", "Please choose one of the colors from the list."));
         }
     }
 
@@ -531,7 +535,10 @@ public class StudiengangService {
                 .mapToInt(Modulbereich::getMindestCp)
                 .sum();
         if (gesamtCp < geplanteMindestCp) {
-            throw new IllegalArgumentException(Leistungseinheit.text("Gesamt-{LP} (" + gesamtCp
+            throw new IllegalArgumentException(Leistungseinheit.text(Sprache.englisch()
+                    ? "Total {LP} (" + gesamtCp + ") must not be smaller than the planned required {LP} (" + geplanteMindestCp + "). "
+                            + "Lower the required {LP} of the module areas first."
+                    : "Gesamt-{LP} (" + gesamtCp
                     + ") darf nicht kleiner sein als die geplanten nötigen {LP} (" + geplanteMindestCp + "). "
                     + "Senke zuerst die nötigen {LP} der Modulbereiche."));
         }
@@ -661,33 +668,35 @@ public class StudiengangService {
                            int regelstudienzeit, int erreichteCp, int erlaubteVersuche,
                            Semesterlage ersteSemesterLage) {
         if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Bitte einen Namen für den Studiengang angeben.");
+            throw new IllegalArgumentException(Sprache.t("Bitte einen Namen für den Studiengang angeben.", "Please enter a name for the degree program."));
         }
         if (abschluss == null) {
-            throw new IllegalArgumentException("Bitte einen Abschluss wählen.");
+            throw new IllegalArgumentException(Sprache.t("Bitte einen Abschluss wählen.", "Please choose a degree."));
         }
         if (gesamtCp < 1) {
-            throw new IllegalArgumentException(Leistungseinheit.text("Die Gesamt-{LP} müssen mindestens 1 sein."));
+            throw new IllegalArgumentException(Leistungseinheit.text(Sprache.t("Die Gesamt-{LP} müssen mindestens 1 sein.", "The total {LP} must be at least 1.")));
         }
         if (regelstudienzeit < 1) {
-            throw new IllegalArgumentException("Die Regelstudienzeit muss mindestens 1 Semester sein.");
+            throw new IllegalArgumentException(Sprache.t("Die Regelstudienzeit muss mindestens 1 Semester sein.", "The standard period of study must be at least 1 semester."));
         }
         pruefeAktuellesSemester(aktuellesSemester);
         if (erreichteCp < 0) {
-            throw new IllegalArgumentException(Leistungseinheit.text("Die erreichten {LP} dürfen nicht negativ sein."));
+            throw new IllegalArgumentException(Leistungseinheit.text(Sprache.t("Die erreichten {LP} dürfen nicht negativ sein.", "The earned {LP} must not be negative.")));
         }
         if (erreichteCp > gesamtCp) {
-            throw new IllegalArgumentException(Leistungseinheit.text(
-                    "Die erreichten {LP} (" + erreichteCp + ") dürfen nicht größer sein als die Gesamt-{LP} ("
+            throw new IllegalArgumentException(Leistungseinheit.text(Sprache.englisch()
+                    ? "The earned {LP} (" + erreichteCp + ") must not exceed the total {LP} (" + gesamtCp + ")."
+                    : "Die erreichten {LP} (" + erreichteCp + ") dürfen nicht größer sein als die Gesamt-{LP} ("
                             + gesamtCp + ")."));
         }
         if (erlaubteVersuche < 1) {
-            throw new IllegalArgumentException("Es muss mindestens 1 Prüfungsversuch erlaubt sein.");
+            throw new IllegalArgumentException(Sprache.t("Es muss mindestens 1 Prüfungsversuch erlaubt sein.", "At least 1 exam attempt must be allowed."));
         }
         // Ein Semester ist entweder Winter oder Sommer, BEIDE ergibt hier keinen Sinn.
         if (ersteSemesterLage == null || ersteSemesterLage.istUneingeschraenkt()) {
-            throw new IllegalArgumentException(
-                    "Bitte angeben, ob das 1. Fachsemester ein Winter- oder Sommersemester ist.");
+            throw new IllegalArgumentException(Sprache.t(
+                    "Bitte angeben, ob das 1. Fachsemester ein Winter- oder Sommersemester ist.",
+                    "Please state whether the 1st semester is a winter or summer semester."));
         }
         // strip() entfernt Leerzeichen am Anfang und Ende, z. B. aus " Informatik ".
         return name.strip();
@@ -696,7 +705,7 @@ public class StudiengangService {
     /** Grenze für das aktuelle Semester; gemeinsam für Anlegen, Ändern und aktuellesSemesterSetzen. */
     private static void pruefeAktuellesSemester(int aktuellesSemester) {
         if (aktuellesSemester < 1) {
-            throw new IllegalArgumentException("Das aktuelle Semester muss mindestens 1 sein.");
+            throw new IllegalArgumentException(Sprache.t("Das aktuelle Semester muss mindestens 1 sein.", "The current semester must be at least 1."));
         }
     }
 
@@ -720,7 +729,9 @@ public class StudiengangService {
         }
         String name = nutzerName.strip();
         if (name.length() > Studiengang.MAX_NUTZERNAME_LAENGE) {
-            throw new IllegalArgumentException("Der Name darf höchstens " + Studiengang.MAX_NUTZERNAME_LAENGE
+            throw new IllegalArgumentException(Sprache.englisch()
+                    ? "The name may have at most " + Studiengang.MAX_NUTZERNAME_LAENGE + " characters, but has " + name.length() + "."
+                    : "Der Name darf höchstens " + Studiengang.MAX_NUTZERNAME_LAENGE
                     + " Zeichen lang sein, hat aber " + name.length() + ".");
         }
         return name;
@@ -747,7 +758,11 @@ public class StudiengangService {
                 Semesterlage neueSemesterlage = Studiengang.semesterlage(neueLage, versuch.getSemester());
                 if (neueSemesterlage != modulLage) {
                     // Nur das erste gefundene Modul nennen, dann abbrechen.
-                    throw new IllegalArgumentException("Die Lage des 1. Fachsemesters kann nicht geändert werden: '"
+                    throw new IllegalArgumentException(Sprache.englisch()
+                            ? "The position of the 1st semester cannot be changed: '" + modul.getName() + "' (only " + modulLage.getKuerzel()
+                            + ") has an attempt in semester " + versuch.getSemester() + ", which would then be a " + neueSemesterlage.getLangname()
+                            + ". Move the attempt to a suitable semester first."
+                            : "Die Lage des 1. Fachsemesters kann nicht geändert werden: '"
                             + modul.getName() + "' (nur " + modulLage.getKuerzel() + ") hat einen Versuch in Semester "
                             + versuch.getSemester() + ", das dann ein " + neueSemesterlage.getLangname() + " wäre. "
                             + "Verschiebe zuerst den Versuch in ein passendes Semester.");
@@ -769,11 +784,11 @@ public class StudiengangService {
     /** Lädt das Profil oder meldet verständlich, dass es fehlt. */
     private Studiengang profilLaden(Long studiengangId) {
         if (studiengangId == null) {
-            throw new IllegalArgumentException("Bitte zuerst ein Profil auswählen.");
+            throw new IllegalArgumentException(Sprache.t("Bitte zuerst ein Profil auswählen.", "Please choose a profile first."));
         }
         // findById liefert ein Optional: entweder den Studiengang oder "nichts gefunden".
         return repository.findById(studiengangId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Das Profil wurde nicht gefunden."));
+                        Sprache.t("Das Profil wurde nicht gefunden.", "The profile was not found.")));
     }
 }

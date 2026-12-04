@@ -34,12 +34,12 @@ public final class VormonatsOffen {
     }
 
     /** Der Zusatz im Gruppenkopf eines früheren Monats. */
-    public static final String NOCH_OFFEN = "noch offen";
+    public static final String NOCH_OFFEN = Sprache.t("noch offen", "still open");
 
     /** Kopfzeile: "September 2026 · noch offen" (früher), "Oktober 2026 · aktuell" bzw. "Oktober 2026". */
     public static String kopfText(YearMonth monat, boolean frueher, boolean aktuell) {
         String name = ArbeitRechnung.monatText(monat);
-        return frueher ? name + " · " + NOCH_OFFEN : aktuell ? name + " · aktuell" : name;
+        return frueher ? name + " · " + NOCH_OFFEN : aktuell ? name + Sprache.t(" · aktuell", " · current") : name;
     }
 
     /** Summe der Beträge (null zählt als 0). */

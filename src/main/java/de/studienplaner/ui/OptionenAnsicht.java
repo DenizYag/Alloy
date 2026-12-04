@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.BeispielProfilText;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.service.EinstellungService;
@@ -289,6 +291,11 @@ final class OptionenAnsicht extends VBox {
                     zeile++;
                 }
             }
+            if (gruppe == Option.Gruppe.ALLGEMEIN) {
+                javafx.scene.Node titel = Formularbausteine.erklaert(Formularbausteine.beschriftung(OptionenText.SPRACHE), OptionenText.SPRACHE_ERKLAERUNG);
+                GridPane.setValignment(titel, VPos.CENTER);
+                raster.addRow(zeile, titel, sprachAuswahl);
+            }
             ziel.getChildren().add(raster);
         }
 
@@ -499,8 +506,27 @@ final class OptionenAnsicht extends VBox {
             }
             return;
         }
-        reiter.waehlen(OptionenText.REITER_STAMMDATEN.equals(name) ? 1
-                : OptionenText.REITER_LERNPLANER.equals(name) ? 3 : OptionenText.REITER_ANZEIGE.equals(name) ? 2 : 0);
+        reiter.waehlen(reiterIndex(name));
+    }
+
+    /**
+     * Der Reiter zu einem Namen: Die Links der Tipps tragen den deutschen Namen ({@code OPTIONEN:Lern-Planer}), andere Stellen den
+     * sichtbaren (in der englischen Oberfläche übersetzten). Beide Schreibweisen gelten; unbekannt = 0 ("Allgemein").
+     */
+    static int reiterIndex(Object name) {
+        if (name == null) {
+            return 0;
+        }
+        if (OptionenText.REITER_STAMMDATEN.equals(name) || "Stammdaten".equals(name)) {
+            return 1;
+        }
+        if (OptionenText.REITER_ANZEIGE.equals(name) || "Anzeige".equals(name)) {
+            return 2;
+        }
+        if (OptionenText.REITER_LERNPLANER.equals(name) || "Lern-Planer".equals(name)) {
+            return 3;
+        }
+        return 0;
     }
 
     private final VBox stammdatenSeite = new VBox(4);
@@ -571,6 +597,41 @@ final class OptionenAnsicht extends VBox {
             GridPane.setFillHeight(sichtbar.get(i), true);
             GridPane.setValignment(sichtbar.get(i), VPos.TOP);
         }
+    }
+
+    /**
+     * Runde 17: Sprache der App (Deutsch | English). Keine {@link Option} in der DB: Die Sprache muss vor Spring und vor jeder Text-Klasse
+     * feststehen, deshalb speichert {@link de.studienplaner.service.Sprache} sie in den Java-Preferences; sie gilt nach dem Neustart.
+     */
+    private final ComboBox<String> sprachAuswahl = sprachAuswahlBauen();
+
+    private static ComboBox<String> sprachAuswahlBauen() {
+        ComboBox<String> box = new ComboBox<>(javafx.collections.FXCollections.observableArrayList("de", "en"));
+        box.getStyleClass().add("sprache-auswahl"); // eigene Klasse: keine Option, wie .optionen-auswahl gestaltet
+        box.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(String sprache) {
+                return sprache == null ? "" : "en".equals(sprache) ? OptionenText.ENGLISCH : OptionenText.DEUTSCH;
+            }
+
+            @Override
+            public String fromString(String text) {
+                return null;
+            }
+        });
+        box.setValue(de.studienplaner.service.Sprache.gespeichert()); // vor dem Zuhörer: Anzeigen speichert nichts
+        box.setTooltip(TooltipFabrik.geteilt(OptionenText.SPRACHE_ERKLAERUNG));
+        box.valueProperty().addListener((eigenschaft, vorher, jetzt) -> {
+            if (jetzt == null) {
+                return;
+            }
+            if (de.studienplaner.service.Sprache.merken("en".equals(jetzt))) {
+                Statusband.zeigen(MeldungBox.Typ.ERFOLG, OptionenText.SPRACHE_NEUSTART);
+            } else {
+                FehlerKonzept.amFeld(box, OptionenText.SPRACHE_FEHLER, box);
+            }
+        });
+        return box;
     }
 
     ReiterLeiste reiterFuerTest() {

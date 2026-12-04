@@ -87,14 +87,14 @@ public class EinstellungService {
             studiengangId = GLOBAL_ID;
         }
         if (studiengangId == null) {
-            throw new IllegalArgumentException("Bitte zuerst ein Profil auswählen.");
+            throw new IllegalArgumentException(Sprache.t("Bitte zuerst ein Profil auswählen.", "Please choose a profile first."));
         }
         LernOptionenRegeln.Pruefung regel = pruefen(studiengangId, option, wert);
         if (regel.art() == LernOptionenRegeln.Pruefung.Art.UNMOEGLICH) {
             throw new IllegalArgumentException(regel.text());
         }
         if (!option.istErlaubt(wert)) {
-            throw new IllegalArgumentException("Dieser Wert ist für die Option nicht erlaubt.");
+            throw new IllegalArgumentException(Sprache.t("Dieser Wert ist für die Option nicht erlaubt.", "This value is not allowed for the setting."));
         }
         Optional<Einstellung> vorhanden = repository.findByStudiengangIdAndSchluessel(studiengangId, option.getSchluessel());
         if (vorhanden.isPresent()) {
@@ -159,7 +159,7 @@ public class EinstellungService {
             return;
         }
         if (wert.length() > DATEN_MAX) {
-            throw new IllegalArgumentException("Der Wert ist zu lang.");
+            throw new IllegalArgumentException(Sprache.t("Der Wert ist zu lang.", "The value is too long."));
         }
         if (vorhanden.isPresent()) {
             vorhanden.get().setWert(wert);
@@ -195,7 +195,7 @@ public class EinstellungService {
      */
     public java.util.Set<String> bereichSetzen(Long studiengangId, String schluessel, boolean an) {
         if (studiengangId == null) {
-            throw new IllegalArgumentException("Bitte zuerst ein Profil auswählen.");
+            throw new IllegalArgumentException(Sprache.t("Bitte zuerst ein Profil auswählen.", "Please choose a profile first."));
         }
         java.util.Set<String> neu = AppBereiche.umschalten(schluessel, an, bereicheAus(studiengangId));
         String key = AppBereiche.SCHLUESSEL_PRAEFIX + schluessel;

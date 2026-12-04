@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.LebenService;
 import de.studienplaner.service.TrainingImport;
@@ -82,31 +84,32 @@ final class FitnessImportFenster {
             box.setPrefWidth(220);
             box.valueProperty().addListener((o, a, n) -> zahlenRechnen());
             wahl.add(box);
-            zuordnung.addRow(f, Formularbausteine.beschriftung(TrainingImport.FELDER[f] + (f == 4 ? " (optional)" : "")), box);
+            zuordnung.addRow(f, Formularbausteine.beschriftung(TrainingImport.FELDER[f] + (f == 4 ? " (optional)" : "")), box); // bleibt deutsch: TrainingImport.FELDER sind die Spaltennamen der Importdatei
         }
         vorschau.setPrefHeight(220);
         vorschau.setPlaceholder(new Label(AnsichtText.NOCH_KEINE_DATEI_GELESEN));
-        fuss = ImportFuss.bauen("Importieren", null, this::importieren, fenster::close);
-        VBox inhalt = new VBox(10, Formularbausteine.ueberschrift("Training importieren"),
-                Formularbausteine.grauerText("Zum Beispiel ein CSV- oder JSON-Export aus Liftosaur. Jede Zeile ohne Spalte „Sätze“ zählt als ein Satz."),
-                new HBox(8, datei, status), vorschau, Formularbausteine.abschnittskopf("Spalten zuordnen"), zuordnung, zahlen, fuss.fuss());
+        fuss = ImportFuss.bauen(Sprache.t("Importieren", "Import"), null, this::importieren, fenster::close);
+        VBox inhalt = new VBox(10, Formularbausteine.ueberschrift(Sprache.t("Training importieren", "Import training")),
+                Formularbausteine.grauerText(Sprache.t("Zum Beispiel ein CSV- oder JSON-Export aus Liftosaur. Jede Zeile ohne Spalte „Sätze“ zählt als ein Satz.",
+                        "For example a CSV or JSON export from Liftosaur. Each row without a “Sets” column counts as one set.")),
+                new HBox(8, datei, status), vorschau, Formularbausteine.abschnittskopf(Sprache.t("Spalten zuordnen", "Assign columns")), zuordnung, zahlen, fuss.fuss());
         inhalt.setPadding(new Insets(16));
         inhalt.setPrefWidth(760);
         Scene szene = new Scene(new StackPane(inhalt, Sprechblase.installieren()));
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
         FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
-        fenster.setTitle("Training importieren");
+        fenster.setTitle(Sprache.t("Training importieren", "Import training"));
         if (besitzer != null) {
             fenster.initOwner(besitzer);
             fenster.initModality(Modality.WINDOW_MODAL);
         }
-        ImportFuss.weiterSetzen(fuss.weiter(), "Wähle zuerst eine Datei.");
+        ImportFuss.weiterSetzen(fuss.weiter(), Sprache.t("Wähle zuerst eine Datei.", "Choose a file first."));
     }
 
     private void dateiWaehlen() {
         FileChooser wahlFenster = new FileChooser();
-        wahlFenster.getExtensionFilters().add(new FileChooser.ExtensionFilter("Training (CSV, JSON)", "*.csv", "*.json", "*.txt"));
+        wahlFenster.getExtensionFilters().add(new FileChooser.ExtensionFilter(Sprache.t("Training (CSV, JSON)", "Training (CSV, JSON)"),"*.csv", "*.json", "*.txt"));
         java.io.File gewaehlt = wahlFenster.showOpenDialog(fenster);
         if (gewaehlt != null) {
             lesen(gewaehlt.toPath());
@@ -115,22 +118,22 @@ final class FitnessImportFenster {
 
     /** Liest die Datei im Hintergrund; danach Vorschau und Zuordnung im FX-Thread. */
     void lesen(Path datei) {
-        status.setText("Wird gelesen.");
+        status.setText(Sprache.t("Wird gelesen.", "Reading."));
         HintergrundArbeit.starten(executor, () -> {
             if (Files.size(datei) > 20L * 1024 * 1024) {
-                throw new IllegalArgumentException("Die Datei ist größer als 20 MB.");
+                throw new IllegalArgumentException(Sprache.t("Die Datei ist größer als 20 MB.", "The file is larger than 20 MB."));
             }
             return TrainingImport.lesen(Files.readString(datei, StandardCharsets.UTF_8));
         }, this::gelesen, fehler -> {
             Throwable u = fehler instanceof IllegalStateException && fehler.getCause() != null ? fehler.getCause() : fehler;
-            status.setText(u instanceof IllegalArgumentException ? u.getMessage() : "Die Datei konnte nicht gelesen werden.");
+            status.setText(u instanceof IllegalArgumentException ? u.getMessage() : Sprache.t("Die Datei konnte nicht gelesen werden.", "The file could not be read."));
             ImportFuss.weiterSetzen(fuss.weiter(), status.getText());
         });
     }
 
     void gelesen(TrainingImport.Tabelle t) {
         this.tabelle = t;
-        status.setText(t.zeilen().size() + (t.zeilen().size() == 1 ? " Zeile gelesen." : " Zeilen gelesen."));
+        status.setText(t.zeilen().size() + (t.zeilen().size() == 1 ? Sprache.t(" Zeile gelesen.", " row read.") : Sprache.t(" Zeilen gelesen.", " rows read.")));
         vorschau.getColumns().clear();
         for (int i = 0; i < t.kopf().size(); i++) {
             int spalte = i;
@@ -153,7 +156,7 @@ final class FitnessImportFenster {
             box.setConverter(new StringConverter<>() {
                 @Override
                 public String toString(Integer i) {
-                    return i == null || i < 0 ? "Keine Spalte" : t.kopf().get(i);
+                    return i == null || i < 0 ? Sprache.t("Keine Spalte", "No column") : t.kopf().get(i);
                 }
 
                 @Override
@@ -181,14 +184,17 @@ final class FitnessImportFenster {
         TrainingImport.Zuordnung z = zuordnung();
         if (!z.vollstaendig()) {
             zahlen.setText("");
-            ImportFuss.weiterSetzen(fuss.weiter(), "Ordne Datum, Übung, Gewicht und Wiederholungen einer Spalte zu.");
+            ImportFuss.weiterSetzen(fuss.weiter(), Sprache.t("Ordne Datum, Übung, Gewicht und Wiederholungen einer Spalte zu.", "Assign date, exercise, weight and repetitions to a column."));
             return;
         }
         TrainingImport.Ergebnis e = TrainingImport.umsetzen(tabelle, z);
         int doppelt = dienst.doppelte(profilId, e.eintraege());
-        zahlen.setText((e.eintraege().size() - doppelt) + " neu, " + doppelt + " schon vorhanden (werden nicht doppelt angelegt), "
+        zahlen.setText(Sprache.englisch()
+                ? (e.eintraege().size() - doppelt) + " new, " + doppelt + " already present (not added twice), "
+                        + e.uebersprungen() + " rows without repetitions (not done) or unreadable" + (e.aufwaermen() > 0 ? ", " + e.aufwaermen() + " warm-up sets left out." : ".")
+                : (e.eintraege().size() - doppelt) + " neu, " + doppelt + " schon vorhanden (werden nicht doppelt angelegt), "
                 + e.uebersprungen() + " Zeilen ohne Wiederholungen (nicht gemacht) oder nicht lesbar" +(e.aufwaermen() > 0 ? ", " + e.aufwaermen() + " Aufwärmsätze weggelassen." : "."));
-        ImportFuss.weiterSetzen(fuss.weiter(), e.eintraege().size() - doppelt == 0 ? "Es gibt nichts Neues zu importieren." : null);
+        ImportFuss.weiterSetzen(fuss.weiter(), e.eintraege().size() - doppelt == 0 ? Sprache.t("Es gibt nichts Neues zu importieren.", "There is nothing new to import.") : null);
     }
 
     void importieren() {
@@ -198,7 +204,8 @@ final class FitnessImportFenster {
         TrainingImport.Ergebnis e = TrainingImport.umsetzen(tabelle, zuordnung());
         LebenService.ImportZahlen n = dienst.importieren(profilId, e.eintraege());
         dienst.zuordnungMerken(profilId, TrainingImport.alsText(tabelle.kopf(), zuordnung()));
-        Statusband.zeigen(MeldungBox.Typ.ERFOLG, n.neu() + " Einträge importiert, " + n.doppelt() + " doppelte übersprungen.");
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, Sprache.englisch() ? n.neu() + " entries imported, " + n.doppelt() + " duplicates skipped."
+                : n.neu() + " Einträge importiert, " + n.doppelt() + " doppelte übersprungen.");
         tabelle = null; // der Inhalt bleibt nicht im Speicher des Fensters
         fenster.close();
         danach.run();

@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.model.Gehaltsart;
 import de.studienplaner.model.Verguetung;
 import de.studienplaner.service.ArbeitRechnung;
@@ -25,8 +27,8 @@ import static de.studienplaner.ui.KalenderFormular.feld;
  * Job-Profil" im Einsatz-Formular und im Kalender (kein doppelter Code).
  * <ul>
  *   <li>Vergütung: "Lohn (direkt)" oder "Gehalt (monatlich)".</li>
- *   <li>Lohn: "Betrag (€)" und "je (Minuten)" (Platzhalter 60). Sonst nichts.</li>
- *   <li>Gehalt: Auswahlmenü "Berechnung" mit "Stundenlohn × Soll-Stunden", "Stundenlohn × Ist-Stunden" und
+ *   <li>Lohn: Sprache.t("Betrag (€)", "Amount (€)") und Sprache.t("je (Minuten)", "per (minutes)") (Platzhalter 60). Sonst nichts.</li>
+ *   <li>Gehalt: Auswahlmenü Sprache.t("Berechnung", "Calculation") mit "Stundenlohn × Soll-Stunden", "Stundenlohn × Ist-Stunden" und
  *       "Festes Monatsgehalt" (Voreinstellung); beim Überfahren eines Eintrags und am geschlossenen Menü erscheint sofort die
  *       Erklärung (der Satz steht nur in {@link Gehaltsart}). Es sind nur die Felder sichtbar, die zur Wahl passen:
  *       Soll-Stunden: Stundenlohn, vereinbarte Stunden pro Woche (beides Pflicht), Wochen pro Monat (Standard 4,33) und das
@@ -39,9 +41,9 @@ import static de.studienplaner.ui.KalenderFormular.feld;
  */
 final class VerguetungFelder extends VBox {
 
-    private static final String FEHLER_STUNDEN = "Bitte gib die vereinbarten Stunden als Zahl ein, zum Beispiel 16.";
-    private static final String FEHLER_WOCHEN = "Bitte gib die Wochen pro Monat als Zahl ein, zum Beispiel 4,33.";
-    private static final String FEHLER_SALDO = "Bitte gib den Startsaldo als Zahl ein, zum Beispiel 12,5 oder -3.";
+    private static final String FEHLER_STUNDEN = Sprache.t("Bitte gib die vereinbarten Stunden als Zahl ein, zum Beispiel 16.", "Please enter the agreed hours as a number, for example 16.");
+    private static final String FEHLER_WOCHEN = Sprache.t("Bitte gib die Wochen pro Monat als Zahl ein, zum Beispiel 4,33.", "Please enter the weeks per month as a number, for example 4.33.");
+    private static final String FEHLER_SALDO = Sprache.t("Bitte gib den Startsaldo als Zahl ein, zum Beispiel 12,5 oder -3.", "Please enter the starting balance as a number, for example 12.5 or -3.");
 
     private final boolean mitStartsaldo;
     private final Runnable geaendert;
@@ -90,35 +92,38 @@ final class VerguetungFelder extends VBox {
             }
         });
         verguetung.setMaxWidth(Double.MAX_VALUE);
-        lohnBetrag.setPromptText("z. B. 25,00");
+        lohnBetrag.setPromptText(Sprache.t("z. B. 25,00", "e.g. 25.00"));
         Formularbausteine.geldFeld(lohnBetrag); // Runde 8: „1.234,00“ beim Verlassen
         Formularbausteine.geldFeld(gehaltBetrag);
         Formularbausteine.optional(einheit);
         einheit.setPromptText("60");
-        einheit.setTooltip(TooltipFabrik.geteilt("Für wie viele Minuten gilt der Betrag? Leer = 60 Minuten (eine Stunde). "
-                + "Beispiel: Honorar 25 € je 45 Minuten."));
+        einheit.setTooltip(TooltipFabrik.geteilt(Sprache.t("Für wie viele Minuten gilt der Betrag? Leer = 60 Minuten (eine Stunde). "
+                + "Beispiel: Honorar 25 € je 45 Minuten.", "For how many minutes does the amount apply? Empty = 60 minutes (one hour). "
+                + "Example: fee of €25 per 45 minutes.")));
         berechnungEinrichten();
-        stunden.setTooltip(TooltipFabrik.geteilt("Mit vereinbarten Stunden führt das Job-Profil ein Stundenkonto: Du siehst pro "
-                + "Monat Plus oder Minus. Das Gehalt wird dadurch nie gekürzt."));
+        stunden.setTooltip(TooltipFabrik.geteilt(Sprache.t("Mit vereinbarten Stunden führt das Job-Profil ein Stundenkonto: Du siehst pro "
+                + "Monat Plus oder Minus. Das Gehalt wird dadurch nie gekürzt.", "With agreed hours, the job profile keeps an hour balance: you see plus or minus "
+                + "each month. Your salary is never reduced because of it.")));
         wochen.setPromptText("4,33");
-        wochen.setTooltip(TooltipFabrik.geteilt("Wie viele Wochen ein Monat zählt. Leer = 4,33."));
+        wochen.setTooltip(TooltipFabrik.geteilt(Sprache.t("Wie viele Wochen ein Monat zählt. Leer = 4,33.", "How many weeks a month counts. Empty = 4.33.")));
         startsaldo.setPromptText("0");
-        startsaldo.setTooltip(TooltipFabrik.geteilt("Plus- oder Minusstunden aus der Zeit vor dem ersten Monat im Programm. "
-                + "Darf negativ sein. Leer = 0."));
+        startsaldo.setTooltip(TooltipFabrik.geteilt(Sprache.t("Plus- oder Minusstunden aus der Zeit vor dem ersten Monat im Programm. "
+                + "Darf negativ sein. Leer = 0.", "Plus or minus hours from before the first month in the program. "
+                + "May be negative. Empty = 0.")));
         live.setStyle("-fx-font-weight: bold; -fx-text-fill: -konto-plus;");
         live.setWrapText(true);
 
-        lohnBox = new VBox(8, new HBox(10, feld("Betrag (€)", lohnBetrag), feld("je (Minuten)", einheit)));
-        betragBox = feld("Monatsgehalt (€)", gehaltBetrag);
-        stundenBox = feld("Vereinbarte Stunden pro Woche", stunden);
-        wochenBox = feld("Wochen pro Monat", wochen);
-        startBox = feld("Startsaldo (Stunden)", startsaldo);
+        lohnBox = new VBox(8, new HBox(10, feld(Sprache.t("Betrag (€)", "Amount (€)"), lohnBetrag), feld(Sprache.t("je (Minuten)", "per (minutes)"), einheit)));
+        betragBox = feld(Sprache.t("Monatsgehalt (€)", "Monthly salary (€)"), gehaltBetrag);
+        stundenBox = feld(Sprache.t("Vereinbarte Stunden pro Woche", "Agreed hours per week"), stunden);
+        wochenBox = feld(Sprache.t("Wochen pro Monat", "Weeks per month"), wochen);
+        startBox = feld(Sprache.t("Startsaldo (Stunden)", "Starting balance (hours)"), startsaldo);
         kontoZeile = new HBox(10, wochenBox, startBox);
-        gehaltBox = new VBox(8, feld("Berechnung", berechnung), betragBox, stundenBox, kontoZeile, live);
+        gehaltBox = new VBox(8, feld(Sprache.t("Berechnung", "Calculation"), berechnung), betragBox, stundenBox, kontoZeile, live);
         grenze.getStyleClass().add("lifestyle-warnung");
         grenze.setWrapText(true);
         sichtbar(grenze, false);
-        getChildren().addAll(feld("Vergütung", verguetung), lohnBox, gehaltBox, grenze);
+        getChildren().addAll(feld(Sprache.t("Vergütung", "Pay"), verguetung), lohnBox, gehaltBox, grenze);
 
         verguetung.valueProperty().addListener((o, alt, neu) -> anpassen());
         berechnung.valueProperty().addListener((o, alt, neu) -> anpassen());
@@ -178,15 +183,15 @@ final class VerguetungFelder extends VBox {
             berechnungTipp.setText(b.getErklaerung());
         }
         boolean stundenlohn = b != null && b.hatStundenlohn();
-        ((Label) betragBox.getChildren().get(0)).setText(stundenlohn ? "Stundenlohn (€ pro Stunde)" : "Monatsgehalt (€)");
-        gehaltBetrag.setPromptText(stundenlohn ? "z. B. 13,50" : "z. B. 520,00");
+        ((Label) betragBox.getChildren().get(0)).setText(stundenlohn ? Sprache.t("Stundenlohn (€ pro Stunde)", "Hourly wage (€ per hour)") : Sprache.t("Monatsgehalt (€)", "Monthly salary (€)"));
+        gehaltBetrag.setPromptText(stundenlohn ? Sprache.t("z. B. 13,50", "e.g. 13.50") : Sprache.t("z. B. 520,00", "e.g. 520.00"));
         boolean soll = b == Gehaltsart.NACH_SOLL_STUNDEN;
         boolean fest = b == Gehaltsart.FEST;
         // Vereinbarte Stunden: bei Soll Pflicht, bei Festem Monatsgehalt freiwillig (für das Stundenkonto), bei Ist-Stunden nie.
         sichtbar(stundenBox, soll || fest);
-        ((Label) stundenBox.getChildren().get(0)).setText(fest ? "Vereinbarte Stunden pro Woche (für das Stundenkonto)"
-                : "Vereinbarte Stunden pro Woche");
-        stunden.setPromptText(soll ? "z. B. 16" : "optional");
+        ((Label) stundenBox.getChildren().get(0)).setText(fest ? Sprache.t("Vereinbarte Stunden pro Woche (für das Stundenkonto)", "Agreed hours per week (for the hour balance)")
+                : Sprache.t("Vereinbarte Stunden pro Woche", "Agreed hours per week"));
+        stunden.setPromptText(soll ? Sprache.t("z. B. 16", "e.g. 16") : Sprache.t("optional", "optional"));
         boolean hatStunden = !leer(stunden);
         sichtbar(wochenBox, soll || fest && hatStunden);
         sichtbar(startBox, mitStartsaldo && (soll || fest) && hatStunden);
@@ -253,7 +258,7 @@ final class VerguetungFelder extends VBox {
                 BigDecimal std = ArbeitRechnung.zahlLesen(stunden.getText(), false, FEHLER_STUNDEN);
                 BigDecimal wo = ArbeitRechnung.zahlLesen(wochen.getText(), false, FEHLER_WOCHEN);
                 if (lohn != null && std != null && std.signum() > 0 && (wo == null || wo.signum() > 0)) {
-                    text = "= " + ArbeitRechnung.geld(Stundenkonto.monatsgehaltNachSoll(std, wo, lohn)) + " pro Monat";
+                    text = "= " + ArbeitRechnung.geld(Stundenkonto.monatsgehaltNachSoll(std, wo, lohn)) + Sprache.t(" pro Monat", " per month");
                 }
             } catch (IllegalArgumentException ungueltig) {
                 text = null; // ungültige Eingaben melden erst Speichern und der Service
@@ -356,13 +361,13 @@ final class VerguetungFelder extends VBox {
         TextField betrag = gehalt ? gehaltBetrag : lohnBetrag;
         List<Pflichtfelder.Pflichtfeld> felder = new java.util.ArrayList<>(List.of(
                 Pflichtfelder.Pflichtfeld.eingabe("Name", nameFeld.getText(), nameFeld),
-                Pflichtfelder.Pflichtfeld.eingabe("Arbeitgeber", arbeitgeberFeld.getText(), arbeitgeberFeld),
-                Pflichtfelder.Pflichtfeld.auswahl("die Vergütung", verguetung.getValue() != null, verguetung)));
+                Pflichtfelder.Pflichtfeld.eingabe(Sprache.t("Arbeitgeber", "Employer"), arbeitgeberFeld.getText(), arbeitgeberFeld),
+                Pflichtfelder.Pflichtfeld.auswahl(Sprache.t("die Vergütung", "the pay"), verguetung.getValue() != null, verguetung)));
         if (verguetung.getValue() != null) {
-            felder.add(Pflichtfelder.Pflichtfeld.eingabe("Betrag", betrag.getText(), betrag));
+            felder.add(Pflichtfelder.Pflichtfeld.eingabe(Sprache.t("Betrag", "Amount"), betrag.getText(), betrag));
         }
         if (gehalt && berechnung.getValue() == Gehaltsart.NACH_SOLL_STUNDEN) {
-            felder.add(Pflichtfelder.Pflichtfeld.eingabe("vereinbarte Stunden", stunden.getText(), stunden));
+            felder.add(Pflichtfelder.Pflichtfeld.eingabe(Sprache.t("vereinbarte Stunden", "agreed hours"), stunden.getText(), stunden));
         }
         return Pflichtfelder.ziele(felder.toArray(new Pflichtfelder.Pflichtfeld[0]));
     }

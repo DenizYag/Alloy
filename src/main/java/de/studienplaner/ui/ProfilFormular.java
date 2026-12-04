@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.FehlerText;
 import de.studienplaner.service.LagenText;
 import de.studienplaner.service.LagenVerschiebung;
@@ -124,8 +126,8 @@ public class ProfilFormular extends VBox implements Verlassbar {
     // Lage des 1. Fachsemesters: zwei Auswahlknöpfe. Die ToggleGroup sorgt dafür,
     // dass immer nur einer von beiden gewählt ist (wie bei einem Radio-Sender).
     private final ToggleGroup lageGruppe = new ToggleGroup();
-    private final RadioButton winter = new RadioButton("Wintersemester");
-    private final RadioButton sommer = new RadioButton("Sommersemester");
+    private final RadioButton winter = new RadioButton(Sprache.t("Wintersemester", "Winter semester"));
+    private final RadioButton sommer = new RadioButton(Sprache.t("Sommersemester", "Summer semester"));
 
     /**
      * @param loeschen  Löschen mit Rückfrage (true = gelöscht); Fehler des Services als Exception
@@ -175,14 +177,14 @@ public class ProfilFormular extends VBox implements Verlassbar {
         this.loeschen = loeschen;
         this.geloescht = geloescht;
 
-        name.setPromptText("z. B. Wirtschaftsinformatik");
+        name.setPromptText(Sprache.t("z. B. Wirtschaftsinformatik", "e.g. Business Informatics"));
         if (importBestaetigt != null) { // im Import bleibt der Name optional
-            Formularbausteine.optional(nutzerName, "Nur für die Begrüßung im Menü.");
+            Formularbausteine.optional(nutzerName, Sprache.t("Nur für die Begrüßung im Menü.", "Only for the greeting in the menu."));
         } else { // im Profilformular ist er Pflicht (roter Rand, kein Text)
-            nutzerName.setTooltip(TooltipFabrik.geteilt("Pflichtfeld. Der Name steht in der Begrüßung im Menü."));
+            nutzerName.setTooltip(TooltipFabrik.geteilt(Sprache.t("Pflichtfeld. Der Name steht in der Begrüßung im Menü.", "Required. The name appears in the greeting in the menu.")));
         }
         abschluss.getItems().addAll(Abschluss.values());
-        Formularbausteine.platzhalterAuswahl(abschluss, "Bitte wählen");
+        Formularbausteine.platzhalterAuswahl(abschluss, Sprache.t("Bitte wählen", "Please choose"));
         abschluss.setConverter(new AbschlussAnzeige());
         winter.setToggleGroup(lageGruppe);
         sommer.setToggleGroup(lageGruppe);
@@ -192,13 +194,13 @@ public class ProfilFormular extends VBox implements Verlassbar {
         abschluss.setMaxWidth(Double.MAX_VALUE);
         boolean mitDetails = bestaetigt == null; // im Import gibt es die persönlichen Angaben nicht
         List<Node> zeilen = new ArrayList<>();
-        zeilen.add(merken(KalenderFormular.feld("Dein Name", nutzerName)));
-        zeilen.add(merken(KalenderFormular.feld("Studiengang", name)));
+        zeilen.add(merken(KalenderFormular.feld(Sprache.t("Dein Name", "Your name"), nutzerName)));
+        zeilen.add(merken(KalenderFormular.feld(Sprache.t("Studiengang", "Degree program"), name)));
         if (mitDetails) {
             hochschuleEinrichten();
             zeilen.add(merken(feldMitHilfe(ProfilText.HOCHSCHULE, ProfilText.HOCHSCHULE_ERKLAERUNG, hochschule)));
         }
-        zeilen.add(merken(KalenderFormular.feld("Abschluss", abschluss)));
+        zeilen.add(merken(KalenderFormular.feld(Sprache.t("Abschluss", "Degree"), abschluss)));
         if (mitDetails) {
             studienbeginnEinrichten();
             zeilen.add(merken(paar(feldMitHilfe(ProfilText.STUDIENBEGINN, ProfilText.BEGINN_ERKLAERUNG, studienbeginn),
@@ -207,14 +209,14 @@ public class ProfilFormular extends VBox implements Verlassbar {
             zeilen.add(hinweisZeile);
         }
         semesterEinrichten();
-        alteSemesterZeile = paar(KalenderFormular.feld("Aktuelles Semester", semesterBox),
-                KalenderFormular.feld("1. Fachsemester", new HBox(10, winter, sommer)));
+        alteSemesterZeile = paar(KalenderFormular.feld(Sprache.t("Aktuelles Semester", "Current semester"), semesterBox),
+                KalenderFormular.feld(Sprache.t("1. Fachsemester", "1st semester"),new HBox(10, winter, sommer)));
         zeilen.add(alteSemesterZeile);
-        zeilen.add(paar(KalenderFormular.feld("Regelstudienzeit (Semester)", regelstudienzeit),
-                KalenderFormular.feld(Leistungseinheit.text("Gesamt-{LP}"), gesamtCp)));
+        zeilen.add(paar(KalenderFormular.feld(Sprache.t("Regelstudienzeit (Semester)", "Standard period of study (semesters)"), regelstudienzeit),
+                KalenderFormular.feld(Leistungseinheit.text(Sprache.t("Gesamt-{LP}", "Total {LP}")), gesamtCp)));
         // Die graue Übersichtszeile unter dem Paar füllt bearbeiten().
-        zeilen.add(paar(KalenderFormular.feld(Leistungseinheit.text("Bereits erreichte {LP}"), erreichteCp),
-                KalenderFormular.feld("Erlaubte Prüfungsversuche pro Modul", erlaubteVersuche)));
+        zeilen.add(paar(KalenderFormular.feld(Leistungseinheit.text(Sprache.t("Bereits erreichte {LP}", "{LP} already earned")), erreichteCp),
+                KalenderFormular.feld(Sprache.t("Erlaubte Prüfungsversuche pro Modul", "Allowed exam attempts per module"),erlaubteVersuche)));
         zeilen.add(cpUebersicht);
         if (mitDetails) {
             wunschnoteEinrichten();
@@ -398,7 +400,7 @@ public class ProfilFormular extends VBox implements Verlassbar {
     private int semesterPflicht() {
         Integer nummer = semesterNummer();
         if (nummer == null) {
-            throw new IllegalArgumentException("Bitte alle Pflichtfelder ausfüllen.");
+            throw new IllegalArgumentException(Sprache.t("Bitte alle Pflichtfelder ausfüllen.", "Please fill in all required fields."));
         }
         return nummer;
     }
@@ -495,12 +497,12 @@ public class ProfilFormular extends VBox implements Verlassbar {
     private Formularbausteine.GrundKnopf speichernKnopf;
 
     private String pflichtGrund() {
-        return Pflichtfelder.grund(Pflichtfelder.Pflichtfeld.eingabe("Studiengang", name.getText()),
-                Pflichtfelder.Pflichtfeld.auswahl("ein aktuelles Semester", semesterNummer() != null),
-                Pflichtfelder.Pflichtfeld.eingabe(Leistungseinheit.text("Gesamt-{LP}"), gesamtCp.getText()),
-                Pflichtfelder.Pflichtfeld.eingabe("Regelstudienzeit", regelstudienzeit.getText()),
-                Pflichtfelder.Pflichtfeld.eingabe("Erlaubte Versuche", erlaubteVersuche.getText()),
-                Pflichtfelder.Pflichtfeld.auswahl("einen Abschluss", abschluss.getValue() != null));
+        return Pflichtfelder.grund(Pflichtfelder.Pflichtfeld.eingabe(Sprache.t("Studiengang", "Degree program"), name.getText()),
+                Pflichtfelder.Pflichtfeld.auswahl(Sprache.t("ein aktuelles Semester", "a current semester"), semesterNummer() != null),
+                Pflichtfelder.Pflichtfeld.eingabe(Leistungseinheit.text(Sprache.t("Gesamt-{LP}", "Total {LP}")), gesamtCp.getText()),
+                Pflichtfelder.Pflichtfeld.eingabe(Sprache.t("Regelstudienzeit", "Standard period"), regelstudienzeit.getText()),
+                Pflichtfelder.Pflichtfeld.eingabe(Sprache.t("Erlaubte Versuche", "Allowed attempts"), erlaubteVersuche.getText()),
+                Pflichtfelder.Pflichtfeld.auswahl(Sprache.t("einen Abschluss", "a degree"),abschluss.getValue() != null));
     }
 
     private Runnable beiFreigabe = () -> { };
@@ -636,7 +638,7 @@ public class ProfilFormular extends VBox implements Verlassbar {
     private void setzeModus(Studiengang profil) {
         bearbeitetesProfil = profil;
         boolean bearbeiten = profil != null;
-        formularUeberschrift.setText(bearbeiten ? "Profil bearbeiten" : "Neues Profil");
+        formularUeberschrift.setText(bearbeiten ? Sprache.t("Profil bearbeiten", "Edit profile") : Sprache.t("Neues Profil", "New profile"));
         if (importBestaetigt != null) {
             // Im Import steht die Knopfzeile (Zurück, Weiter, Abbrechen) im Fuß des Ablaufs, nicht im Formular; die Karte
             // "Neues Profil anlegen" trägt schon die Überschrift.
@@ -647,7 +649,7 @@ public class ProfilFormular extends VBox implements Verlassbar {
             return;
         }
         javafx.scene.layout.HBox knoepfe = formularKnoepfe(this::speichern, this::abbrechen,
-                bearbeiten ? this::loeschenGeklickt : null, "Profil löschen");
+                bearbeiten ? this::loeschenGeklickt : null, Sprache.t("Profil löschen", "Delete profile"));
         speichernKnopf = Formularbausteine.speichernKnopf(knoepfe);
         knopfBereich.getChildren().setAll(knoepfe);
         freigabeAktualisieren();

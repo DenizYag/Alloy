@@ -5,10 +5,10 @@ package de.studienplaner.model;
  * Bearbeitet der Nutzer ein Feld, wird seine Herkunft MANUELL.
  */
 public enum Herkunft {
-    PDF("Modulhandbuch"),
+    PDF(de.studienplaner.service.Sprache.t("Modulhandbuch", "Module handbook")),
     STINE("Stine"),
-    VORSCHLAG("Vorschlag der App"),
-    MANUELL("Manuell eingetragen");
+    VORSCHLAG(de.studienplaner.service.Sprache.t("Vorschlag der App", "App suggestion")),
+    MANUELL(de.studienplaner.service.Sprache.t("Manuell eingetragen", "Entered manually"));
 
     private final String quelle;
 

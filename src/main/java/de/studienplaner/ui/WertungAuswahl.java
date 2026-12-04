@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.Wertung;
 import javafx.scene.control.ComboBox;
@@ -12,19 +14,19 @@ import java.util.function.Function;
 
 /**
  * Das Dropdown "Wertung": wie ein Modul in die Gesamtnote eingeht (Modulbereich- und Modul-Formular, Reiter "Wertungen" der
- * Prognose). Mit {@code mitNull} gibt es als ersten Eintrag den Wert null ("Wie der Bereich", nur bei einem Modul in einem
+ * Prognose). Mit {@code mitNull} gibt es als ersten Eintrag den Wert null (Sprache.t("Wie der Bereich", "Same as area"), nur bei einem Modul in einem
  * Bereich). Ein Bereich hat immer eine Wertung, sein Dropdown hat keinen leeren Eintrag. Jeder Eintrag trägt seine Erklärung als
  * Tooltip, ohne Verzögerung.
  */
 final class WertungAuswahl {
 
-    static final String WIE_BEREICH = "Wie der Bereich";
+    static final String WIE_BEREICH = Sprache.t("Wie der Bereich", "Same as area");
     private static final String WIE_BEREICH_TIPP = de.studienplaner.service.WertungsHilfe.WIE_BEREICH_TIPP;
 
     private WertungAuswahl() {
     }
 
-    /** Für die Formulare. @param mitBereich true beim Modul: erster Eintrag "Wie der Bereich" (null) und Standard */
+    /** Für die Formulare. @param mitBereich true beim Modul: erster Eintrag Sprache.t("Wie der Bereich", "Same as area") (null) und Standard */
     static ComboBox<Wertung> erstellen(boolean mitBereich) {
         return erstellen(w -> w == null ? WIE_BEREICH : w.getAnzeigename(), w -> w == null ? WIE_BEREICH : w.getKurzname(),
                 WIE_BEREICH_TIPP, mitBereich);

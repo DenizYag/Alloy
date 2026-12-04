@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.FensterText;
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.model.Abschluss;
@@ -47,27 +49,27 @@ import java.util.Optional;
  */
 final class StammdatenAnsicht extends HBox {
 
-    static final String JA = "ja";
-    static final String NEIN = "nein";
+    static final String JA = Sprache.t("ja", "yes");
+    static final String NEIN = Sprache.t("nein", "no");
 
     private final LebenService leben;
     private final StudiengangService studiengaenge;
     private final Long profilId;
     // Person und Studium (Datensatz Studiengang)
-    final TextField nutzerName = textFeld("Pflicht");
-    final TextField bezeichnung = textFeld("z. B. Informatik");
+    final TextField nutzerName = textFeld(Sprache.t("Pflicht", "Required"));
+    final TextField bezeichnung = textFeld(Sprache.t("z. B. Informatik", "e.g. Computer Science"));
     final ComboBox<Abschluss> abschluss = auswahl(Abschluss.values());
-    final TextField hochschule = textFeld("z. B. Universität Hamburg");
+    final TextField hochschule = textFeld(Sprache.t("z. B. Universität Hamburg", "e.g. University of Hamburg"));
     final ComboBox<Studienverlauf.Eintrag> studienbeginn = new ComboBox<>();
     final TextField angerechnet = zahlFeld("0");
     // Runde 10 (Prüfung 22.11.): die Zahlen des Studiums (vorher Seite „Studiengang“); mit Gesamt-Punkten und Regelstudienzeit ist es angelegt
-    final TextField gesamtLp = zahlFeld("z. B. 180");
-    final TextField regelstudienzeit = zahlFeld("z. B. 6");
+    final TextField gesamtLp = zahlFeld(Sprache.t("z. B. 180", "e.g. 180"));
+    final TextField regelstudienzeit = zahlFeld(Sprache.t("z. B. 6", "e.g. 6"));
     final TextField startLp = zahlFeld("0");
     final TextField versuche = zahlFeld("4");
     // Stammdaten (DATEN_STAMM_…)
     final DatePicker geburtsdatum = new DatePicker();
-    final TextField groesse = zahlFeld("z. B. 178");
+    final TextField groesse = zahlFeld(Sprache.t("z. B. 178", "e.g. 178"));
     final ComboBox<LebenRechnung.Geschlecht> geschlecht = auswahl(LebenRechnung.Geschlecht.values());
     final ComboBox<Stammdaten.Familienstand> familienstand = auswahl(Stammdaten.Familienstand.values());
     final TextField kinder = zahlFeld("0");
@@ -77,37 +79,37 @@ final class StammdatenAnsicht extends HBox {
     final ComboBox<Stammdaten.Krankenversicherung> kv = auswahl(Stammdaten.Krankenversicherung.values());
     /** Runde 10 (4.7): gängige Kassen zur Auswahl ({@code KassenWerte}), fehlt eine, tippt man den Namen ein. */
     final ComboBox<String> kasse = new ComboBox<>();
-    final TextField zusatzbeitrag = zahlFeld("z. B. 2,9");
-    final TextField pkvBeitrag = zahlFeld("nur privat");
+    final TextField zusatzbeitrag = zahlFeld(Sprache.t("z. B. 2,9", "e.g. 2.9"));
+    final TextField pkvBeitrag = zahlFeld(Sprache.t("nur privat", "private only"));
     final ComboBox<String> rentenpflicht = auswahl(new String[] {JA, NEIN});
     final ComboBox<Stammdaten.Studium> studium = auswahl(Stammdaten.Studium.values());
     final ComboBox<Stammdaten.Studienart> studienart = auswahl(Stammdaten.Studienart.values());
     final ComboBox<Stammdaten.Beschaeftigung> beschaeftigung = auswahl(Stammdaten.Beschaeftigung.values());
-    final TextField brutto = zahlFeld("z. B. 12.000,00");
+    final TextField brutto = zahlFeld(Sprache.t("z. B. 12.000,00", "e.g. 12,000.00"));
     // Runde 10 (4.5, 4.6, 4.8, 4.9): Felder, die etwas speisen
-    final TextField bafoeg = zahlFeld("€ im Monat");
+    final TextField bafoeg = zahlFeld(Sprache.t("€ im Monat", "€ per month"));
     final DatePicker bafoegBis = new DatePicker();
     final TextField bafoegDarlehen = zahlFeld("50");
-    final TextField bafoegHoechstdauer = zahlFeld("Regelstudienzeit");
+    final TextField bafoegHoechstdauer = zahlFeld(Sprache.t("Regelstudienzeit", "Standard period"));
     final ComboBox<Stammdaten.Wohnsituation> wohnsituation = auswahl(Stammdaten.Wohnsituation.values());
     final TextField notgroschen = zahlFeld("3");
     final ComboBox<String> kindergeld = auswahl(new String[] {JA, NEIN});
-    final TextField unterhalt = zahlFeld("€ im Monat");
+    final TextField unterhalt = zahlFeld(Sprache.t("€ im Monat", "€ per month"));
     final TextField zielgewicht = zahlFeld("kg");
     final TextField schlafziel = zahlFeld("8");
     final ComboBox<Stammdaten.Ernaehrung> ernaehrung = auswahl(Stammdaten.Ernaehrung.values());
-    final TextField unvertraeglich = textFeld("z. B. Laktose");
+    final TextField unvertraeglich = textFeld(Sprache.t("z. B. Laktose", "e.g. lactose"));
     private final VBox warnungen = new VBox(4);
-    final TextField wohnort = textFeld("z. B. Hamburg");
-    final TextField kmUni = zahlFeld("einfache Strecke");
-    final TextField uniTage = zahlFeld("0 bis 7");
-    final TextField kmArbeit = zahlFeld("einfache Strecke");
-    final TextField arbeitsTage = zahlFeld("0 bis 7");
-    final TextField homeoffice = zahlFeld("0 bis 7");
+    final TextField wohnort = textFeld(Sprache.t("z. B. Hamburg", "e.g. Hamburg"));
+    final TextField kmUni = zahlFeld(Sprache.t("einfache Strecke", "one way"));
+    final TextField uniTage = zahlFeld(Sprache.t("0 bis 7", "0 to 7"));
+    final TextField kmArbeit = zahlFeld(Sprache.t("einfache Strecke", "one way"));
+    final TextField arbeitsTage = zahlFeld(Sprache.t("0 bis 7", "0 to 7"));
+    final TextField homeoffice = zahlFeld(Sprache.t("0 bis 7", "0 to 7"));
     final ComboBox<Stammdaten.Verkehrsmittel> verkehrsmittel = auswahl(Stammdaten.Verkehrsmittel.values());
-    final TextField semesterbeitrag = zahlFeld("z. B. 330,00");
+    final TextField semesterbeitrag = zahlFeld(Sprache.t("z. B. 330,00", "e.g. 330.00"));
     // Runde 9 (F1): Brutto aus den Job-Profilen oder von Hand; einbehaltene Lohnsteuer (Lohnsteuerbescheinigung)
-    final TextField lohnsteuer = zahlFeld("aus der Lohnsteuerbescheinigung");
+    final TextField lohnsteuer = zahlFeld(Sprache.t("aus der Lohnsteuerbescheinigung", "from the annual tax statement"));
     private final Label bruttoHerkunft = Formularbausteine.grauerText("");
     final javafx.scene.control.Hyperlink zurArbeit = new javafx.scene.control.Hyperlink(AnsichtText.ZUR_SEITE_ARBEIT);
     final Button wiederBerechnen = new Button(AnsichtText.WIEDER_BERECHNEN);
@@ -152,7 +154,7 @@ final class StammdatenAnsicht extends HBox {
             de.studienplaner.service.KassenWerte.zusatzbeitrag(n, leben.heute().getYear())
                     .ifPresent(z -> zusatzbeitrag.setText(LebenRechnung.zahl(z, 2)));
         });
-        zusatzbeitrag.setPromptText(LebenRechnung.zahl(de.studienplaner.service.KassenWerte.durchschnitt(leben.heute().getYear()), 1) + " (Schnitt)");
+        zusatzbeitrag.setPromptText(LebenRechnung.zahl(de.studienplaner.service.KassenWerte.durchschnitt(leben.heute().getYear()), 1) + Sprache.t(" (Schnitt)", " (average)"));
         kv.valueProperty().addListener((o, a, n) -> versicherungZeigen());
         Formularbausteine.geldFeld(unterhalt);
         Formularbausteine.geldFeld(bafoeg);
@@ -167,7 +169,7 @@ final class StammdatenAnsicht extends HBox {
                 return null;
             }
         });
-        Formularbausteine.platzhalterAuswahl(geschlecht, "nicht angegeben");
+        Formularbausteine.platzhalterAuswahl(geschlecht, Sprache.t("nicht angegeben", "not specified"));
         abschluss.setConverter(new ProfilFormular.AbschlussAnzeige());
         studienbeginn.setConverter(new javafx.util.StringConverter<>() {
             @Override
@@ -180,7 +182,7 @@ final class StammdatenAnsicht extends HBox {
                 return null;
             }
         });
-        Formularbausteine.platzhalterAuswahl(studienbeginn, "nicht angegeben");
+        Formularbausteine.platzhalterAuswahl(studienbeginn, Sprache.t("nicht angegeben", "not specified"));
         for (TextField f : List.of(brutto, pkvBeitrag, semesterbeitrag, lohnsteuer)) {
             Formularbausteine.geldFeld(f);
         }
@@ -222,8 +224,9 @@ final class StammdatenAnsicht extends HBox {
             liste.getChildren().add(k);
             seiten.put(a, abschnitt(a));
         }
-        Label schutz = Formularbausteine.grauerText("Bleibt nur auf diesem Rechner.");
-        javafx.scene.control.Tooltip.install(schutz, TooltipFabrik.neu("Keine Steuer-ID, keine ganze IBAN, keine Sozialversicherungsnummer."));
+        Label schutz = Formularbausteine.grauerText(Sprache.t("Bleibt nur auf diesem Rechner.", "Stays on this computer only."));
+        javafx.scene.control.Tooltip.install(schutz, TooltipFabrik.neu(Sprache.t("Keine Steuer-ID, keine ganze IBAN, keine Sozialversicherungsnummer.",
+                "No tax ID, no full IBAN, no social security number.")));
         VBox links = new VBox(12, liste, schutz, speichern, warnungen);
         links.setMinWidth(170);
         links.setPrefWidth(170);
@@ -293,59 +296,86 @@ final class StammdatenAnsicht extends HBox {
     /** Titel und Feld einer Zeile; null, wenn das Feld hier fehlt (ohne StudiengangService die Uni-Angaben). */
     private Node[] zeile(Feld f) {
         return switch (f) {
-            case NAME -> studiengaenge == null ? null : paar("Dein Name", nutzerName, "Steht oben rechts und im Menü.");
-            case GEBURTSDATUM -> paar("Geburtsdatum", geburtsdatum, "Für das Alter (Körper, Steuern).");
-            case STUDIENGANG -> studiengaenge == null ? null : paar("Studiengang", bezeichnung, null);
-            case ABSCHLUSS -> studiengaenge == null ? null : paar("Abschluss", abschluss, null);
-            case HOCHSCHULE -> studiengaenge == null ? null : paar("Hochschule", hochschule, null);
-            case STUDIENBEGINN -> studiengaenge == null ? null : paar("Studienbeginn", studienbeginn, "Daraus rechnet die App das Fachsemester.");
-            case ANGERECHNETE_FACHSEMESTER -> studiengaenge == null ? null : paar("Angerechnete Fachsemester", angerechnet, null);
-            case GESAMT_LP -> studiengaenge == null ? null : paar(de.studienplaner.service.Leistungseinheit.text("Gesamt-{LP}"), gesamtLp,
-                    "Steht im Modulhandbuch deines Studiengangs. Mit Gesamt-Punkten und Regelstudienzeit ist dein Studium angelegt.");
-            case REGELSTUDIENZEIT -> studiengaenge == null ? null : paar("Regelstudienzeit (Semester)", regelstudienzeit, null);
-            case START_LP -> studiengaenge == null ? null : paar(de.studienplaner.service.Leistungseinheit.text("Schon erreichte {LP}"), startLp,
-                    "Punkte, die du vor der App schon hattest (ohne eingetragene Module).");
-            case VERSUCHE -> studiengaenge == null ? null : paar("Prüfungsversuche je Modul", versuche, "Jedes neue Modul übernimmt diesen Wert.");
-            case STUDIUM -> paar("Studium", studium, null);
-            case STUDIENART -> paar("Erst- oder Zweitstudium", studienart, "Zweitstudium: nach einer Ausbildung oder einem Abschluss.");
-            case KM_UNI -> paar("Weg zur Uni (km)", kmUni, "Einfache Strecke.");
-            case UNI_TAGE -> paar("Uni-Tage je Woche", uniTage, null);
-            case SEMESTERBEITRAG -> paar("Semesterbeitrag (€)", semesterbeitrag, "Je Semester.");
-            case BAFOEG -> paar("BAföG (€ je Monat)", bafoeg, "Zählt bei Finanzen als Einnahme, wenn es nicht schon im Kontoauszug steht.");
-            case BAFOEG_BIS -> paar("Bewilligt bis", bafoegBis, "Zwei Monate vorher erinnert die App an den Folgeantrag.");
-            case BAFOEG_DARLEHEN -> paar("Davon Darlehen (%)", bafoegDarlehen, "Meist die Hälfte. Zurückzuzahlen sind höchstens 10.010 €.");
-            case BAFOEG_HOECHSTDAUER -> paar("Förderungshöchstdauer", bafoegHoechstdauer, "In Semestern; meist die Regelstudienzeit.");
-            case WOHNSITUATION -> paar("Wohnsituation", wohnsituation, "Bei den Eltern ist die BAföG-Wohnpauschale kleiner.");
-            case NOTGROSCHEN -> paar("Notgroschen (Monate)", notgroschen, "So viele Monatsausgaben als Rücklage (Vermögensaufbau).");
-            case KINDERGELD -> paar("Kindergeld", kindergeld, "Zählt als Einnahme, wenn es nicht im Kontoauszug steht; endet mit 25.");
-            case UNTERHALT -> paar("Unterhalt der Eltern (€ je Monat)", unterhalt, "Nur, wenn er nicht überwiesen wird.");
-            case ZIELGEWICHT -> paar("Zielgewicht (kg)", zielgewicht, "Linie im Gewicht-Diagramm.");
-            case SCHLAFZIEL -> paar("Schlafziel (Stunden)", schlafziel, "Daraus rechnet die Seite Schlaf die Schlafschuld.");
-            case ERNAEHRUNG -> paar("Ernährung", ernaehrung, "Steht auf der Seite Ernährung.");
-            case UNVERTRAEGLICH -> paar("Unverträglichkeiten", unvertraeglich, "Bleibt nur auf diesem Rechner.");
-            case BESCHAEFTIGUNG -> paar("Job", beschaeftigung, null);
-            case STEUERKLASSE -> paar("Steuerklasse", steuerklasse, "Steht auf der Lohnabrechnung.");
-            case KIRCHENSTEUER -> paar("Kirchensteuer", kirchensteuer, "8 % in Bayern und Baden-Württemberg, sonst 9 %.");
-            case BUNDESLAND -> paar("Bundesland", bundesland, null);
-            case KV -> paar("Krankenversicherung", kv, null);
-            case KASSE -> paar("Kasse", kasse, null);
-            case ZUSATZBEITRAG -> paar("Zusatzbeitrag (%)", zusatzbeitrag, "Steht auf der Seite deiner Kasse.");
-            case PKV_BEITRAG -> paar("Privat: Beitrag (€/Monat)", pkvBeitrag, null);
-            case RENTENPFLICHT -> paar("Rentenversicherungspflicht", rentenpflicht, "Werkstudenten: ja; Minijob: meist ja (Befreiung möglich).");
-            case KM_ARBEIT -> paar("Weg zur Arbeit (km)", kmArbeit, "Einfache Strecke.");
-            case ARBEITS_TAGE -> paar("Arbeitstage je Woche", arbeitsTage, null);
-            case HOMEOFFICE_TAGE -> paar("Davon Homeoffice", homeoffice, "6 € je Tag (Seite Steuern).");
-            case VERKEHRSMITTEL -> paar("Verkehrsmittel", verkehrsmittel, null);
-            case BRUTTO_JAHR -> paar("Brutto im Jahr (€)", new VBox(2, brutto, herkunft),
-                    "Für Netto (Seite Arbeit) und Steuern. Ohne eigene Zahl aus den Job-Profilen.");
-            case LOHNSTEUER_EINBEHALTEN -> paar("Einbehaltene Lohnsteuer (€)", lohnsteuer,
-                    "Steht auf der Lohnsteuerbescheinigung. Dann ist die Erstattung genauer.");
-            case FAMILIENSTAND -> paar("Familienstand", familienstand, "Verheiratet: doppelte Pauschbeträge, Splitting.");
-            case KINDER -> paar("Kinder", kinder, null);
-            case WOHNORT -> paar("Wohnort", wohnort, null);
-            case KONTEN -> paar("Konten", konten, "Erste und letzte 4 Zeichen der IBAN deiner Konten: so erkennt die App Umbuchungen.");
-            case GROESSE -> paar("Größe (cm)", groesse, "Dieselbe Angabe wie bei Lifestyle › Körper.");
-            case GESCHLECHT -> paar("Geschlecht", geschlecht, "Dieselbe Angabe wie bei Lifestyle › Körper.");
+            case NAME -> studiengaenge == null ? null : paar(Sprache.t("Dein Name", "Your name"), nutzerName,
+                    Sprache.t("Steht oben rechts und im Menü.", "Shown at the top right and in the menu."));
+            case GEBURTSDATUM -> paar(Sprache.t("Geburtsdatum", "Date of birth"), geburtsdatum,
+                    Sprache.t("Für das Alter (Körper, Steuern).", "For your age (body, taxes)."));
+            case STUDIENGANG -> studiengaenge == null ? null : paar(Sprache.t("Studiengang", "Degree program"), bezeichnung, null);
+            case ABSCHLUSS -> studiengaenge == null ? null : paar(Sprache.t("Abschluss", "Degree"), abschluss, null);
+            case HOCHSCHULE -> studiengaenge == null ? null : paar(Sprache.t("Hochschule", "University"), hochschule, null);
+            case STUDIENBEGINN -> studiengaenge == null ? null : paar(Sprache.t("Studienbeginn", "Start of studies"), studienbeginn,
+                    Sprache.t("Daraus rechnet die App das Fachsemester.", "The app calculates your subject semester from it."));
+            case ANGERECHNETE_FACHSEMESTER -> studiengaenge == null ? null : paar(Sprache.t("Angerechnete Fachsemester", "Credited semesters"), angerechnet, null);
+            case GESAMT_LP -> studiengaenge == null ? null : paar(de.studienplaner.service.Leistungseinheit.text(Sprache.t("Gesamt-{LP}", "Total {LP}")), gesamtLp,
+                    Sprache.t("Steht im Modulhandbuch deines Studiengangs. Mit Gesamt-Punkten und Regelstudienzeit ist dein Studium angelegt.",
+                            "Found in your program's module handbook. With total points and standard period of study your studies are set up."));
+            case REGELSTUDIENZEIT -> studiengaenge == null ? null : paar(Sprache.t("Regelstudienzeit (Semester)", "Standard period of study (semesters)"), regelstudienzeit, null);
+            case START_LP -> studiengaenge == null ? null : paar(de.studienplaner.service.Leistungseinheit.text(Sprache.t("Schon erreichte {LP}", "{LP} already earned")), startLp,
+                    Sprache.t("Punkte, die du vor der App schon hattest (ohne eingetragene Module).", "Points you already had before the app (without entered modules)."));
+            case VERSUCHE -> studiengaenge == null ? null : paar(Sprache.t("Prüfungsversuche je Modul", "Exam attempts per module"), versuche,
+                    Sprache.t("Jedes neue Modul übernimmt diesen Wert.", "Every new module takes this value."));
+            case STUDIUM -> paar(Sprache.t("Studium", "Studies"), studium, null);
+            case STUDIENART -> paar(Sprache.t("Erst- oder Zweitstudium", "First or second degree"), studienart,
+                    Sprache.t("Zweitstudium: nach einer Ausbildung oder einem Abschluss.", "Second degree: after vocational training or a degree."));
+            case KM_UNI -> paar(Sprache.t("Weg zur Uni (km)", "Distance to university (km)"), kmUni, Sprache.t("Einfache Strecke.", "One way."));
+            case UNI_TAGE -> paar(Sprache.t("Uni-Tage je Woche", "University days per week"), uniTage, null);
+            case SEMESTERBEITRAG -> paar(Sprache.t("Semesterbeitrag (€)", "Semester fee (€)"), semesterbeitrag, Sprache.t("Je Semester.", "Per semester."));
+            case BAFOEG -> paar(Sprache.t("BAföG (€ je Monat)", "BAföG (€ per month)"), bafoeg,
+                    Sprache.t("Zählt bei Finanzen als Einnahme, wenn es nicht schon im Kontoauszug steht.", "Counts as income in Finances if it is not already in the bank statement."));
+            case BAFOEG_BIS -> paar(Sprache.t("Bewilligt bis", "Approved until"), bafoegBis,
+                    Sprache.t("Zwei Monate vorher erinnert die App an den Folgeantrag.", "The app reminds you of the follow-up application two months before."));
+            case BAFOEG_DARLEHEN -> paar(Sprache.t("Davon Darlehen (%)", "Of which loan (%)"), bafoegDarlehen,
+                    Sprache.t("Meist die Hälfte. Zurückzuzahlen sind höchstens 10.010 €.", "Usually half. At most 10,010 € has to be repaid."));
+            case BAFOEG_HOECHSTDAUER -> paar(Sprache.t("Förderungshöchstdauer", "Maximum funding period"), bafoegHoechstdauer,
+                    Sprache.t("In Semestern; meist die Regelstudienzeit.", "In semesters; usually the standard period of study."));
+            case WOHNSITUATION -> paar(Sprache.t("Wohnsituation", "Living situation"), wohnsituation,
+                    Sprache.t("Bei den Eltern ist die BAföG-Wohnpauschale kleiner.", "When living with your parents the BAföG housing allowance is smaller."));
+            case NOTGROSCHEN -> paar(Sprache.t("Notgroschen (Monate)", "Emergency fund (months)"), notgroschen,
+                    Sprache.t("So viele Monatsausgaben als Rücklage (Vermögensaufbau).", "This many months of expenses as a reserve (wealth building)."));
+            case KINDERGELD -> paar(Sprache.t("Kindergeld", "Child benefit"), kindergeld,
+                    Sprache.t("Zählt als Einnahme, wenn es nicht im Kontoauszug steht; endet mit 25.", "Counts as income if it is not in the bank statement; ends at 25."));
+            case UNTERHALT -> paar(Sprache.t("Unterhalt der Eltern (€ je Monat)", "Support from parents (€ per month)"), unterhalt,
+                    Sprache.t("Nur, wenn er nicht überwiesen wird.", "Only if it is not transferred."));
+            case ZIELGEWICHT -> paar(Sprache.t("Zielgewicht (kg)", "Target weight (kg)"), zielgewicht,
+                    Sprache.t("Linie im Gewicht-Diagramm.", "Line in the weight chart."));
+            case SCHLAFZIEL -> paar(Sprache.t("Schlafziel (Stunden)", "Sleep goal (hours)"), schlafziel,
+                    Sprache.t("Daraus rechnet die Seite Schlaf die Schlafschuld.", "The Sleep page calculates your sleep debt from it."));
+            case ERNAEHRUNG -> paar(Sprache.t("Ernährung", "Diet"), ernaehrung, Sprache.t("Steht auf der Seite Ernährung.", "Shown on the Nutrition page."));
+            case UNVERTRAEGLICH -> paar(Sprache.t("Unverträglichkeiten", "Intolerances"), unvertraeglich,
+                    Sprache.t("Bleibt nur auf diesem Rechner.", "Stays on this computer only."));
+            case BESCHAEFTIGUNG -> paar(Sprache.t("Job", "Job"), beschaeftigung, null);
+            case STEUERKLASSE -> paar(Sprache.t("Steuerklasse", "Tax class"), steuerklasse, Sprache.t("Steht auf der Lohnabrechnung.", "Shown on your payslip."));
+            case KIRCHENSTEUER -> paar(Sprache.t("Kirchensteuer", "Church tax"), kirchensteuer,
+                    Sprache.t("8 % in Bayern und Baden-Württemberg, sonst 9 %.", "8 % in Bavaria and Baden-Württemberg, otherwise 9 %."));
+            case BUNDESLAND -> paar(Sprache.t("Bundesland", "Federal state"), bundesland, null);
+            case KV -> paar(Sprache.t("Krankenversicherung", "Health insurance"), kv, null);
+            case KASSE -> paar(Sprache.t("Kasse", "Insurer"), kasse, null);
+            case ZUSATZBEITRAG -> paar(Sprache.t("Zusatzbeitrag (%)", "Additional contribution (%)"), zusatzbeitrag,
+                    Sprache.t("Steht auf der Seite deiner Kasse.", "Shown on your insurer's website."));
+            case PKV_BEITRAG -> paar(Sprache.t("Privat: Beitrag (€/Monat)", "Private: contribution (€/month)"), pkvBeitrag, null);
+            case RENTENPFLICHT -> paar(Sprache.t("Rentenversicherungspflicht", "Pension insurance obligation"), rentenpflicht,
+                    Sprache.t("Werkstudenten: ja; Minijob: meist ja (Befreiung möglich).", "Working students: yes; minijob: usually yes (exemption possible)."));
+            case KM_ARBEIT -> paar(Sprache.t("Weg zur Arbeit (km)", "Distance to work (km)"), kmArbeit, Sprache.t("Einfache Strecke.", "One way."));
+            case ARBEITS_TAGE -> paar(Sprache.t("Arbeitstage je Woche", "Work days per week"), arbeitsTage, null);
+            case HOMEOFFICE_TAGE -> paar(Sprache.t("Davon Homeoffice", "Of which home office"), homeoffice,
+                    Sprache.t("6 € je Tag (Seite Steuern).", "6 € per day (Taxes page)."));
+            case VERKEHRSMITTEL -> paar(Sprache.t("Verkehrsmittel", "Mode of transport"), verkehrsmittel, null);
+            case BRUTTO_JAHR -> paar(Sprache.t("Brutto im Jahr (€)", "Gross per year (€)"), new VBox(2, brutto, herkunft),
+                    Sprache.t("Für Netto (Seite Arbeit) und Steuern. Ohne eigene Zahl aus den Job-Profilen.",
+                            "For net pay (Work page) and taxes. Without your own figure, taken from the job profiles."));
+            case LOHNSTEUER_EINBEHALTEN -> paar(Sprache.t("Einbehaltene Lohnsteuer (€)", "Income tax withheld (€)"), lohnsteuer,
+                    Sprache.t("Steht auf der Lohnsteuerbescheinigung. Dann ist die Erstattung genauer.", "Shown on the annual tax statement. Then the refund is more exact."));
+            case FAMILIENSTAND -> paar(Sprache.t("Familienstand", "Marital status"), familienstand,
+                    Sprache.t("Verheiratet: doppelte Pauschbeträge, Splitting.", "Married: double allowances, joint assessment."));
+            case KINDER -> paar(Sprache.t("Kinder", "Children"), kinder, null);
+            case WOHNORT -> paar(Sprache.t("Wohnort", "Place of residence"), wohnort, null);
+            case KONTEN -> paar(Sprache.t("Konten", "Accounts"), konten,
+                    Sprache.t("Erste und letzte 4 Zeichen der IBAN deiner Konten: so erkennt die App Umbuchungen.",
+                            "First and last 4 characters of the IBAN of your accounts: this is how the app recognises transfers."));
+            case GROESSE -> paar(Sprache.t("Größe (cm)", "Height (cm)"), groesse,
+                    Sprache.t("Dieselbe Angabe wie bei Lifestyle › Körper.", "The same value as in Lifestyle › Body."));
+            case GESCHLECHT -> paar(Sprache.t("Geschlecht", "Gender"), geschlecht,
+                    Sprache.t("Dieselbe Angabe wie bei Lifestyle › Körper.", "The same value as in Lifestyle › Body."));
         };
     }
 
@@ -370,7 +400,7 @@ final class StammdatenAnsicht extends HBox {
 
     private static <T> ComboBox<T> auswahl(T[] werte) {
         ComboBox<T> c = new ComboBox<>(FXCollections.observableArrayList(werte));
-        Formularbausteine.platzhalterAuswahl(c, "nicht angegeben");
+        Formularbausteine.platzhalterAuswahl(c, Sprache.t("nicht angegeben", "not specified"));
         Formularbausteine.feldBreite(c, Formularbausteine.Feldbreite.MITTEL);
         return c;
     }
@@ -386,7 +416,7 @@ final class StammdatenAnsicht extends HBox {
     /** „Aus deinen Job-Profilen berechnet“ mit Link zur Seite Arbeit, oder „von Hand“ mit „Wieder berechnen“ (nur wenn es Job-Profile gibt). */
     private void bruttoHerkunftZeigen() {
         boolean jobs = bruttoBerechnet != null;
-        bruttoHerkunft.setText(bruttoVonHand ? "von Hand" : jobs ? "Aus deinen Job-Profilen berechnet" : "");
+        bruttoHerkunft.setText(bruttoVonHand ? Sprache.t("von Hand", "manual") : jobs ? Sprache.t("Aus deinen Job-Profilen berechnet", "Calculated from your job profiles") : "");
         Formularbausteine.sichtbar(zurArbeit, !bruttoVonHand && jobs && arbeitOeffnen != null);
         Formularbausteine.sichtbar(wiederBerechnen, bruttoVonHand && jobs);
         Formularbausteine.sichtbar(herkunft, bruttoVonHand || jobs);
@@ -567,13 +597,13 @@ final class StammdatenAnsicht extends HBox {
     private static Integer ganz(TextField f) {
         Double d = dez(f);
         if (d != null && d != Math.rint(d)) {
-            throw new IllegalArgumentException("ganze Zahl");
+            throw new IllegalArgumentException("ganze Zahl"); // bleibt deutsch: wird sofort gefangen, nie angezeigt
         }
         return d == null ? null : d.intValue();
     }
 
     private static Double dez(TextField f) {
-        java.math.BigDecimal b = de.studienplaner.service.ArbeitRechnung.zahlLesen(f.getText(), false, "keine Zahl");
+        java.math.BigDecimal b = de.studienplaner.service.ArbeitRechnung.zahlLesen(f.getText(), false, "keine Zahl"); // bleibt deutsch: Fehlertext wird gefangen, nie angezeigt
         return b == null ? null : b.doubleValue();
     }
 
@@ -597,23 +627,24 @@ final class StammdatenAnsicht extends HBox {
 
     private void fehlerZeigen() {
         Optional<Stammdaten> s = gelesen();
-        String fehler = s.isEmpty() ? "Eine Zahl ist unlesbar (z. B. 12,5)." : s.get().fehler(leben.heute()).orElse(null);
+        String fehler = s.isEmpty() ? Sprache.t("Eine Zahl ist unlesbar (z. B. 12,5).", "A number is unreadable (e.g. 12.5).") :s.get().fehler(leben.heute()).orElse(null);
         List<Sprechblase.Ziel> pflicht = pflichtFehler();
         if (fehler == null && !pflicht.isEmpty()) {
             fehler = pflicht.get(0).text();
         }
         if (fehler == null && studiengaenge != null && !angerechnet.getText().isBlank()
                 && Formularbausteine.optionaleZahlSicher(angerechnet.getText()) == null) {
-            fehler = "Angerechnete Fachsemester: eine ganze Zahl.";
+            fehler = Sprache.t("Angerechnete Fachsemester: eine ganze Zahl.", "Credited semesters: a whole number.");
         }
         if (fehler == null && studiengaenge != null) {
             for (TextField f : List.of(gesamtLp, regelstudienzeit, startLp, versuche)) {
                 if (!f.getText().isBlank() && Formularbausteine.optionaleZahlSicher(f.getText()) == null) {
-                    fehler = "Studium: nur ganze Zahlen.";
+                    fehler = Sprache.t("Studium: nur ganze Zahlen.", "Studies: whole numbers only.");
                 }
             }
             if (fehler == null && gesamtLp.getText().isBlank() != regelstudienzeit.getText().isBlank()) {
-                fehler = de.studienplaner.service.Leistungseinheit.text("Für das Studium brauchst du Gesamt-{LP} und Regelstudienzeit.");
+                fehler = de.studienplaner.service.Leistungseinheit.text(Sprache.t("Für das Studium brauchst du Gesamt-{LP} und Regelstudienzeit.",
+                        "For your studies you need total {LP} and standard period of study."));
             }
         }
         if (fehler == null) {
@@ -718,7 +749,7 @@ final class StammdatenAnsicht extends HBox {
             return false;
         }
         ruhe.stop();
-        Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Stammdaten gespeichert.");
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, Sprache.t("Stammdaten gespeichert.", "Personal details saved."));
         ausgang = stand();
         Studiengang neu = profil();
         if (neu != null) {

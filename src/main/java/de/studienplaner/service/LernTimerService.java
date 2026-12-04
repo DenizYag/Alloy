@@ -146,7 +146,7 @@ public class LernTimerService {
     /** Speichert eine der {@link #TIMER_OPTIONEN} (nur erlaubte Werte, sonst {@link IllegalArgumentException}). */
     public void timerOptionSetzen(Long profilId, Option option, int wert) {
         if (!TIMER_OPTIONEN.contains(option)) {
-            throw new IllegalArgumentException("Keine Einstellung des Lern-Timers.");
+            throw new IllegalArgumentException(Sprache.t("Keine Einstellung des Lern-Timers.", "Not a study timer setting."));
         }
         einstellungen.setzen(profilId, option, wert);
     }

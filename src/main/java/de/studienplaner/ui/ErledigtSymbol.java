@@ -24,8 +24,8 @@ import javafx.util.Duration;
 final class ErledigtSymbol extends StackPane {
 
     static final String GRUEN = "#2E7D32";
-    static final String TIPP_OFFEN = "Als erledigt markieren";
-    static final String TIPP_ERLEDIGT = "Wieder öffnen";
+    static final String TIPP_OFFEN = de.studienplaner.service.Sprache.t("Als erledigt markieren", "Mark as done");
+    static final String TIPP_ERLEDIGT = de.studienplaner.service.Sprache.t("Wieder öffnen", "Reopen");
 
     /**
      * @param erledigt  der Zustand, der gezeigt wird

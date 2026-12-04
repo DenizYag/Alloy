@@ -1,6 +1,7 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.service.FensterText;
+import de.studienplaner.service.Sprache;
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.KleingruppenParser;
 import de.studienplaner.service.Lehrzeit;
@@ -106,7 +107,7 @@ final class GruppenFenster {
                 return null;
             }
         });
-        Formularbausteine.platzhalterAuswahl(tag, "Wochentag");
+        Formularbausteine.platzhalterAuswahl(tag, Sprache.t("Wochentag", "Weekday"));
         Formularbausteine.uhrzeitFeldEinrichten(von, true);
         Formularbausteine.uhrzeitFeldEinrichten(bis, true);
         Button vorlesungDazu = new Button(AnsichtText.VORLESUNG_EINTRAGEN);
@@ -154,19 +155,19 @@ final class GruppenFenster {
     }
 
     private void tabelleAufbauen() {
-        moeglich = new HakenSpalte<>("Möglich", "Alle Gruppen an oder aus.", g -> g.moeglich, g -> false, g -> null, (g, an) -> {
+        moeglich = new HakenSpalte<>(Sprache.t("Möglich", "Possible"), Sprache.t("Alle Gruppen an oder aus.", "Turn all groups on or off."), g -> g.moeglich, g -> false, g -> null, (g, an) -> {
             g.moeglich = an;
             anzeigen();
         }, an -> arbeit.gruppen.forEach(g -> g.moeglich = an));
-        TableColumn<GruppeDaten, String> name = Formularbausteine.spalte("Gruppe", g -> g.name);
-        TableColumn<GruppeDaten, String> zeit = Formularbausteine.spalte("Zeit", g -> zeiten(g.zeiten));
-        TableColumn<GruppeDaten, String> termine = Formularbausteine.spalte("Termine", g -> String.valueOf(g.zeiten.stream()
+        TableColumn<GruppeDaten, String> name = Formularbausteine.spalte(Sprache.t("Gruppe", "Group"), g -> g.name);
+        TableColumn<GruppeDaten, String> zeit = Formularbausteine.spalte(Sprache.t("Zeit", "Time"), g -> zeiten(g.zeiten));
+        TableColumn<GruppeDaten, String> termine = Formularbausteine.spalte(Sprache.t("Termine", "Events"), g -> String.valueOf(g.zeiten.stream()
                 .map(z -> z.lehrzeit(null, null)).filter(java.util.Objects::nonNull).mapToInt(z -> z.termine().size()).sum()));
         tabelle.getColumns().add(moeglich.spalte());
         tabelle.getColumns().add(name);
         tabelle.getColumns().add(zeit);
         tabelle.getColumns().add(termine);
-        tabelle.getColumns().add(Formularbausteine.aktionsSpalte(List.of(new Formularbausteine.TabellenAktion<GruppeDaten>(Symbole.ENTFERNEN, "Gruppe entfernen",
+        tabelle.getColumns().add(Formularbausteine.aktionsSpalte(List.of(new Formularbausteine.TabellenAktion<GruppeDaten>(Symbole.ENTFERNEN, Sprache.t("Gruppe entfernen", "Remove group"),
                 Formularbausteine.SYMBOL_ROT, g -> {
                     arbeit.gruppen.remove(g);
                     anzeigen();
@@ -179,7 +180,7 @@ final class GruppenFenster {
         }
         moeglich.leertasteInstallieren(tabelle);
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        tabelle.setPlaceholder(Formularbausteine.beschriftung("Noch keine Gruppen. Füge den Text aus Stine ein und klicke „Einlesen“."));
+        tabelle.setPlaceholder(Formularbausteine.beschriftung(Sprache.t("Noch keine Gruppen. Füge den Text aus Stine ein und klicke „Einlesen“.", "No groups yet. Paste the text from Stine and click “Read”.")));
     }
 
     /** "Mo 14:00–16:00, Di 10:00–12:00" */
@@ -199,7 +200,7 @@ final class GruppenFenster {
         KleingruppenParser.Ergebnis e = KleingruppenParser.lesen(eingabe.getText());
         eingabe.clear();
         if (e.leer()) {
-            FehlerKonzept.amFeld(eingabe, "Im Text stehen keine Gruppen im Stine-Format.", uebernehmenKnopf);
+            FehlerKonzept.amFeld(eingabe, Sprache.t("Im Text stehen keine Gruppen im Stine-Format.", "The text contains no groups in Stine format."), uebernehmenKnopf);
             return;
         }
         // Mehrmals einfügen ergänzt (z. B. jede Kleingruppen-Seite einzeln); Plenum-Termine („*“) kommen zur Vorlesung
@@ -215,7 +216,7 @@ final class GruppenFenster {
         List<Lehrzeit> zeiten = new ArrayList<>(e.plenum());
         e.gruppen().forEach(g -> zeiten.addAll(g.zeiten())); // ein Plenum mit Kopfzeile zählt auch als Vorlesung
         if (zeiten.isEmpty()) {
-            FehlerKonzept.amFeld(plenum, "Im Text steht keine Zeit im Stine-Format.", uebernehmenKnopf);
+            FehlerKonzept.amFeld(plenum, Sprache.t("Im Text steht keine Zeit im Stine-Format.", "The text contains no time in Stine format."), uebernehmenKnopf);
             return;
         }
         arbeit.vorlesungErgaenzen(zeiten.stream().map(ZeitDaten::aus).toList());
@@ -226,13 +227,13 @@ final class GruppenFenster {
     private void vorlesungVonHand() {
         try {
             if (tag.getValue() == null) {
-                FehlerKonzept.amFeld(tag, "Wähle den Wochentag.", uebernehmenKnopf);
+                FehlerKonzept.amFeld(tag, Sprache.t("Wähle den Wochentag.", "Select the weekday."), uebernehmenKnopf);
                 return;
             }
             LocalTime a = Datumsformat.uhrzeitOptional(von.getText());
             LocalTime b = Datumsformat.uhrzeitOptional(bis.getText());
             if (a == null || b == null) {
-                FehlerKonzept.amFeld(a == null ? von : bis, "Gib Beginn und Ende an.", uebernehmenKnopf);
+                FehlerKonzept.amFeld(a == null ? von : bis, Sprache.t("Gib Beginn und Ende an.", "Enter a start and an end."), uebernehmenKnopf);
                 return;
             }
             arbeit.vorlesung.add(ZeitDaten.aus(Lehrzeit.woechentlich(tag.getValue(), a, b)));
@@ -248,12 +249,12 @@ final class GruppenFenster {
         tabelle.setItems(FXCollections.observableArrayList(arbeit.gruppen));
         moeglich.aktualisieren(arbeit.gruppen);
         tabelle.refresh();
-        vorlesungText.setText(arbeit.vorlesung.isEmpty() ? "Keine Vorlesung eingetragen." : "");
+        vorlesungText.setText(arbeit.vorlesung.isEmpty() ? Sprache.t("Keine Vorlesung eingetragen.", "No lecture entered.") : "");
         vorlesungText.setVisible(arbeit.vorlesung.isEmpty());
         vorlesungText.setManaged(arbeit.vorlesung.isEmpty());
         vorlesungListe.getChildren().clear();
         for (ZeitDaten z : List.copyOf(arbeit.vorlesung)) {
-            Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, "Diese Zeit entfernen", Formularbausteine.SYMBOL_ROT);
+            Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, Sprache.t("Diese Zeit entfernen", "Remove this time"), Formularbausteine.SYMBOL_ROT);
             weg.setOnAction(e -> {
                 arbeit.vorlesung.remove(z);
                 anzeigen();
@@ -269,9 +270,9 @@ final class GruppenFenster {
         String text = zeiten(List.of(z));
         if (z.start != null && z.ende != null) {
             java.time.format.DateTimeFormatter f = java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy");
-            text += " · " + f.format(java.time.LocalDate.parse(z.start)) + " bis " + f.format(java.time.LocalDate.parse(z.ende));
+            text += " · " + f.format(java.time.LocalDate.parse(z.start)) + Sprache.t(" bis ", " to ") + f.format(java.time.LocalDate.parse(z.ende));
         }
-        return z.intervall == 2 ? text + " · 14-täglich" : text;
+        return z.intervall == 2 ? text + Sprache.t(" · 14-täglich", " · every 2 weeks") : text;
     }
 
     private String stand() {

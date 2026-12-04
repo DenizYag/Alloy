@@ -108,6 +108,8 @@ public class ModulService {
     }
 
     /** Der Name eines Fachsemesters des Moduls in Meldungen ("S3 WiSe 26/27"), aus dem aktuellen Semester des Profils und der Uhr. */
+    private static final String SCHON_EINGEPLANT = Sprache.t("Das Modul ist in diesem Semester schon eingeplant.", "The module is already scheduled in this semester.");
+
     private String semName(Modul modul, int semester) {
         return SemesterName.name(semester, modul.getStudiengang().getAktuellesSemester(), heute());
     }
@@ -202,7 +204,7 @@ public class ModulService {
         pruefeNoteZumNachtragen(nachgetragen, note);
         String text = bereinigterKommentar(eingabe.kommentar());
         if (text != null && !nachgetragen) {
-            throw new IllegalArgumentException("Einen Kommentar beim Anlegen gibt es nur bei nachgetragenen Modulen.");
+            throw new IllegalArgumentException(Sprache.t("Einen Kommentar beim Anlegen gibt es nur bei nachgetragenen Modulen.", "A comment on creation exists only for modules added retroactively."));
         }
 
         // Vorhandene Logik nutzen: setzt maxVersuche und beide Seiten der Beziehungen.
@@ -272,8 +274,9 @@ public class ModulService {
         // Ein nachgetragenes Modul hat einen BESTANDEN-Versuch ohne Semester. Den Haken
         // umzuschalten würde die Versuche widersprüchlich machen, deshalb ist er fest.
         if (nachgetragen != modul.isNachgetragen()) {
-            throw new IllegalArgumentException("Der Haken 'nachgetragen' kann nicht geändert werden. "
-                    + "Bitte das Modul löschen und neu anlegen.");
+            throw new IllegalArgumentException(Sprache.t("Der Haken 'nachgetragen' kann nicht geändert werden. "
+                    + "Bitte das Modul löschen und neu anlegen.", "The 'added retroactively' checkbox cannot be changed. "
+                    + "Please delete the module and create it again."));
         }
         Studiengang studiengang = modul.getStudiengang();
         // Das Modul selbst ausnehmen, sonst wäre sein eigener Name "schon vergeben".
@@ -329,7 +332,7 @@ public class ModulService {
     public void versuchNachtragen(Long modulId, Double note) {
         Modul modul = modulLaden(modulId);
         if (!modul.getVersuche().isEmpty()) {
-            throw new IllegalArgumentException("Das Modul hat schon Versuche.");
+            throw new IllegalArgumentException(Sprache.t("Das Modul hat schon Versuche.", "The module already has attempts."));
         }
         pruefeNoteZumNachtragen(true, note);
         Versuch bestanden = new Versuch(null);
@@ -585,12 +588,14 @@ public class ModulService {
         // Gleiche Regel wie beim Eintragen eines Fehlversuchs, deshalb aus dem FehlversuchService.
         fehlversuchService.pruefeWeitererVersuchMoeglich(modul);
         // R1: Termin im Semester frei? (1. und 2. Termin, siehe freieTermine)
-        pruefeTermin(modul, null, semester, terminNr, "Das Modul ist in diesem Semester schon eingeplant.", true);
+        pruefeTermin(modul, null, semester, terminNr, SCHON_EINGEPLANT, true);
         // R2: Fehlversuche + schon eingeplante + der neue dürfen die erlaubten Versuche nicht überschreiten.
         int moeglich = modul.getMaxVersuche() - modul.getFehlversuche();
         int eingeplant = modul.getGeplanteVersuche().size();
         if (eingeplant + 1 > moeglich) {
-            throw new IllegalArgumentException("Es sind nur noch " + moeglich + " Versuche möglich, davon sind "
+            throw new IllegalArgumentException(Sprache.englisch()
+                    ? "Only " + moeglich + " attempts are still possible, of which " + eingeplant + " are already scheduled."
+                    : "Es sind nur noch " + moeglich + " Versuche möglich, davon sind "
                     + eingeplant + " schon eingeplant.");
         }
         pruefeSemester(modul, semester, terminNr);
@@ -817,22 +822,27 @@ public class ModulService {
     private void pruefeTermin(Modul modul, Versuch ausgenommen, int semester, int terminNr,
                                      String bereitsText, boolean ergebnisPrueftSemester) {
         if (terminNr != 1 && terminNr != 2) {
-            throw new IllegalArgumentException("Der Termin muss 1 oder 2 sein.");
+            throw new IllegalArgumentException(Sprache.t("Der Termin muss 1 oder 2 sein.", "The date slot must be 1 or 2."));
         }
         if (freieTermine(modul, ausgenommen, semester).contains(terminNr)) {
             return;
         }
         List<Versuch> andere = versucheImSemester(modul, ausgenommen, semester);
         if (andere.size() >= 2) {
-            throw new IllegalArgumentException("Für " + semName(modul, semester) + " sind beide Termine belegt.");
+            throw new IllegalArgumentException(Sprache.englisch() ? "Both date slots are taken for " + semName(modul, semester) + "."
+                    : "Für " + semName(modul, semester) + " sind beide Termine belegt.");
         }
         Versuch vorhanden = andere.get(0);
         if (vorhanden.getTermin() == 2) {
             if (terminNr == 2) {
-                throw new IllegalArgumentException("Für " + semName(modul, semester)
+                throw new IllegalArgumentException(Sprache.englisch()
+                        ? "The 2nd date slot is already entered for " + semName(modul, semester) + ". No further attempt can be added."
+                        : "Für " + semName(modul, semester)
                         + " ist schon der 2. Termin eingetragen. Es kann kein weiterer Versuch hinzukommen.");
             }
-            throw new IllegalArgumentException("Für " + semName(modul, semester)
+            throw new IllegalArgumentException(Sprache.englisch()
+                    ? "The 2nd date slot is already completed for " + semName(modul, semester) + ". A 1st date slot can no longer be added."
+                    : "Für " + semName(modul, semester)
                     + " ist der 2. Termin schon abgeschlossen. Ein 1. Termin kann nicht mehr hinzukommen.");
         }
         if (terminNr == 1) {
@@ -841,7 +851,9 @@ public class ModulService {
             }
             throw new IllegalArgumentException(bereitsText);
         }
-        throw new IllegalArgumentException("Für " + semName(modul, semester)
+        throw new IllegalArgumentException(Sprache.englisch()
+                ? "The 1st date slot is already passed for " + semName(modul, semester) + ". A 2nd date slot is not needed."
+                : "Für " + semName(modul, semester)
                 + " ist der 1. Termin schon bestanden. Ein 2. Termin ist nicht nötig.");
     }
 
@@ -877,10 +889,10 @@ public class ModulService {
     /** Die Regeln von geplantVerschieben ohne Änderung (auch für die Auswahllisten). */
     private void pruefeVerschieben(Modul modul, Versuch geplant, int nachSemester, int terminNr) {
         if (geplant.getSemester() == nachSemester && geplant.getTermin() == terminNr) {
-            throw new IllegalArgumentException(terminNr == 1 ? "Bitte ein anderes Semester wählen."
-                    : "Bitte ein anderes Semester oder einen anderen Termin wählen.");
+            throw new IllegalArgumentException(terminNr == 1 ? Sprache.t("Bitte ein anderes Semester wählen.", "Please choose a different semester.")
+                    : Sprache.t("Bitte ein anderes Semester oder einen anderen Termin wählen.", "Please choose a different semester or date slot."));
         }
-        pruefeTermin(modul, geplant, nachSemester, terminNr, "Das Modul ist in diesem Semester schon eingeplant.", true);
+        pruefeTermin(modul, geplant, nachSemester, terminNr, SCHON_EINGEPLANT, true);
         pruefeSemester(modul, nachSemester, terminNr);
         // Auch das Verschieben eines eingeplanten Versuchs achtet auf die verbindlichen Voraussetzungen im Zielsemester.
         pruefeVoraussetzungen(modul, nachSemester);
@@ -916,11 +928,11 @@ public class ModulService {
             if (semester != null && versuch.getTermin() != terminNr) {
                 return versuchTerminAendern(versuchId, terminNr);
             }
-            throw new IllegalArgumentException("Das Semester ist unverändert.");
+            throw new IllegalArgumentException(Sprache.t("Das Semester ist unverändert.", "The semester is unchanged."));
         }
         if (versuch.getErgebnis() == Versuchsergebnis.GEPLANT) {
             if (semester == null) {
-                throw new IllegalArgumentException("Ein eingeplanter Versuch braucht ein Semester.");
+                throw new IllegalArgumentException(Sprache.t("Ein eingeplanter Versuch braucht ein Semester.", "A scheduled attempt needs a semester."));
             }
             geplantVerschieben(modul, versuch, semester, terminNr);
         } else {
@@ -930,8 +942,11 @@ public class ModulService {
             versuch.setSemester(semester);
             versuch.setTerminNr(semester != null && terminNr == 2 ? 2 : null);
         }
-        versuch.setAenderungsvermerk("Semester von " + semesterAlsText(modul, alt) + " auf " + semesterAlsText(modul, semester)
-                + (terminNr == 2 && semester != null ? " (2. Termin)" : "") + " geändert.");
+        boolean zweiter = terminNr == 2 && semester != null;
+        versuch.setAenderungsvermerk(Sprache.englisch()
+                ? "Semester changed from " + semesterAlsText(modul, alt) + " to " + semesterAlsText(modul, semester) + (zweiter ? " (2nd date slot)" : "") + "."
+                : "Semester von " + semesterAlsText(modul, alt) + " auf " + semesterAlsText(modul, semester)
+                + (zweiter ? " (2. Termin)" : "") + " geändert.");
         return zeile(modul);
     }
 
@@ -945,23 +960,25 @@ public class ModulService {
         Versuch versuch = versuchLaden(versuchId);
         Modul modul = versuch.getModul();
         if (terminNr != 1 && terminNr != 2) {
-            throw new IllegalArgumentException("Der Termin muss 1 oder 2 sein.");
+            throw new IllegalArgumentException(Sprache.t("Der Termin muss 1 oder 2 sein.", "The date slot must be 1 or 2."));
         }
         if (versuch.getSemester() == null) {
-            throw new IllegalArgumentException("Ohne Semester gibt es keinen Termin.");
+            throw new IllegalArgumentException(Sprache.t("Ohne Semester gibt es keinen Termin.", "Without a semester there is no date slot."));
         }
         if (versuch.getTermin() == terminNr) {
-            throw new IllegalArgumentException("Der Termin ist unverändert.");
+            throw new IllegalArgumentException(Sprache.t("Der Termin ist unverändert.", "The date slot is unchanged."));
         }
         boolean belegt = versucheImSemester(modul, versuch, versuch.getSemester()).stream()
                 .anyMatch(v -> v.getTermin() == terminNr);
         if (belegt) {
-            throw new IllegalArgumentException("In " + semName(modul, versuch.getSemester())
+            throw new IllegalArgumentException(Sprache.englisch()
+                    ? "In " + semName(modul, versuch.getSemester()) + " this module already has a date slot " + terminNr + "."
+                    : "In " + semName(modul, versuch.getSemester())
                     + " gibt es für dieses Modul schon einen " + terminNr + ". Termin.");
         }
         int alt = versuch.getTermin();
         versuch.setTerminNr(terminNr == 2 ? 2 : null);
-        versuch.setAenderungsvermerk("Termin von " + alt + ". auf " + terminNr + ". Termin geändert.");
+        versuch.setAenderungsvermerk(LagenText.vermerkTermin(alt, terminNr));
         return zeile(modul);
     }
 
@@ -974,11 +991,11 @@ public class ModulService {
     private void pruefeFreiesSemester(Modul modul, Versuch ausgenommen, int semester, int terminNr) {
         pruefeSemesterBereich(semester);
         pruefeSemesterlage(modul, semester);
-        pruefeTermin(modul, ausgenommen, semester, terminNr, "In diesem Semester liegt schon ein Versuch des Moduls.");
+        pruefeTermin(modul, ausgenommen, semester, terminNr, Sprache.t("In diesem Semester liegt schon ein Versuch des Moduls.", "This semester already has an attempt of the module."));
     }
 
     private String semesterAlsText(Modul modul, Integer semester) {
-        return semester == null ? "unbekannt" : semName(modul, semester);
+        return semester == null ? Sprache.t("unbekannt", "unknown") : semName(modul, semester);
     }
 
     /**
@@ -1105,7 +1122,7 @@ public class ModulService {
 
     /** Text für Hinweise und Warnungen: "S3 WiSe 26/27" bzw. "S3 WiSe 26/27, 2. Termin" (Name über SemesterName). */
     static String semesterMitTermin(Versuch v, int aktuell, LocalDate heute) {
-        return SemesterName.name(v.getSemester(), aktuell, heute) + (v.getTermin() == 2 ? ", 2. Termin" : "");
+        return SemesterName.name(v.getSemester(), aktuell, heute) + (v.getTermin() == 2 ? Sprache.t(", 2. Termin", ", 2nd date slot") : "");
     }
 
     /** Eingeplante Versuche mit kleinerem Semester (bzw. Termin) als dieser (ohne Semester: keine), sortiert. */
@@ -1137,8 +1154,12 @@ public class ModulService {
     private void fruehereAufNichtBestanden(Modul modul, Versuch versuch) {
         for (Versuch frueher : fruehereGeplante(modul, versuch)) {
             frueher.setErgebnis(Versuchsergebnis.NICHT_BESTANDEN);
-            frueher.setAenderungsvermerk("Automatisch auf 'Nicht bestanden' gesetzt, weil für "
-                    + semName(modul, versuch.getSemester()) + (versuch.getTermin() == 2 ? " (2. Termin)" : "")
+            boolean zweiter = versuch.getTermin() == 2;
+            frueher.setAenderungsvermerk(Sprache.englisch()
+                    ? "Automatically set to 'Failed' because a result was entered for " + semName(modul, versuch.getSemester())
+                    + (zweiter ? " (2nd date slot)" : "") + "."
+                    : "Automatisch auf 'Nicht bestanden' gesetzt, weil für "
+                    + semName(modul, versuch.getSemester()) + (zweiter ? " (2. Termin)" : "")
                     + " ein Ergebnis eingetragen wurde.");
         }
     }
@@ -1154,7 +1175,7 @@ public class ModulService {
     private Versuch eingeplanterVersuchLaden(Long versuchId) {
         Versuch versuch = versuchLaden(versuchId);
         if (versuch.getErgebnis() != Versuchsergebnis.GEPLANT) {
-            throw new IllegalArgumentException("Nur ein eingeplanter Versuch kann ein Ergebnis bekommen.");
+            throw new IllegalArgumentException(Sprache.t("Nur ein eingeplanter Versuch kann ein Ergebnis bekommen.", "Only a scheduled attempt can get a result."));
         }
         return versuch;
     }
@@ -1175,22 +1196,23 @@ public class ModulService {
         Modul modul = modulLaden(modulId);
         Versuch bestanden = modul.getBestandenerVersuch();
         if (bestanden == null) {
-            throw new IllegalArgumentException("Nur bei bestandenen Modulen kann die Note korrigiert werden.");
+            throw new IllegalArgumentException(Sprache.t("Nur bei bestandenen Modulen kann die Note korrigiert werden.", "The grade can only be corrected for passed modules."));
         }
         // Gleiche Prüfung wie beim Bestehen, aus dem FehlversuchService (nur wenn eine Note angegeben ist).
         FehlversuchService.pruefeOptionaleNote(neueNote);
         Double alteNote = bestanden.getNote();
         // Objects.equals vergleicht auch null richtig: B auf B ist ebenfalls unverändert.
         if (Objects.equals(alteNote, neueNote)) {
-            throw new IllegalArgumentException("Die Note ist unverändert.");
+            throw new IllegalArgumentException(Sprache.t("Die Note ist unverändert.", "The grade is unchanged."));
         }
 
         String text = bereinigterKommentar(kommentar);
 
         bestanden.setNote(neueNote);
         // Immer nur der neueste Vermerk: Ein älterer wird einfach überschrieben.
-        bestanden.setAenderungsvermerk("Note von " + noteAlsText(alteNote) + " auf " + noteAlsText(neueNote)
-                + " geändert");
+        bestanden.setAenderungsvermerk(Sprache.englisch()
+                ? "Grade changed from " + noteAlsText(alteNote) + " to " + noteAlsText(neueNote)
+                : "Note von " + noteAlsText(alteNote) + " auf " + noteAlsText(neueNote) + " geändert");
         kommentarSetzen(bestanden, text);
         return zeile(modul);
     }
@@ -1203,14 +1225,15 @@ public class ModulService {
     public ModulZeile kommentarAendern(Long modulId, Long versuchId, String text) {
         Modul modul = modulLaden(modulId);
         if (versuchId == null) {
-            throw new IllegalArgumentException("Bitte zuerst einen Versuch auswählen.");
+            throw new IllegalArgumentException(Sprache.t("Bitte zuerst einen Versuch auswählen.", "Please select an attempt first."));
         }
         // Nur in den Versuchen DIESES Moduls suchen: So kann man keinen fremden Versuch ändern.
         Versuch versuch = modul.getVersuche().stream()
                 .filter(v -> versuchId.equals(v.getId()))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Der Versuch mit der Id " + versuchId + " gehört nicht zu diesem Modul."));
+                        Sprache.englisch() ? "The attempt with id " + versuchId + " does not belong to this module."
+                                : "Der Versuch mit der Id " + versuchId + " gehört nicht zu diesem Modul."));
 
         versuch.setKommentar(bereinigterKommentar(text));
         return zeile(modul);
@@ -1398,13 +1421,14 @@ public class ModulService {
         Modul modul = modulLaden(modulId);
         KlausurService.pruefeDatumInPhase(semester, modul.getStudiengang().getAktuellesSemester(), heute(), datum);
         if (terminNr != 1 && terminNr != 2) {
-            throw new IllegalArgumentException("Der Termin muss 1 oder 2 sein.");
+            throw new IllegalArgumentException(Sprache.t("Der Termin muss 1 oder 2 sein.", "The date slot must be 1 or 2."));
         }
         if (versucheImSemester(modul, null, semester).stream().anyMatch(v -> v.getTermin() == terminNr)) {
-            throw new IllegalArgumentException("Dieser Termin ist im Semester schon belegt.");
+            throw new IllegalArgumentException(Sprache.t("Dieser Termin ist im Semester schon belegt.", "This date slot is already taken in the semester."));
         }
         if (modul.getVersuche().size() >= modul.getMaxVersuche()) {
-            throw new IllegalArgumentException("Es sind schon alle " + modul.getMaxVersuche() + " Versuche eingetragen.");
+            throw new IllegalArgumentException(Sprache.englisch() ? "All " + modul.getMaxVersuche() + " attempts are already entered."
+                    : "Es sind schon alle " + modul.getMaxVersuche() + " Versuche eingetragen.");
         }
         if (!fehlversuch && wahl != GeplantRegel.Wahl.BEIDE_LASSEN) {
             GeplantRegel.Folge folge = GeplantRegel.pruefen(modul, null, semester, datum, terminNr);
@@ -1446,7 +1470,7 @@ public class ModulService {
         Versuch versuch = versuchLaden(versuchId);
         GeplantRegel.Folge folge = GeplantRegel.fruehererTermin(versuch.getModul(), versuch);
         if (folge.aktion() == GeplantRegel.Aktion.KEINE) {
-            throw new IllegalArgumentException("Es gibt keinen späteren geplanten Termin.");
+            throw new IllegalArgumentException(Sprache.t("Es gibt keinen späteren geplanten Termin.", "There is no later scheduled date slot."));
         }
         GeplantRegel.durchfallen(versuch.getModul(), versuch, folge, true);
         return zeile(versuch.getModul());
@@ -1468,19 +1492,21 @@ public class ModulService {
         Modul modul = versuch.getModul();
         // Gleiche Regeln wie istErgebnisAenderbar(), hier mit genauer Meldung.
         if (neuesErgebnis != Versuchsergebnis.BESTANDEN && neuesErgebnis != Versuchsergebnis.NICHT_BESTANDEN) {
-            throw new IllegalArgumentException("Als neues Ergebnis sind nur 'Bestanden' und 'Nicht bestanden' "
-                    + "möglich. Für 'Geplant' gibt es ergebnisZuruecksetzen.");
+            throw new IllegalArgumentException(Sprache.t("Als neues Ergebnis sind nur 'Bestanden' und 'Nicht bestanden' "
+                    + "möglich. Für 'Geplant' gibt es ergebnisZuruecksetzen.", "Only 'Passed' and 'Failed' are possible as a new result. "
+                    + "Use ergebnisZuruecksetzen for 'Planned'."));
         }
         if (versuch.getErgebnis() == Versuchsergebnis.GEPLANT && !modul.isNachgetragen()) {
             // Eingeplanter Versuch: normales Eintragen mit allen Folgen.
             return ergebnisEintragen(versuchId, neuesErgebnis == Versuchsergebnis.BESTANDEN, note, null).modul();
         }
         if (modul.isNachgetragen()) {
-            throw new IllegalArgumentException("Das Modul ist nachgetragen. Die Note lässt sich ändern, "
-                    + "das Ergebnis nicht. Wenn das Modul falsch ist, bitte löschen und neu anlegen.");
+            throw new IllegalArgumentException(Sprache.t("Das Modul ist nachgetragen. Die Note lässt sich ändern, "
+                    + "das Ergebnis nicht. Wenn das Modul falsch ist, bitte löschen und neu anlegen.", "The module was added retroactively. The grade can be changed, "
+                    + "the result cannot. If the module is wrong, please delete it and create it again."));
         }
         if (neuesErgebnis == versuch.getErgebnis()) {
-            throw new IllegalArgumentException("Das Ergebnis ist unverändert.");
+            throw new IllegalArgumentException(Sprache.t("Das Ergebnis ist unverändert.", "The result is unchanged."));
         }
         if (neuesErgebnis == Versuchsergebnis.BESTANDEN) {
             // Note optional (null = "B"); eine angegebene Note muss zwischen 1,0 und 4,0 liegen.
@@ -1491,7 +1517,7 @@ public class ModulService {
                     .anyMatch(v -> v != versuch && !spaeter.contains(v)
                             && v.getErgebnis() == Versuchsergebnis.BESTANDEN);
             if (andererBestanden) {
-                throw new IllegalArgumentException("Das Modul ist schon in einem früheren Versuch bestanden.");
+                throw new IllegalArgumentException(Sprache.t("Das Modul ist schon in einem früheren Versuch bestanden.", "The module was already passed in an earlier attempt."));
             }
         }
 
@@ -1499,9 +1525,11 @@ public class ModulService {
         // bzw. "... auf Bestanden (B) geändert"; ersetzt einen älteren Vermerk, Kommentar bleibt.
         String neu = neuesErgebnis.getAnzeigename();
         if (neuesErgebnis == Versuchsergebnis.BESTANDEN) {
-            neu += note == null ? " (B)" : " (Note " + noteAlsText(note) + ")";
+            neu += note == null ? " (B)" : Sprache.t(" (Note ", " (grade ") + noteAlsText(note) + ")";
         }
-        versuch.setAenderungsvermerk("Ergebnis von " + versuch.getErgebnis().getAnzeigename()
+        versuch.setAenderungsvermerk(Sprache.englisch()
+                ? "Result changed from " + versuch.getErgebnis().getAnzeigename() + " to " + neu
+                : "Ergebnis von " + versuch.getErgebnis().getAnzeigename()
                 + " auf " + neu + " geändert");
 
         versuch.setErgebnis(neuesErgebnis);
@@ -1535,7 +1563,7 @@ public class ModulService {
         }
         if (versuch.getSemester() == null) {
             if (semester == null) {
-                throw new IllegalArgumentException("Bitte ein Semester wählen, in dem der Versuch eingeplant wird.");
+                throw new IllegalArgumentException(Sprache.t("Bitte ein Semester wählen, in dem der Versuch eingeplant wird.", "Please choose a semester in which the attempt is scheduled."));
             }
             pruefeFreiesSemester(modul, versuch, semester, 1);
             versuch.setSemester(semester);
@@ -1555,7 +1583,7 @@ public class ModulService {
         }
         versuch.setErgebnis(Versuchsergebnis.GEPLANT);
         versuch.setNote(null);
-        versuch.setAenderungsvermerk("Ergebnis auf 'Geplant' zurückgesetzt.");
+        versuch.setAenderungsvermerk(Sprache.t("Ergebnis auf 'Geplant' zurückgesetzt.", "Result reset to 'Planned'."));
     }
 
     /**
@@ -1565,10 +1593,10 @@ public class ModulService {
      */
     static String zuruecksetzenSperre(Versuch versuch) {
         if (versuch.getErgebnis() == Versuchsergebnis.GEPLANT) {
-            return "Der Versuch ist schon eingeplant.";
+            return Sprache.t("Der Versuch ist schon eingeplant.", "The attempt is already scheduled.");
         }
         if (versuch.getModul().isNachgetragen()) {
-            return "Das Modul ist nachgetragen. Wenn es falsch ist, bitte löschen und neu anlegen.";
+            return Sprache.t("Das Modul ist nachgetragen. Wenn es falsch ist, bitte löschen und neu anlegen.", "The module was added retroactively. If it is wrong, please delete it and create it again.");
         }
         return null;
     }
@@ -1588,7 +1616,7 @@ public class ModulService {
             if (!nurVoraussetzung.isEmpty()) {
                 return voraussetzungsTooltip(modul, nurVoraussetzung.get(0));
             }
-            return "Alle passenden Semester sind belegt.";
+            return Sprache.t("Alle passenden Semester sind belegt.", "All suitable semesters are taken.");
         }
         return grund;
     }
@@ -1601,13 +1629,15 @@ public class ModulService {
 
     private static String keinVersuchFreiGrund(Modul modul) {
         if (modul.getStatus() == ModulStatus.BESTANDEN) {
-            return "Das Modul ist schon bestanden.";
+            return Sprache.t("Das Modul ist schon bestanden.", "The module is already passed.");
         }
         if (modul.isVersucheAufgebraucht()) {
-            return "Alle " + modul.getMaxVersuche() + " Versuche sind verbraucht.";
+            return Sprache.englisch() ? "All " + modul.getMaxVersuche() + " attempts are used up."
+                    : "Alle " + modul.getMaxVersuche() + " Versuche sind verbraucht.";
         }
         if (nachtragbareFehlversuche(modul) < 1) {
-            return "Alle " + modul.getMaxVersuche() + " Versuche sind schon belegt (Fehlversuche und Einplanungen).";
+            return Sprache.englisch() ? "All " + modul.getMaxVersuche() + " attempts are already taken (failed attempts and scheduled ones)."
+                    : "Alle " + modul.getMaxVersuche() + " Versuche sind schon belegt (Fehlversuche und Einplanungen).";
         }
         return null;
     }
@@ -1624,8 +1654,9 @@ public class ModulService {
         Versuch versuch = versuchLaden(versuchId);
         Modul modul = versuch.getModul();
         if (versuch.getErgebnis() == Versuchsergebnis.BESTANDEN && modul.isNachgetragen()) {
-            throw new IllegalArgumentException(
-                    "Das Modul ist nachgetragen. Wenn es falsch ist, bitte das Modul löschen und neu anlegen.");
+            throw new IllegalArgumentException(Sprache.t(
+                    "Das Modul ist nachgetragen. Wenn es falsch ist, bitte das Modul löschen und neu anlegen.",
+                    "The module was added retroactively. If it is wrong, please delete the module and create it again."));
         }
         return versuchEntfernen(modul, versuch);
     }
@@ -1651,7 +1682,9 @@ public class ModulService {
         String text = bereinigterKommentar(kommentar);
         fehlversuchService.pruefeWeitererVersuchMoeglich(modul);
         if (nachtragbareFehlversuche(modul) < 1) {
-            throw new IllegalArgumentException("Es ist kein weiterer Versuch möglich (erlaubt sind "
+            throw new IllegalArgumentException(Sprache.englisch()
+                    ? "No further attempt is possible (" + modul.getMaxVersuche() + " attempts are allowed, all are already taken)."
+                    : "Es ist kein weiterer Versuch möglich (erlaubt sind "
                     + modul.getMaxVersuche() + " Versuche, alle sind schon belegt).");
         }
         if (semester != null) {
@@ -1807,7 +1840,7 @@ public class ModulService {
         if (nachgetragen) {
             FehlversuchService.pruefeOptionaleNote(note);
         } else if (note != null) {
-            throw new IllegalArgumentException("Eine Note gibt es nur bei nachgetragenen Modulen.");
+            throw new IllegalArgumentException(Sprache.t("Eine Note gibt es nur bei nachgetragenen Modulen.", "A grade exists only for modules added retroactively."));
         }
     }
 
@@ -1823,7 +1856,9 @@ public class ModulService {
 
     private static void pruefeKommentarLaenge(String text) {
         if (text.length() > Versuch.MAX_KOMMENTAR_LAENGE) {
-            throw new IllegalArgumentException("Der Kommentar darf höchstens "
+            throw new IllegalArgumentException(Sprache.englisch()
+                    ? "The comment may be at most " + Versuch.MAX_KOMMENTAR_LAENGE + " characters long, but has " + text.length() + "."
+                    : "Der Kommentar darf höchstens "
                     + Versuch.MAX_KOMMENTAR_LAENGE + " Zeichen lang sein, hat aber " + text.length() + ".");
         }
     }
@@ -1844,8 +1879,9 @@ public class ModulService {
     /** Prüft den erlaubten Bereich 1 bis 20. Gemeinsam für Modul und Versuch. */
     private static void pruefeSemesterBereich(int semester) {
         if (semester < 1 || semester > Studienverlauf.MAX_SEMESTER) {
-            throw new IllegalArgumentException(
-                    "Das Semester muss zwischen 1 und " + Studienverlauf.MAX_SEMESTER + " liegen, war aber " + semester + ".");
+            throw new IllegalArgumentException(Sprache.englisch()
+                    ? "The semester must be between 1 and " + Studienverlauf.MAX_SEMESTER + ", but was " + semester + "."
+                    : "Das Semester muss zwischen 1 und " + Studienverlauf.MAX_SEMESTER + " liegen, war aber " + semester + ".");
         }
     }
 
@@ -1870,7 +1906,9 @@ public class ModulService {
         // Verglichen wird das Paar (Semester, Termin): Termin 2 darf auf einen nicht bestandenen 1. folgen.
         if (letztes != null && (semester < letztes.getSemester()
                 || (semester == letztes.getSemester() && terminNr <= letztes.getTermin()))) {
-            throw new IllegalArgumentException("Das Semester muss nach " + semName(modul, letztes.getSemester())
+            throw new IllegalArgumentException(Sprache.englisch()
+                    ? "The semester must be after " + semName(modul, letztes.getSemester()) + ", where a result is already entered."
+                    : "Das Semester muss nach " + semName(modul, letztes.getSemester())
                     + " liegen, dort ist schon ein Ergebnis eingetragen.");
         }
         pruefeSemesterlage(modul, semester);
@@ -1893,7 +1931,9 @@ public class ModulService {
         // Innerhalb der Transaktion dürfen wir den (LAZY geladenen) Studiengang lesen.
         Semesterlage zielLage = semesterlage(modul, semester);
         if (zielLage != modulLage) {
-            throw new IllegalArgumentException("Das Modul wird nur im " + modulLage.getLangname()
+            throw new IllegalArgumentException(Sprache.englisch()
+                    ? "The module is only offered in the " + modulLage.getLangname() + ", " + semName(modul, semester) + " is a " + zielLage.getLangname() + "."
+                    : "Das Modul wird nur im " + modulLage.getLangname()
                     + " angeboten, " + semName(modul, semester) + " ist ein " + zielLage.getLangname() + ".");
         }
     }
@@ -1909,7 +1949,8 @@ public class ModulService {
     private Versuch geplanterVersuchInOderFehler(Modul modul, int semester) {
         Versuch geplant = geplanterVersuchIn(modul, semester);
         if (geplant == null) {
-            throw new IllegalArgumentException("Das Modul ist in " + semName(modul, semester) + " nicht eingeplant.");
+            throw new IllegalArgumentException(Sprache.englisch() ? "The module is not scheduled in " + semName(modul, semester) + "."
+                    : "Das Modul ist in " + semName(modul, semester) + " nicht eingeplant.");
         }
         return geplant;
     }
@@ -1922,18 +1963,18 @@ public class ModulService {
     private String pruefen(Studiengang studiengang, Modul ausgenommen, String name,
                            int creditPoints, Integer regelsemester, Semesterlage semesterTyp) {
         if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Bitte einen Namen für das Modul angeben.");
+            throw new IllegalArgumentException(Sprache.t("Bitte einen Namen für das Modul angeben.", "Please enter a name for the module."));
         }
         String bereinigterName = name.strip();
         if (creditPoints <= 0) {
-            throw new IllegalArgumentException(Leistungseinheit.text("Ein Modul muss mindestens 1 {LP} haben."));
+            throw new IllegalArgumentException(Leistungseinheit.text(Sprache.t("Ein Modul muss mindestens 1 {LP} haben.", "A module must have at least 1 {LP}.")));
         }
         // Das Regelsemester ist optional: nur prüfen, wenn ein Wert angegeben ist.
         if (regelsemester != null) {
             pruefeSemesterBereich(regelsemester);
         }
         if (semesterTyp == null) {
-            throw new IllegalArgumentException("Bitte eine Semesterlage wählen.");
+            throw new IllegalArgumentException(Sprache.t("Bitte eine Semesterlage wählen.", "Please choose a semester type."));
         }
         // Innerhalb der Transaktion dürfen wir die LAZY-Liste der Module lesen.
         for (Modul vorhanden : studiengang.getModule()) {
@@ -1943,7 +1984,8 @@ public class ModulService {
             // equalsIgnoreCase: "Mathe 1" und "mathe 1" gelten als gleicher Name.
             if (vorhanden.getName().equalsIgnoreCase(bereinigterName)) {
                 throw new IllegalArgumentException(
-                        "Ein Modul \"" + vorhanden.getName() + "\" gibt es in diesem Profil schon.");
+                        Sprache.englisch() ? "A module \"" + vorhanden.getName() + "\" already exists in this profile."
+                                : "Ein Modul \"" + vorhanden.getName() + "\" gibt es in diesem Profil schon.");
             }
         }
         return bereinigterName;
@@ -2032,7 +2074,7 @@ public class ModulService {
                         && nummer >= modul.getMaxVersuche();
                 // Kurz wie überall: "2 von 4" (der Termin steht in einer eigenen Spalte; der letzte Versuch wird
                 // von der UI orange hervorgehoben, siehe Warnstufe).
-                String text = nummer + " von " + modul.getMaxVersuche();
+                String text = nummer + Sprache.t(" von ", " of ") + modul.getMaxVersuche();
                 Modulbereich bereich = modul.getModulbereich();
                 zeilen.add(new PlanerZeile(modul.getId(), modul.getName(), modul.getCreditPoints(),
                         bereich == null ? null : bereich.getName(),
@@ -2070,11 +2112,15 @@ public class ModulService {
         Integer semester = versuch.getSemester();
         boolean geplant = versuch.getErgebnis() == Versuchsergebnis.GEPLANT;
         if (geplant && semester != null && semester < aktuell) {
-            liste.add(new Warnung(WarnFeld.ERGEBNIS, SemesterName.name(semester, aktuell, heute) + " ist vorbei, aber es fehlt das Ergebnis. "
+            liste.add(new Warnung(WarnFeld.ERGEBNIS, Sprache.englisch()
+                    ? SemesterName.name(semester, aktuell, heute) + " is over, but the result is missing. Enter it or move the date slot."
+                    : SemesterName.name(semester, aktuell, heute) + " ist vorbei, aber es fehlt das Ergebnis. "
                     + "Trage es ein oder verschiebe den Termin."));
         }
         if (!geplant && semester != null && semester > aktuell) {
-            liste.add(new Warnung(WarnFeld.SEMESTER, "Für " + SemesterName.name(semester, aktuell, heute) + " gibt es schon ein Ergebnis, "
+            liste.add(new Warnung(WarnFeld.SEMESTER, Sprache.englisch()
+                    ? "There is already a result for " + SemesterName.name(semester, aktuell, heute) + ", but the semester has not started yet. Check the semester."
+                    : "Für " + SemesterName.name(semester, aktuell, heute) + " gibt es schon ein Ergebnis, "
                     + "aber das Semester hat noch nicht begonnen. Prüfe das Semester."));
         }
         if (geplant && semester != null) {
@@ -2091,7 +2137,10 @@ public class ModulService {
                     .filter(v -> v != versuch && v.getErgebnis() != Versuchsergebnis.GEPLANT
                             && v.getSemester() != null && vorher(versuch, v))
                     .min(VERSUCH_REIHENFOLGE)
-                    .ifPresent(spaeter -> liste.add(new Warnung(WarnFeld.ERGEBNIS, "Dieser Versuch ist noch geplant, aber für "
+                    .ifPresent(spaeter -> liste.add(new Warnung(WarnFeld.ERGEBNIS, Sprache.englisch()
+                            ? "This attempt is still planned, but there is already a result for "
+                            + semesterMitTermin(spaeter, aktuell, heute) + ". Set it to 'Failed' or delete it."
+                            : "Dieser Versuch ist noch geplant, aber für "
                             + semesterMitTermin(spaeter, aktuell, heute) + " gibt es schon ein Ergebnis. "
                             + "Setze ihn auf 'Nicht bestanden' oder lösche ihn.")));
         }
@@ -2100,16 +2149,21 @@ public class ModulService {
                     .filter(v -> v != versuch && v.getErgebnis() == Versuchsergebnis.BESTANDEN
                             && v.getSemester() != null && vorher(v, versuch))
                     .min(VERSUCH_REIHENFOLGE)
-                    .ifPresent(bestanden -> liste.add(new Warnung(WarnFeld.VERSUCH, "Das Modul ist schon in "
+                    .ifPresent(bestanden -> liste.add(new Warnung(WarnFeld.VERSUCH, Sprache.englisch()
+                            ? "The module was already passed in " + semesterMitTermin(bestanden, aktuell, heute) + ". You no longer need this attempt."
+                            : "Das Modul ist schon in "
                             + semesterMitTermin(bestanden, aktuell, heute) + " bestanden. Du brauchst diesen Versuch nicht mehr.")));
         }
         if (modul.isVersucheAufgebraucht() && versuch == letzterVersuch(modul)) {
-            liste.add(new Warnung(WarnFeld.VERSUCH, "Alle " + modul.getMaxVersuche()
+            liste.add(new Warnung(WarnFeld.VERSUCH, Sprache.englisch()
+                    ? "All " + modul.getMaxVersuche() + " exam attempts are used up. Only a hardship application is still possible."
+                    : "Alle " + modul.getMaxVersuche()
                     + " Prüfungsversuche sind aufgebraucht. Möglich ist nur noch ein Härtefallantrag."));
         }
         if (geplant && versuch.getPruefungsdatum() != null && versuch.getPruefungsdatum().isBefore(heute)) {
-            liste.add(new Warnung(WarnFeld.ERGEBNIS, "Der Termin ist vorbei. "
-                    + "Trage das Ergebnis ein oder verschiebe den Termin."));
+            liste.add(new Warnung(WarnFeld.ERGEBNIS, Sprache.t("Der Termin ist vorbei. "
+                    + "Trage das Ergebnis ein oder verschiebe den Termin.", "The date slot is over. "
+                    + "Enter the result or move the date slot.")));
         }
         // Derselbe Termin steht in einem anderen Semester desselben Moduls (nur Warnung, nichts wird geändert)
         Versuch gleich = GeplantRegel.gleicherTermin(modul, versuch, semester, versuch.getPruefungsdatum(), versuch.getPruefungsuhrzeit());
@@ -2122,7 +2176,7 @@ public class ModulService {
         }
         // 9. Termin ohne Datum aus dem Klausur-Termin-Import (der Hinweis steht als Kommentar am Eintrag): Das Datum fehlt noch.
         if (geplant && versuch.getPruefungsdatum() == null && KlausurTerminPlan.OHNE_TERMIN.equals(versuch.getKommentar())) {
-            liste.add(new Warnung(WarnFeld.DATUM, "Der Termin ist noch nicht eingetragen. Beantrage ihn selbst und trage das Datum ein."));
+            liste.add(new Warnung(WarnFeld.DATUM, Sprache.t("Der Termin ist noch nicht eingetragen. Beantrage ihn selbst und trage das Datum ein.", "The date slot is not entered yet. Apply for it yourself and enter the date.")));
         }
         // 8. Das Datum liegt nicht in der Prüfungsphase des Semesters (alte Daten bleiben unverändert erhalten).
         String phase = pruefungsphaseWarnung(modul, versuch, heute);
@@ -2143,6 +2197,7 @@ public class ModulService {
         SemesterDatum.Pruefungsphase phase = SemesterDatum.pruefungsphase(versuch.getSemester(),
                 modul.getStudiengang().getAktuellesSemester(), heute);
         return phase.enthaelt(versuch.getPruefungsdatum()) ? null
+                : Sprache.englisch() ? "The date is not in the exam period (" + phase.kurz() + "). Choose a different date."
                 : "Das Datum liegt nicht in der Prüfungsphase (" + phase.kurz() + "). Wähle ein anderes Datum.";
     }
 
@@ -2214,7 +2269,9 @@ public class ModulService {
         if (!modul.isVersucheAufgebraucht()) {
             return null;
         }
-        return "Alle " + modul.getMaxVersuche() + " Versuche sind aufgebraucht. "
+        return Sprache.englisch() ? "All " + modul.getMaxVersuche() + " attempts are used up. "
+                + "Only a hardship application is still possible (see examination regulations)."
+                : "Alle " + modul.getMaxVersuche() + " Versuche sind aufgebraucht. "
                 + "Möglich ist nur noch ein Härtefallantrag (siehe Prüfungsordnung).";
     }
 
@@ -2229,40 +2286,40 @@ public class ModulService {
             // also ist der bestandene immer der letzte (gleiche Nr. wie in der Versuchstabelle).
             return String.valueOf(info.versuchNummer());
         }
-        String text = info.versuchNummer() + " von " + info.maxVersuche();
+        String text = info.versuchNummer() + Sprache.t(" von ", " of ") + info.maxVersuche();
         // switch-Ausdruck: liefert je nach Warnstufe einen Wert zurück.
         return switch (info.warnung()) {
             case AUFGEBRAUCHT -> ModulFeldText.ENDGUELTIG; // kurz und rot; der Tooltip zeigt den vollen Text
-            case LETZTER_VERSUCH -> text + " (letzter)";
+            case LETZTER_VERSUCH -> text + Sprache.t(" (letzter)", " (last)");
             case KEINE -> text;
         };
     }
 
     private Studiengang studiengangLaden(Long studiengangId) {
         if (studiengangId == null) {
-            throw new IllegalArgumentException("Bitte zuerst ein Profil auswählen.");
+            throw new IllegalArgumentException(Sprache.t("Bitte zuerst ein Profil auswählen.", "Please select a profile first."));
         }
         return studiengangRepository.findById(studiengangId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Das Profil wurde nicht gefunden."));
+                        Sprache.t("Das Profil wurde nicht gefunden.", "The profile was not found.")));
     }
 
     private Modul modulLaden(Long modulId) {
         if (modulId == null) {
-            throw new IllegalArgumentException("Bitte zuerst ein Modul auswählen.");
+            throw new IllegalArgumentException(Sprache.t("Bitte zuerst ein Modul auswählen.", "Please select a module first."));
         }
         return modulRepository.findById(modulId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Das Modul wurde nicht gefunden."));
+                        Sprache.t("Das Modul wurde nicht gefunden.", "The module was not found.")));
     }
 
     private Versuch versuchLaden(Long versuchId) {
         if (versuchId == null) {
-            throw new IllegalArgumentException("Bitte zuerst einen Versuch auswählen.");
+            throw new IllegalArgumentException(Sprache.t("Bitte zuerst einen Versuch auswählen.", "Please select an attempt first."));
         }
         return versuchRepository.findById(versuchId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Der Versuch wurde nicht gefunden."));
+                        Sprache.t("Der Versuch wurde nicht gefunden.", "The attempt was not found.")));
     }
 
     /** Der letzte Versuch in der üblichen Reihenfolge, oder null, wenn es keinen gibt. */
@@ -2289,10 +2346,11 @@ public class ModulService {
         }
         Modulbereich bereich = modulbereichRepository.findById(modulbereichId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Der Modulbereich wurde nicht gefunden."));
+                        Sprache.t("Der Modulbereich wurde nicht gefunden.", "The module area was not found.")));
         if (!Objects.equals(bereich.getStudiengang().getId(), studiengang.getId())) {
-            throw new IllegalArgumentException(
-                    "Der Modulbereich \"" + bereich.getName() + "\" gehört zu einem anderen Profil.");
+            throw new IllegalArgumentException(Sprache.englisch()
+                    ? "The module area \"" + bereich.getName() + "\" belongs to a different profile."
+                    : "Der Modulbereich \"" + bereich.getName() + "\" gehört zu einem anderen Profil.");
         }
         return bereich;
     }

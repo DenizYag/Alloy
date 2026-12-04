@@ -38,7 +38,8 @@ public final class LaufRechnung {
     public static final double SCHWELLE = 0.01;
 
     public enum Klasse {
-        KURZ("bis 3 km"), MITTEL("3 bis 7 km"), LANG("7 bis 15 km"), SEHR_LANG("über 15 km");
+        KURZ(Sprache.t("bis 3 km", "up to 3 km")), MITTEL(Sprache.t("3 bis 7 km", "3 to 7 km")), LANG(Sprache.t("7 bis 15 km", "7 to 15 km")),
+        SEHR_LANG(Sprache.t("über 15 km", "over 15 km"));
 
         private final String text;
 
@@ -90,13 +91,14 @@ public final class LaufRechnung {
     /** Unmögliche Werte (werden nicht gespeichert); leer = in Ordnung. */
     public static Optional<String> fehler(double km, int sekunden) {
         if (km < KM_MIN || km > KM_MAX) {
-            return Optional.of("Die Strecke liegt zwischen 0,2 und 300 km.");
+            return Optional.of(Sprache.t("Die Strecke liegt zwischen 0,2 und 300 km.", "The distance is between 0.2 and 300 km."));
         }
         if (sekunden <= 0) {
-            return Optional.of("Gib die Zeit an.");
+            return Optional.of(Sprache.t("Gib die Zeit an.", "Enter the time."));
         }
         if (sekunden / km < TEMPO_MIN) {
-            return Optional.of("Schneller als 2:00 Minuten je Kilometer ist nicht möglich. Prüfe Strecke und Zeit.");
+            return Optional.of(Sprache.t("Schneller als 2:00 Minuten je Kilometer ist nicht möglich. Prüfe Strecke und Zeit.",
+                    "Faster than 2:00 minutes per kilometer is not possible. Check distance and time."));
         }
         return Optional.empty();
     }
@@ -110,7 +112,8 @@ public final class LaufRechnung {
         }
         double mittel = davor.stream().mapToInt(LaufRechnung::tempo).average().orElse(0);
         return Math.abs(tempo(lauf) - mittel) > mittel * 0.25
-                ? Optional.of("Das Tempo weicht stark von deinen letzten Läufen ab (" + tempoText((int) Math.round(mittel)) + "). Stimmen Strecke und Zeit?")
+                ? Optional.of(Sprache.t("Das Tempo weicht stark von deinen letzten Läufen ab (" + tempoText((int) Math.round(mittel)) + "). Stimmen Strecke und Zeit?",
+                "The pace differs a lot from your last runs (" + tempoText((int) Math.round(mittel)) + "). Are distance and time correct?"))
                 : Optional.empty();
     }
 
@@ -240,29 +243,31 @@ public final class LaufRechnung {
 
     /** Der Satz zum Vergleich eines Laufs: "▲ 12 s/km schneller als am 02.11." (nie nur Farbe: ▲ besser, ▼ langsamer, ● gleich). */
     public static String vergleichText(Vergleich v) {
-        String best = v.bestleistung() ? " · Bestleistung" : "";
+        String bestText = Sprache.t("Bestleistung", "Personal best");
+        String best = v.bestleistung() ? " · " + bestText : "";
         if (v.mit() == null) {
-            return (v.bestleistung() ? "Bestleistung" : "–");
+            return (v.bestleistung() ? bestText : "–");
         }
         String tag = String.format("%02d.%02d.", v.mit().getDayOfMonth(), v.mit().getMonthValue());
         if (v.tempoUnterschied() < 0) {
-            return "▲ " + -v.tempoUnterschied() + " s/km schneller als am " + tag + best;
+            return "▲ " + -v.tempoUnterschied() + Sprache.t(" s/km schneller als am ", " s/km faster than on ") + tag + best;
         }
         if (v.tempoUnterschied() > 0) {
-            return "▼ " + v.tempoUnterschied() + " s/km langsamer als am " + tag + best;
+            return "▼ " + v.tempoUnterschied() + Sprache.t(" s/km langsamer als am ", " s/km slower than on ") + tag + best;
         }
-        return "● gleich wie am " + tag + best;
+        return Sprache.t("● gleich wie am ", "● same as on ") + tag + best;
     }
 
     /** Kurz für die Tabelle: „★ Bestzeit“, „▲ 9 s/km“, „▼ 12 s/km“, „● gleich“ oder leer (der ganze Satz steht im Tooltip). */
     public static String kurzVergleich(Vergleich v) {
         if (v.bestleistung()) {
-            return "★ Bestzeit";
+            return Sprache.t("★ Bestzeit", "★ Best time");
         }
         if (v.mit() == null) {
             return "";
         }
-        return v.tempoUnterschied() < 0 ? "▲ " + -v.tempoUnterschied() + " s/km" : v.tempoUnterschied() > 0 ? "▼ " + v.tempoUnterschied() + " s/km" : "● gleich";
+        return v.tempoUnterschied() < 0 ? "▲ " + -v.tempoUnterschied() + " s/km" : v.tempoUnterschied() > 0 ? "▼ " + v.tempoUnterschied() + " s/km"
+                : Sprache.t("● gleich", "● same");
     }
 
     /**
@@ -271,7 +276,7 @@ public final class LaufRechnung {
      */
     public static String kurzVergleich(List<Lauf> alle, Lauf lauf) {
         if (lauf.equals(bestesTempo(alle).get(Klasse.von(lauf.km())))) {
-            return "★ Bestzeit";
+            return Sprache.t("★ Bestzeit", "★ Best time");
         }
         Vergleich v = vergleich(alle, lauf);
         return kurzVergleich(new Vergleich(v.mit(), v.tempoUnterschied(), false));
@@ -280,27 +285,34 @@ public final class LaufRechnung {
     /** Was „ähnlich“ heißt, in einfachen Worten (Spaltenkopf „Vergleich“): die Strecke, nicht die Zeit. */
     public static String aehnlichText() {
         int prozent = (int) Math.round(AEHNLICH * 100);
-        return "Verglichen wird mit deinem letzten Lauf mit ähnlicher Strecke: höchstens " + prozent + " % kürzer oder länger (bei 5 km also "
-                + LebenRechnung.zahl(5 * (1 - AEHNLICH), 0) + " bis " + LebenRechnung.zahl(5 * (1 + AEHNLICH), 0) + " km). Die Zeit spielt dafür keine Rolle.";
+        return Sprache.t("Verglichen wird mit deinem letzten Lauf mit ähnlicher Strecke: höchstens " + prozent + " % kürzer oder länger (bei 5 km also "
+                + LebenRechnung.zahl(5 * (1 - AEHNLICH), 0) + " bis " + LebenRechnung.zahl(5 * (1 + AEHNLICH), 0) + " km). Die Zeit spielt dafür keine Rolle.",
+                "Compared with your last run of a similar distance: at most " + prozent + " % shorter or longer (for 5 km that is "
+                + LebenRechnung.zahl(5 * (1 - AEHNLICH), 0) + " to " + LebenRechnung.zahl(5 * (1 + AEHNLICH), 0) + " km). The time does not matter.");
     }
 
     /** Kurz für „Auf einen Blick“: „Schneller: 0:30 min weniger auf 5 km (4 Wochen).“ */
     public static String entwicklungKurz(Entwicklung e) {
         return switch (e.richtung()) {
-            case SCHNELLER -> "Schneller: " + zeitText(e.mittelVorher() - e.mittelJetzt()) + " min weniger auf 5 km (4 Wochen).";
-            case LANGSAMER -> "Langsamer: " + zeitText(e.mittelJetzt() - e.mittelVorher()) + " min mehr auf 5 km (4 Wochen).";
-            case GLEICH -> "Tempo etwa gleich geblieben.";
-            case UNKLAR -> "Noch zu wenige Läufe für einen Vergleich.";
+            case SCHNELLER -> Sprache.t("Schneller: " + zeitText(e.mittelVorher() - e.mittelJetzt()) + " min weniger auf 5 km (4 Wochen).",
+                    "Faster: " + zeitText(e.mittelVorher() - e.mittelJetzt()) + " min less over 5 km (4 weeks).");
+            case LANGSAMER -> Sprache.t("Langsamer: " + zeitText(e.mittelJetzt() - e.mittelVorher()) + " min mehr auf 5 km (4 Wochen).",
+                    "Slower: " + zeitText(e.mittelJetzt() - e.mittelVorher()) + " min more over 5 km (4 weeks).");
+            case GLEICH -> Sprache.t("Tempo etwa gleich geblieben.", "Pace about the same.");
+            case UNKLAR -> Sprache.t("Noch zu wenige Läufe für einen Vergleich.", "Too few runs for a comparison yet.");
         };
     }
 
     /** Der Satz zur Entwicklung (Antwort zuerst). */
     public static String entwicklungText(Entwicklung e) {
         return switch (e.richtung()) {
-            case SCHNELLER -> "Du wirst schneller: " + zeitText(e.mittelVorher() - e.mittelJetzt()) + " min weniger auf 5 km als in den 4 Wochen davor.";
-            case LANGSAMER -> "Du bist langsamer als zuvor: " + zeitText(e.mittelJetzt() - e.mittelVorher()) + " min mehr auf 5 km als in den 4 Wochen davor.";
-            case GLEICH -> "Dein Tempo ist etwa gleich geblieben.";
-            case UNKLAR -> "Für den Vergleich braucht es Läufe in den letzten 4 Wochen und in den 4 Wochen davor.";
+            case SCHNELLER -> Sprache.t("Du wirst schneller: " + zeitText(e.mittelVorher() - e.mittelJetzt()) + " min weniger auf 5 km als in den 4 Wochen davor.",
+                    "You are getting faster: " + zeitText(e.mittelVorher() - e.mittelJetzt()) + " min less over 5 km than in the 4 weeks before.");
+            case LANGSAMER -> Sprache.t("Du bist langsamer als zuvor: " + zeitText(e.mittelJetzt() - e.mittelVorher()) + " min mehr auf 5 km als in den 4 Wochen davor.",
+                    "You are slower than before: " + zeitText(e.mittelJetzt() - e.mittelVorher()) + " min more over 5 km than in the 4 weeks before.");
+            case GLEICH -> Sprache.t("Dein Tempo ist etwa gleich geblieben.", "Your pace stayed about the same.");
+            case UNKLAR -> Sprache.t("Für den Vergleich braucht es Läufe in den letzten 4 Wochen und in den 4 Wochen davor.",
+                    "The comparison needs runs in the last 4 weeks and in the 4 weeks before.");
         };
     }
 }

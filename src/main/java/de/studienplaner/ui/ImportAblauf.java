@@ -403,7 +403,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
 
         VBox.setVgrow(kontoText, Priority.ALWAYS);
         VBox inhalt = new VBox(10, Formularbausteine.ueberschrift(ImportText.KONTO_TITEL), text(ImportText.KONTO_OPTIONAL,
-                "optionen-erklaerung"), text(ImportText.KONTO_ANLEITUNG, "optionen-erklaerung"),
+                "optionen-erklaerung"), text(ImportText.kontoAnleitung(), "optionen-erklaerung"),
                 StineHilfe.link(StineHilfe.KONTO_GIF, ImportText.HILFE_KONTO_SCHRITTE), kontoText, textKnoepfe, kontoKarte, kontoStatus);
         return seite(inhalt, fuss);
     }

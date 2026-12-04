@@ -85,17 +85,18 @@ public final class FinanzPrognose {
     /** Warum der Kredit so nicht geht; leer = in Ordnung. */
     public static Optional<String> kreditFehler(double restschuld, double zinsProzent, double rate) {
         if (restschuld <= 0 || restschuld > 10_000_000) {
-            return Optional.of("Die Restschuld liegt über 0 und höchstens bei 10.000.000 €.");
+            return Optional.of(Sprache.t("Die Restschuld liegt über 0 und höchstens bei 10.000.000 €.", "The remaining debt is above 0 and at most 10,000,000 €."));
         }
         if (zinsProzent < 0 || zinsProzent > 30) {
-            return Optional.of("Der Zins liegt zwischen 0 und 30 Prozent im Jahr.");
+            return Optional.of(Sprache.t("Der Zins liegt zwischen 0 und 30 Prozent im Jahr.", "The interest rate is between 0 and 30 percent a year."));
         }
         if (rate <= 0) {
-            return Optional.of("Gib die monatliche Rate an.");
+            return Optional.of(Sprache.t("Gib die monatliche Rate an.", "Enter the monthly payment."));
         }
         double zinsen = cent(restschuld * zinsProzent / 1200);
         if (rate <= zinsen) {
-            return Optional.of("Die Rate deckt die Zinsen nicht (" + LebenRechnung.zahl(zinsen, 2) + " € im Monat): Der Kredit würde nie kleiner.");
+            return Optional.of(Sprache.t("Die Rate deckt die Zinsen nicht (" + LebenRechnung.zahl(zinsen, 2) + " € im Monat): Der Kredit würde nie kleiner.",
+                    "The payment does not cover the interest (" + LebenRechnung.zahl(zinsen, 2) + " € a month): The loan would never shrink."));
         }
         return Optional.empty();
     }
@@ -209,10 +210,14 @@ public final class FinanzPrognose {
 
     /** Anlagearten mit einer vorsichtigen Rendite als Vorschlag (Prozent im Jahr, langfristiger Durchschnitt, keine Zusage). */
     public enum Anlageart {
-        SPAREN("Selbst sparen (ohne Zinsen)", 0), TAGESGELD("Tagesgeld", 2), FESTGELD("Festgeld", 2.5), ETF("ETF (breit gestreut)", 6),
-        AKTIEN("Einzelaktien", 6), ANLEIHEN("Anleihen", 3), KRYPTO("Krypto", 0),
-        ALTERSVORSORGE_DEPOT("Altersvorsorge-Depot (privat)", 6), ALTERSVORSORGE_GEFOERDERT("Altersvorsorgedepot (staatlich gefördert)", 6),
-        SONSTIGES("Sonstiges", 0);
+        SPAREN(Sprache.t("Selbst sparen (ohne Zinsen)", "Saving yourself (no interest)"), 0),
+        TAGESGELD(Sprache.t("Tagesgeld", "Savings account"), 2), FESTGELD(Sprache.t("Festgeld", "Fixed-term deposit"), 2.5),
+        ETF(Sprache.t("ETF (breit gestreut)", "ETF (broadly diversified)"), 6),
+        AKTIEN(Sprache.t("Einzelaktien", "Individual stocks"), 6), ANLEIHEN(Sprache.t("Anleihen", "Bonds"), 3),
+        KRYPTO(Sprache.t("Krypto", "Crypto"), 0),
+        ALTERSVORSORGE_DEPOT(Sprache.t("Altersvorsorge-Depot (privat)", "Retirement account (private)"), 6),
+        ALTERSVORSORGE_GEFOERDERT(Sprache.t("Altersvorsorgedepot (staatlich gefördert)", "Retirement account (state-subsidized)"), 6),
+        SONSTIGES(Sprache.t("Sonstiges", "Other"), 0);
 
         private final String text;
         private final double rendite;
@@ -250,13 +255,19 @@ public final class FinanzPrognose {
         /** Hinweis zur Art (Schwankung, Sicherung); leer, wenn nichts Besonderes. */
         public Optional<String> hinweis() {
             return switch (this) {
-                case ETF, AKTIEN -> Optional.of("Schwankt stark; Durchschnitt nur über viele Jahre. Einzelaktien schwanken mehr als ein breiter ETF.");
-                case KRYPTO -> Optional.of("Keine verlässliche Durchschnittsrendite; die Rechnung nimmt nur, was du einträgst.");
-                case TAGESGELD, FESTGELD -> Optional.of("Zins ändert sich mit dem Markt; bis 100.000 € je Bank gesetzlich gesichert.");
-                case ALTERSVORSORGE_DEPOT -> Optional.of("Ein Depot nur für die Rente (z. B. ETF-Sparplan). Schwankt wie ein ETF; du kommst"
-                        + " jederzeit an das Geld.");
-                case ALTERSVORSORGE_GEFOERDERT -> Optional.of("Der Staat gibt Zulagen auf deine Einzahlungen; dafür ist das Geld bis zur Rente gebunden."
-                        + " Die Zulagen rechnet die App nicht selbst: Zähl sie zur Sparrate dazu, wenn du sie kennst.");
+                case ETF, AKTIEN -> Optional.of(Sprache.t("Schwankt stark; Durchschnitt nur über viele Jahre. Einzelaktien schwanken mehr als ein breiter ETF.",
+                        "Fluctuates a lot; the average only holds over many years. Individual stocks fluctuate more than a broad ETF."));
+                case KRYPTO -> Optional.of(Sprache.t("Keine verlässliche Durchschnittsrendite; die Rechnung nimmt nur, was du einträgst.",
+                        "No reliable average return; the calculation only uses what you enter."));
+                case TAGESGELD, FESTGELD -> Optional.of(Sprache.t("Zins ändert sich mit dem Markt; bis 100.000 € je Bank gesetzlich gesichert.",
+                        "Interest changes with the market; protected by law up to 100,000 € per bank."));
+                case ALTERSVORSORGE_DEPOT -> Optional.of(Sprache.t("Ein Depot nur für die Rente (z. B. ETF-Sparplan). Schwankt wie ein ETF; du kommst"
+                        + " jederzeit an das Geld.", "An account only for retirement (e.g. an ETF savings plan). Fluctuates like an ETF; you can reach"
+                        + " the money at any time."));
+                case ALTERSVORSORGE_GEFOERDERT -> Optional.of(Sprache.t("Der Staat gibt Zulagen auf deine Einzahlungen; dafür ist das Geld bis zur Rente gebunden."
+                        + " Die Zulagen rechnet die App nicht selbst: Zähl sie zur Sparrate dazu, wenn du sie kennst.",
+                        "The state adds subsidies to your deposits; in return the money is locked until retirement."
+                        + " The app does not calculate the subsidies itself: add them to the savings rate if you know them."));
                 default -> Optional.empty();
             };
         }
@@ -265,29 +276,30 @@ public final class FinanzPrognose {
     /** Kosten eines Sparplans: je Kauf 0 bis 100 €, laufend 0 bis 5 % im Jahr. */
     public static Optional<String> kostenFehler(double kaufkosten, double laufendeKosten, double rate) {
         if (kaufkosten < 0 || kaufkosten > 100) {
-            return Optional.of("Die Kosten je Kauf liegen zwischen 0 und 100 €.");
+            return Optional.of(Sprache.t("Die Kosten je Kauf liegen zwischen 0 und 100 €.", "The cost per purchase is between 0 and 100 €."));
         }
         if (laufendeKosten < 0 || laufendeKosten > 5) {
-            return Optional.of("Die laufenden Kosten liegen zwischen 0 und 5 % im Jahr.");
+            return Optional.of(Sprache.t("Die laufenden Kosten liegen zwischen 0 und 5 % im Jahr.", "The ongoing costs are between 0 and 5 % a year."));
         }
         if (rate > 0 && kaufkosten >= rate) {
-            return Optional.of("Die Kosten je Kauf sind so hoch wie die Sparrate: Es würde nichts angelegt.");
+            return Optional.of(Sprache.t("Die Kosten je Kauf sind so hoch wie die Sparrate: Es würde nichts angelegt.",
+                    "The cost per purchase is as high as the savings rate: nothing would be invested."));
         }
         return Optional.empty();
     }
 
     public static Optional<String> sparFehler(Double ziel, double startkapital, double renditeProzent, double rate) {
         if (ziel != null && (ziel <= 0 || ziel > 100_000_000)) {
-            return Optional.of("Das Ziel liegt über 0 und höchstens bei 100.000.000 €.");
+            return Optional.of(Sprache.t("Das Ziel liegt über 0 und höchstens bei 100.000.000 €.", "The goal is above 0 and at most 100,000,000 €."));
         }
         if (startkapital < 0 || rate < 0) {
-            return Optional.of("Startkapital und Sparrate sind nicht negativ.");
+            return Optional.of(Sprache.t("Startkapital und Sparrate sind nicht negativ.", "Starting capital and savings rate are not negative."));
         }
         if (renditeProzent < 0 || renditeProzent > 30) {
-            return Optional.of("Die Rendite liegt zwischen 0 und 30 Prozent im Jahr.");
+            return Optional.of(Sprache.t("Die Rendite liegt zwischen 0 und 30 Prozent im Jahr.", "The return is between 0 and 30 percent a year."));
         }
         if (startkapital == 0 && rate == 0) {
-            return Optional.of("Gib ein Startkapital oder eine Sparrate an.");
+            return Optional.of(Sprache.t("Gib ein Startkapital oder eine Sparrate an.", "Enter a starting capital or a savings rate."));
         }
         return Optional.empty();
     }
@@ -324,9 +336,10 @@ public final class FinanzPrognose {
     /** Wie weit das Diagramm im Vermögensaufbau reicht und wie dicht seine Punkte sind (Runde 5). */
     public enum Horizont {
         /** Runde 7: bis der Zielbetrag erreicht ist (die Monate rechnet {@link #monateBisZiel}); nur mit Ziel wählbar. */
-        ZIEL(0, 0, "Zielbetrag erreicht"),
-        EIN_JAHR(1, 1, "1 Jahr, je Monat"), FUENF_JAHRE(5, 3, "5 Jahre, je Quartal"), ZEHN_JAHRE(10, 12, "10 Jahre, je Jahr"),
-        ZWANZIG_JAHRE(20, 12, "20 Jahre, je Jahr"), VIERZIG_JAHRE(40, 60, "40 Jahre, je 5 Jahre");
+        ZIEL(0, 0, Sprache.t("Zielbetrag erreicht", "Goal amount reached")),
+        EIN_JAHR(1, 1, Sprache.t("1 Jahr, je Monat", "1 year, monthly")), FUENF_JAHRE(5, 3, Sprache.t("5 Jahre, je Quartal", "5 years, quarterly")),
+        ZEHN_JAHRE(10, 12, Sprache.t("10 Jahre, je Jahr", "10 years, yearly")),
+        ZWANZIG_JAHRE(20, 12, Sprache.t("20 Jahre, je Jahr", "20 years, yearly")), VIERZIG_JAHRE(40, 60, Sprache.t("40 Jahre, je 5 Jahre", "40 years, every 5 years"));
 
         private final int jahre;
         private final int schrittMonate;
@@ -435,10 +448,15 @@ public final class FinanzPrognose {
     /** "4 Jahre 2 Monate", "1 Jahr", "7 Monate", "sofort". */
     public static String dauer(int monate) {
         if (monate <= 0) {
-            return "sofort";
+            return Sprache.t("sofort", "immediately");
         }
         int j = monate / 12;
         int m = monate % 12;
+        if (Sprache.englisch()) {
+            String years = j == 0 ? "" : j == 1 ? "1 year" : j + " years";
+            String months = m == 0 ? "" : m == 1 ? "1 month" : m + " months";
+            return (years + " " + months).strip();
+        }
         String jahre = j == 0 ? "" : j == 1 ? "1 Jahr" : j + " Jahre";
         String rest = m == 0 ? "" : m == 1 ? "1 Monat" : m + " Monate";
         return (jahre + " " + rest).strip();
@@ -446,12 +464,15 @@ public final class FinanzPrognose {
 
     /** "in 4 Jahren 2 Monaten", "in 1 Jahr", "sofort" (Dativ nach "in"). */
     public static String dauerIn(int monate) {
+        if (Sprache.englisch()) {
+            return monate <= 0 ? "immediately" : "in " + dauer(monate);
+        }
         return monate <= 0 ? "sofort" : "in " + dauer(monate).replace("Jahre", "Jahren").replace("Monate", "Monaten");
     }
 
     /** "März 2031" für den Monat in {@code monate} Monaten ab {@code heute}. */
     public static String monatText(java.time.LocalDate heute, int monate) {
-        return java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.GERMAN).format(heute.plusMonths(monate));
+        return java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", Sprache.locale()).format(heute.plusMonths(monate));
     }
 
     public static String euro(double betrag) {
@@ -471,21 +492,26 @@ public final class FinanzPrognose {
         }
         reihenfolge.sort(Comparator.comparingDouble((Integer i) -> kredite.get(i).zinsProzent()).reversed());
         List<String> schritte = new ArrayList<>();
-        schritte.add("Jeder Kredit bekommt weiter seine eigene Rate.");
+        schritte.add(Sprache.t("Jeder Kredit bekommt weiter seine eigene Rate.", "Each loan keeps getting its own payment."));
         double frei = 0;
         for (int n = 0; n < reihenfolge.size(); n++) {
             int i = reihenfolge.get(n);
             Kredit k = kredite.get(i);
-            String wann = mit.monateJeKredit().get(i) >= MAX_MONATE ? "in 100 Jahren nicht getilgt"
-                    : "getilgt " + monatText(heute, mit.monateJeKredit().get(i)) + " statt " + monatText(heute, ohne.monateJeKredit().get(i));
-            String wieviel = n == 0 ? "Die " + euro(extra) + " gehen zusätzlich an " + k.name() + " (" + LebenRechnung.zahl(k.zinsProzent(), 2)
+            String wann = mit.monateJeKredit().get(i) >= MAX_MONATE ? Sprache.t("in 100 Jahren nicht getilgt", "not repaid within 100 years")
+                    : Sprache.t("getilgt ", "repaid ") + monatText(heute, mit.monateJeKredit().get(i)) + Sprache.t(" statt ", " instead of ")
+                    + monatText(heute, ohne.monateJeKredit().get(i));
+            String wieviel = Sprache.englisch()
+                    ? (n == 0 ? "The " + euro(extra) + " go additionally to " + k.name() + " (" + LebenRechnung.zahl(k.zinsProzent(), 2)
+                    + " %, highest interest)" : "Then " + euro(extra + frei) + " go additionally to " + k.name() + " (" + euro(extra) + " plus the payment"
+                    + " of " + euro(frei) + " that became free)")
+                    : n == 0 ? "Die " + euro(extra) + " gehen zusätzlich an " + k.name() + " (" + LebenRechnung.zahl(k.zinsProzent(), 2)
                     + " %, höchster Zins)" : "Danach gehen " + euro(extra + frei) + " zusätzlich an " + k.name() + " (" + euro(extra) + " plus die frei"
                     + " gewordene Rate von " + euro(frei) + ")";
             schritte.add(wieviel + ": " + wann + ".");
             frei += k.rate();
         }
         if (kredite.size() > 1) {
-            schritte.add("Höchster Zins zuerst spart die meisten Zinsen.");
+            schritte.add(Sprache.t("Höchster Zins zuerst spart die meisten Zinsen.", "Highest interest first saves the most interest."));
         }
         return schritte;
     }
@@ -493,10 +519,15 @@ public final class FinanzPrognose {
     /** Der Satz zum Zusatzbetrag: Antwort zuerst. */
     public static String extraSatz(Gesamt ohne, Gesamt mit, double extra, java.time.LocalDate heute) {
         if (mit.monate() >= MAX_MONATE) {
-            return "Auch mit dem Zusatzbetrag sind die Kredite in 100 Jahren nicht getilgt.";
+            return Sprache.t("Auch mit dem Zusatzbetrag sind die Kredite in 100 Jahren nicht getilgt.", "Even with the extra amount the loans are not repaid within 100 years.");
         }
         int frueher = ohne.monate() - mit.monate();
         // Runde 7: dazu der Monat, in dem du fertig bist
+        if (Sprache.englisch()) {
+            return "With " + euro(extra) + " more a month you are debt-free " + dauerIn(mit.monate()) + " (" + monatText(heute, mit.monate()) + ")"
+                    + (frueher > 0 ? ", " + dauer(frueher) + " earlier" : "") + ", and you pay " + euro(Math.max(0, ohne.zinsen() - mit.zinsen()))
+                    + " less interest.";
+        }
         return "Mit " + euro(extra) + " mehr im Monat bist du " + dauerIn(mit.monate()) + " schuldenfrei (" + monatText(heute, mit.monate()) + ")"
                 + (frueher > 0 ? ", " + dauer(frueher) + " früher" : "") + ", und zahlst " + euro(Math.max(0, ohne.zinsen() - mit.zinsen()))
                 + " weniger Zinsen.";
@@ -509,12 +540,14 @@ public final class FinanzPrognose {
      */
     public static List<List<String>> extraZeilen(Gesamt ohne, Gesamt mit, double extra, java.time.LocalDate heute) {
         if (mit.monate() >= MAX_MONATE) {
-            return List.of(List.of("Auch mit " + euro(extra) + " mehr im Monat sind die Kredite in 100 Jahren nicht getilgt."));
+            return List.of(List.of(Sprache.t("Auch mit " + euro(extra) + " mehr im Monat sind die Kredite in 100 Jahren nicht getilgt.",
+                    "Even with " + euro(extra) + " more a month the loans are not repaid within 100 years.")));
         }
         int frueher = ohne.monate() - mit.monate();
-        List<String> ergebnis = frueher > 0 ? List.of("Schuldenfrei im ", monatText(heute, mit.monate()), ", ", dauer(frueher), " früher.")
-                : List.of("Schuldenfrei im ", monatText(heute, mit.monate()), ".");
-        List<String> zinsen = List.of("", euro(Math.max(0, ohne.zinsen() - mit.zinsen())), " weniger Zinsen.");
+        List<String> ergebnis = frueher > 0
+                ? List.of(Sprache.t("Schuldenfrei im ", "Debt-free in "), monatText(heute, mit.monate()), ", ", dauer(frueher), Sprache.t(" früher.", " earlier."))
+                : List.of(Sprache.t("Schuldenfrei im ", "Debt-free in "), monatText(heute, mit.monate()), ".");
+        List<String> zinsen = List.of("", euro(Math.max(0, ohne.zinsen() - mit.zinsen())), Sprache.t(" weniger Zinsen.", " less interest."));
         return List.of(ergebnis, zinsen, ohneZusatzSatz(ohne, extra, heute));
     }
 
@@ -524,10 +557,11 @@ public final class FinanzPrognose {
      */
     public static List<String> ohneZusatzSatz(Gesamt ohne, double extra, java.time.LocalDate heute) {
         if (ohne.monate() >= MAX_MONATE) {
-            return List.of("Ohne die " + euro(extra) + " ", "nie", " schuldenfrei (die Raten decken die Zinsen nicht).");
+            return List.of(Sprache.t("Ohne die " + euro(extra) + " ", "Without the " + euro(extra) + " "), Sprache.t("nie", "never"),
+                    Sprache.t(" schuldenfrei (die Raten decken die Zinsen nicht).", " debt-free (the payments do not cover the interest)."));
         }
         // Runde 9: kurz, Ergebnis zuerst („Ohne die 250,00 € erst im November 2037.“)
-        return List.of("Ohne die " + euro(extra) + " erst im ", monatText(heute, ohne.monate()), ".");
+        return List.of(Sprache.t("Ohne die " + euro(extra) + " erst im ", "Without the " + euro(extra) + " not until "), monatText(heute, ohne.monate()), ".");
     }
 
     private static double summe(double[] werte) {

@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.model.Versuch;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
@@ -76,17 +78,17 @@ final class ZellBearbeitung {
         }
         String ort = text.strip();
         if (ort.length() > Versuch.MAX_ORT_LAENGE) {
-            throw new IllegalArgumentException("Der Ort darf höchstens " + Versuch.MAX_ORT_LAENGE + " Zeichen haben.");
+            throw new IllegalArgumentException(Sprache.englisch() ? "The place may have at most " + Versuch.MAX_ORT_LAENGE + " characters." : "Der Ort darf höchstens " + Versuch.MAX_ORT_LAENGE + " Zeichen haben.");
         }
         return ort;
     }
 
     /** Der Tooltip bearbeitbarer Zellen (in jeder Tabelle derselbe). */
-    static final String TIPP = "Doppelklick zum Ändern";
+    static final String TIPP = Sprache.t("Doppelklick zum Ändern", "Double-click to edit");
 
     /**
      * Die EINE Stelle, die eine Zelle als bearbeitbar kennzeichnet (alle Tabellen mit Zellbearbeitung): CSS-Klasse
-     * "bearbeitbar" (Hover #F0F7FF, Textcursor) und der Tooltip "Doppelklick zum Ändern" (nach 400 ms). Hat die Zelle schon
+     * "bearbeitbar" (Hover #F0F7FF, Textcursor) und der Tooltip Sprache.t("Doppelklick zum Ändern", "Double-click to edit") (nach 400 ms). Hat die Zelle schon
      * einen Warn-Tooltip, bleibt dieser (er erklärt das Problem). {@code zusatz} ist ein weiterer Satz im Tooltip
      * (z. B. "Verschoben, ursprünglich Mo 05.10."); null = keiner.
      */

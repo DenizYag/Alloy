@@ -45,7 +45,7 @@ public class StatistikService {
     @Transactional(readOnly = true)
     public Statistik statistikVon(Long studiengangId) {
         Studiengang studiengang = studiengangRepository.findById(studiengangId)
-                .orElseThrow(() -> new IllegalArgumentException("Das Profil wurde nicht gefunden."));
+                .orElseThrow(() -> new IllegalArgumentException(Sprache.t("Das Profil wurde nicht gefunden.", "The profile was not found.")));
         return berechne(studiengang);
     }
 
@@ -53,7 +53,7 @@ public class StatistikService {
     @Transactional(readOnly = true)
     public ModulUebersicht modulUebersichtVon(Long studiengangId) {
         Studiengang studiengang = studiengangRepository.findById(studiengangId)
-                .orElseThrow(() -> new IllegalArgumentException("Das Profil wurde nicht gefunden."));
+                .orElseThrow(() -> new IllegalArgumentException(Sprache.t("Das Profil wurde nicht gefunden.", "The profile was not found.")));
         return modulUebersicht(studiengang);
     }
 
@@ -172,8 +172,11 @@ public class StatistikService {
         // Pflichtbereich: Die Module, die die Mindest-CP füllen, müssen alle angelegt sein.
         String warnung = null;
         if (bereich.isPflichtbereich() && angelegteCp < bereich.getMindestCp()) {
-            warnung = "Im Pflichtbereich '" + bereich.getName() + "' fehlen noch "
-                    + (bereich.getMindestCp() - angelegteCp) + " " + Leistungseinheit.name() + " als Module. Lege die fehlenden Module an.";
+            warnung = Sprache.englisch()
+                    ? "In the required area '" + bereich.getName() + "' " + (bereich.getMindestCp() - angelegteCp) + " "
+                            + Leistungseinheit.name() + " are still missing as modules. Add the missing modules."
+                    : "Im Pflichtbereich '" + bereich.getName() + "' fehlen noch "
+                            + (bereich.getMindestCp() - angelegteCp) + " " + Leistungseinheit.name() + " als Module. Lege die fehlenden Module an.";
         }
 
         return new BereichStatistik(bereich.getName(), erreichteCp, bereich.getMindestCp(), prozent,

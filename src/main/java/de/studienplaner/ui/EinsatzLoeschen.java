@@ -6,6 +6,7 @@ import de.studienplaner.service.JobService;
 import de.studienplaner.service.RueckfrageText;
 import de.studienplaner.service.JobService.Umfang;
 import de.studienplaner.service.SerienBegriffe;
+import de.studienplaner.service.Sprache;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
@@ -38,13 +39,17 @@ final class EinsatzLoeschen {
                 return null;
             }
             service.einsatzLoeschen(eintragId, datum, Umfang.SERIE);
-            return "Einsatz '" + titel + "' gelöscht.";
+            return Sprache.englisch() ? "Shift '" + titel + "' deleted." : "Einsatz '" + titel + "' gelöscht.";
         }
         Optional<Umfang> wahl = serieFragen(KalenderArt.ARBEIT, titel, datum);
         if (wahl.isEmpty()) {
             return null;
         }
         service.einsatzLoeschen(eintragId, datum, wahl.get());
+        if (Sprache.englisch()) {
+            return wahl.get() == Umfang.SERIE ? "Shift '" + titel + "' deleted with all repeats."
+                    : "Shift '" + titel + "' on " + Datumsformat.datum(datum) + " is cancelled.";
+        }
         return wahl.get() == Umfang.SERIE ? "Einsatz '" + titel + "' mit allen Wiederholungen gelöscht."
                 : "Einsatz '" + titel + "' am " + Datumsformat.datum(datum) + " ist ausgefallen.";
     }
@@ -58,8 +63,8 @@ final class EinsatzLoeschen {
     static Optional<Umfang> serieFragen(KalenderArt art, String titel, LocalDate datum) {
         String begriff = SerienBegriffe.begriff(art);
         ButtonType nurDieser = new ButtonType(SerienBegriffe.nurDieser(art), ButtonBar.ButtonData.OTHER);
-        ButtonType ganze = new ButtonType("Ganze Serie", ButtonBar.ButtonData.OTHER);
-        ButtonType abbrechen = new ButtonType("Abbrechen", ButtonBar.ButtonData.CANCEL_CLOSE);
+        ButtonType ganze = new ButtonType(Sprache.t("Ganze Serie", "Whole series"), ButtonBar.ButtonData.OTHER);
+        ButtonType abbrechen = new ButtonType(Sprache.t("Abbrechen", "Cancel"),ButtonBar.ButtonData.CANCEL_CLOSE);
         DialogFrage frage = RueckfrageText.serieLoeschen(begriff, titel, Datumsformat.datum(datum), SerienBegriffe.nurDieser(art),
                 SerienBegriffe.nurDieserLoeschen(art), SerienBegriffe.mehrzahl(art), art == KalenderArt.ARBEIT);
         Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, frage.text(), nurDieser, ganze, abbrechen);

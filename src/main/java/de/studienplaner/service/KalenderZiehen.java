@@ -14,10 +14,11 @@ public final class KalenderZiehen {
     private KalenderZiehen() {
     }
 
-    public static final String GRUND_KLAUSUR = "Klausuren kommen aus dem Klausur-Planer und lassen sich hier nicht verschieben.";
-    public static final String GRUND_ARBEIT = "Arbeit änderst du im Einsatz-Formular.";
-    public static final String GRUND_ANDERE = "Dieser Eintrag lässt sich nicht verschieben.";
-    public static final String GRUND_TAGESENDE = "Der Termin muss am selben Tag enden.";
+    public static final String GRUND_KLAUSUR = Sprache.t("Klausuren kommen aus dem Klausur-Planer und lassen sich hier nicht verschieben.",
+            "Exams come from the exam planner and cannot be moved here.");
+    public static final String GRUND_ARBEIT = Sprache.t("Arbeit änderst du im Einsatz-Formular.", "You change work in the shift form.");
+    public static final String GRUND_ANDERE = Sprache.t("Dieser Eintrag lässt sich nicht verschieben.", "This entry cannot be moved.");
+    public static final String GRUND_TAGESENDE = Sprache.t("Der Termin muss am selben Tag enden.", "The event must end on the same day.");
 
     /** Der Grund, warum eine Art sich nicht ziehen lässt; leer = erlaubt (Lerneinheiten, Vorlesung, Übung, sonstige Termine). */
     public static Optional<String> grundNichtVerschiebbar(KalenderArt art) {

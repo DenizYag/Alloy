@@ -20,12 +20,12 @@ public final class ImportAbgleich {
 
     /** Wie ein Konto-Modul zum Handbuch steht. */
     public enum Art {
-        TREFFER("Im Handbuch gefunden"),
-        TREFFER_UEBER_TITEL("Über den Titel im Handbuch gefunden"),
-        FREIER_WAHLBEREICH("Freier Wahlbereich, nicht im Handbuch"),
-        ANERKENNUNG("Anerkennung"),
-        OHNE_KUERZEL("Ohne Kürzel im Leistungskonto"),
-        NICHT_IM_HANDBUCH("Nicht im Handbuch");
+        TREFFER(Sprache.t("Im Handbuch gefunden", "Found in the handbook")),
+        TREFFER_UEBER_TITEL(Sprache.t("Über den Titel im Handbuch gefunden", "Found in the handbook by title")),
+        FREIER_WAHLBEREICH(Sprache.t("Freier Wahlbereich, nicht im Handbuch", "Free elective area, not in the handbook")),
+        ANERKENNUNG(Sprache.t("Anerkennung", "Recognition")),
+        OHNE_KUERZEL(Sprache.t("Ohne Kürzel im Leistungskonto", "No code in the transcript")),
+        NICHT_IM_HANDBUCH(Sprache.t("Nicht im Handbuch", "Not in the handbook"));
 
         private final String text;
 

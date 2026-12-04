@@ -18,7 +18,7 @@ import java.time.LocalDate;
  */
 final class JetztMarke {
 
-    static final String TEXT = "heute";
+    static final String TEXT = de.studienplaner.service.Sprache.t("heute", "today");
 
     private JetztMarke() {
     }

@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.JobService;
 import de.studienplaner.service.JobService.JobZeile;
@@ -77,14 +79,14 @@ final class JobsAnsicht extends HBox {
     }
 
     private void tabelleEinrichten() {
-        TableColumn<JobZeile, String> job = spalte("Job-Profil", JobZeile::name);
+        TableColumn<JobZeile, String> job = spalte(Sprache.t("Job-Profil", "Job profile"), JobZeile::name);
         job.setMinWidth(90);
         job.setPrefWidth(140);
-        TableColumn<JobZeile, String> arbeitgeber = spalte("Arbeitgeber",
+        TableColumn<JobZeile, String> arbeitgeber = spalte(Sprache.t("Arbeitgeber", "Employer"),
                 z -> Formularbausteine.leerAlsStrich(z.arbeitgeber()));
         fest(arbeitgeber, 120);
         // Kurz ("23,00 € / 45 Min.", "520,00 € / Monat"); der volle Text steht im Tooltip der Zelle.
-        TableColumn<JobZeile, JobZeile> verguetung = spalte("Vergütung", z -> z);
+        TableColumn<JobZeile, JobZeile> verguetung = spalte(Sprache.t("Vergütung", "Pay"), z -> z);
         fest(verguetung, 130);
         verguetung.setCellFactory(s -> new javafx.scene.control.TableCell<>() {
             @Override
@@ -94,12 +96,12 @@ final class JobsAnsicht extends HBox {
                 setTooltip(leer || z == null ? null : TooltipFabrik.geteilt(z.verguetungVoll()));
             }
         });
-        TableColumn<JobZeile, String> seit = spalte("Seit", z -> z.seit() == null ? "–" : Datumsformat.datum(z.seit()));
+        TableColumn<JobZeile, String> seit = spalte(Sprache.t("Seit", "Since"), z -> z.seit() == null ? "–" : Datumsformat.datum(z.seit()));
         fest(seit, 90);
-        TableColumn<JobZeile, String> bis = spalte("Bis",
+        TableColumn<JobZeile, String> bis = spalte(Sprache.t("Bis", "Until"),
                 z -> z.bis() == null ? "–" : Datumsformat.datum(z.bis()));
         fest(bis, 90);
-        TableColumn<JobZeile, String> zeiten = spalte("Feste Zeiten",
+        TableColumn<JobZeile, String> zeiten = spalte(Sprache.t("Feste Zeiten", "Fixed times"),
                 z -> Formularbausteine.leerAlsStrich(z.festeZeitenText()));
         fest(zeiten, 165);
         // ⚠ steht in jeder Tabelle ganz links (TabellenAufbau).
@@ -325,7 +327,7 @@ final class JobsAnsicht extends HBox {
         bearbeiteteId = null;
         tabelle.getSelectionModel().clearSelection();
         aktualisieren();
-        Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Job-Profil '" + zeile.name() + "' gelöscht.");
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, Sprache.englisch() ? "Job profile '" + zeile.name() + "' deleted." : "Job-Profil '" + zeile.name() + "' gelöscht.");
     }
 
     /** Darf die Ansicht verlassen werden? Bei ungespeicherten Änderungen fragt sie "Änderungen speichern?". */

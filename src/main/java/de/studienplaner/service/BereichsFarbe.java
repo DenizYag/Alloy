@@ -12,16 +12,16 @@ import java.util.Locale;
  */
 public enum BereichsFarbe {
     // Die Reihenfolge ist die der automatischen Zuweisung: Nachbarn sind gut unterscheidbar.
-    BLAU("Blau"),
-    LILA("Lila"),
-    GRUEN("Grün"),
+    BLAU(Sprache.t("Blau", "Blue")),
+    LILA(Sprache.t("Lila", "Purple")),
+    GRUEN(Sprache.t("Grün", "Green")),
     ORANGE("Orange"),
-    ROT("Rot"),
-    GELB("Gelb"),
-    TUERKIS("Türkis"),
-    ROSA("Rosa"),
-    GRAU("Grau"),
-    SAND("Sand");
+    ROT(Sprache.t("Rot", "Red")),
+    GELB(Sprache.t("Gelb", "Yellow")),
+    TUERKIS(Sprache.t("Türkis", "Turquoise")),
+    ROSA(Sprache.t("Rosa", "Pink")),
+    GRAU(Sprache.t("Grau", "Gray")),
+    SAND(Sprache.t("Sand", "Sand"));
 
     private final String anzeigename;
 
@@ -55,7 +55,7 @@ public enum BereichsFarbe {
                 return farbe;
             }
         }
-        throw new IllegalArgumentException("Diese Bereichsfarbe gibt es nicht.");
+        throw new IllegalArgumentException(Sprache.t("Diese Bereichsfarbe gibt es nicht.", "This area color does not exist."));
     }
 
     /** Die gespeicherte Farbe; ohne (oder mit unbrauchbarem) Wert die Farbe nach der Reihenfolge im Profil. */

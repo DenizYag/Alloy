@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.FensterText;
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.Leistungseinheit;
@@ -172,7 +174,7 @@ final class PrognoseAnsicht extends VBox {
         pdfKnopf.knopf().setOnAction(e -> pdfSpeichern());
         Region kopfAbstand = new Region();
         HBox.setHgrow(kopfAbstand, Priority.ALWAYS);
-        HBox kopfZeile = new HBox(10, new VBox(2, ueberschrift("Prognose"), untertitel), kopfAbstand, pdfKnopf);
+        HBox kopfZeile = new HBox(10, new VBox(2, ueberschrift(Sprache.t("Prognose", "Forecast")), untertitel), kopfAbstand, pdfKnopf);
         kopfZeile.setAlignment(Pos.CENTER_LEFT);
         getChildren().addAll(kopfZeile, karte, leiste, inhalt);
         Formularbausteine.auswahlBeiLeerklickLoeschen(this, wennTabelle);
@@ -455,10 +457,10 @@ final class PrognoseAnsicht extends VBox {
         wennKarte.getStyleClass().addAll("konto-karte", "karte-null");
 
         wennTabelle.getStyleClass().add("auswahl-tabelle");
-        TableColumn<OffenesModul, ModulAnzeige> modul = ModulZelle.spalte("Modul", modulService.anzeigeNamen(studiengangId), OffenesModul::id, OffenesModul::name);
+        TableColumn<OffenesModul, ModulAnzeige> modul = ModulZelle.spalte(Sprache.t("Modul", "Module"), modulService.anzeigeNamen(studiengangId), OffenesModul::id, OffenesModul::name);
         TableColumn<OffenesModul, Integer> cp = zahlenSpalte(Leistungseinheit.name(), OffenesModul::cp);
         fest(cp, 60);
-        TableColumn<OffenesModul, String> wertung = spalte("Wertung", PrognoseText::wertung);
+        TableColumn<OffenesModul, String> wertung = spalte(Sprache.t("Wertung", "Weighting"), PrognoseText::wertung);
         fest(wertung, 150);
         wennTabelle.getColumns().addAll(List.of(modul, cp, wertung, annahmeSpalte()));
         wennTabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
@@ -550,7 +552,7 @@ final class PrognoseAnsicht extends VBox {
 
     /** Die Ergebniskarte gibt es erst, wenn mindestens eine Annahme gesetzt ist; "Zurücksetzen" lässt sie wieder verschwinden. */
     private void wennErgebnis() {
-        zuruecksetzen.setGrund(annahmen.isEmpty() ? "Du hast noch keine Annahme eingegeben." : null);
+        zuruecksetzen.setGrund(annahmen.isEmpty() ? Sprache.t("Du hast noch keine Annahme eingegeben.", "You have not entered an assumption yet.") : null);
         PrognoseService.WasWaereWenn ergebnis = service.wasWaereWenn(daten, annahmen);
         boolean zeigen = ergebnis.annahmen() > 0 && ergebnis.neu().isPresent();
         Formularbausteine.sichtbar(wennKarte, zeigen);
@@ -611,10 +613,10 @@ final class PrognoseAnsicht extends VBox {
     // ---------- Reiter Wertungen (hier wird gespeichert) ----------
 
     private VBox wertungenReiter() {
-        TableColumn<WertungsZeile, String> name = spalte("Bereich / Modul", WertungsZeile::name);
+        TableColumn<WertungsZeile, String> name = spalte(Sprache.t("Bereich / Modul", "Area / module"), WertungsZeile::name);
         TableColumn<WertungsZeile, Integer> cp = zahlenSpalte(Leistungseinheit.name(), WertungsZeile::cp);
         fest(cp, 60);
-        TableColumn<WertungsZeile, WertungsZeile> wertung = spalte("Wertung", z -> z);
+        TableColumn<WertungsZeile, WertungsZeile> wertung = spalte(Sprache.t("Wertung", "Weighting"), z -> z);
         wertung.setSortable(false);
         fest(wertung, 300);
         wertung.setCellFactory(s -> new TableCell<>() {

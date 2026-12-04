@@ -4,6 +4,7 @@ import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.FinanzMuster;
 import de.studienplaner.service.LebenRechnung;
 import de.studienplaner.service.LebenService;
+import de.studienplaner.service.Sprache;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -41,9 +42,9 @@ final class FinanzAuswertung extends BorderPane {
     static final int MONATE = 12;
     static final int PROGNOSE = 6;
     static final int TAGE_EMPFAENGER = 90;
-    static final String LETZTE_12 = "Letzte 12 Monate";
-    private static final DateTimeFormatter MONAT_KURZ = DateTimeFormatter.ofPattern("MMM yyyy", Locale.GERMAN);
-    private static final DateTimeFormatter MONAT_LANG = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.GERMAN);
+    static final String LETZTE_12 = "Letzte 12 Monate"; // bleibt deutsch: Vergleichswert, gleicher Text wie Zeitraeume (Service)
+    private static final DateTimeFormatter MONAT_KURZ = DateTimeFormatter.ofPattern("MMM yyyy", Sprache.locale());
+    private static final DateTimeFormatter MONAT_LANG = DateTimeFormatter.ofPattern("MMMM yyyy", Sprache.locale());
     private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
     private final LebenService dienst;
@@ -64,8 +65,9 @@ final class FinanzAuswertung extends BorderPane {
         setPadding(new Insets(15));
         Region luecke = new Region();
         HBox.setHgrow(luecke, Priority.ALWAYS);
-        HBox kopf = new HBox(12, LebenBausteine.kopf("Auswertung", Formularbausteine.grauerText("Erkannt aus Empfänger und Verwendungszweck. Eine"
-                + " Rechnung, keine Beratung.")), luecke, new VBox(4, Formularbausteine.beschriftung("Zeitraum"), zeitraum));
+        HBox kopf = new HBox(12, LebenBausteine.kopf(Sprache.t("Auswertung", "Analysis"), Formularbausteine.grauerText(Sprache.t("Erkannt aus Empfänger und Verwendungszweck. Eine"
+                + " Rechnung, keine Beratung.", "Detected from payee and payment reference. A"
+                + " calculation, not advice."))), luecke, new VBox(4, Formularbausteine.beschriftung(Sprache.t("Zeitraum", "Period")), zeitraum));
         kopf.setAlignment(Pos.TOP_LEFT);
         setTop(kopf);
         spaltenAnlegen();
@@ -143,26 +145,30 @@ final class FinanzAuswertung extends BorderPane {
 
     private VBox links(FinanzMuster.Bilanz bilanz, LocalDate stand, FinanzMuster.Schnitt schnitt, boolean aktuell) {
         if (bilanz.verlauf().isEmpty()) {
-            return new VBox(12, Formularbausteine.grauerText("In diesem Zeitraum gibt es bis heute keine Buchungen."));
+            return new VBox(12, Formularbausteine.grauerText(Sprache.t("In diesem Zeitraum gibt es bis heute keine Buchungen.", "There are no entries in this period up to today.")));
         }
         FinanzMuster.Bilanzpunkt letzter = bilanz.verlauf().get(bilanz.verlauf().size() - 1);
         // 1. Antwort zuerst: drei Kacheln
         List<VBox> kacheln = new ArrayList<>();
-        kacheln.add(LebenBausteine.kachel("Bilanz", LebenRechnung.euro(letzter.summe(), true), MONAT_KURZ.format(bilanz.verlauf().get(0).monat())
-                + " bis " + MONAT_KURZ.format(letzter.monat()), null, klasse(letzter.summe())));
+        kacheln.add(LebenBausteine.kachel(Sprache.t("Bilanz", "Net total"), LebenRechnung.euro(letzter.summe(), true), MONAT_KURZ.format(bilanz.verlauf().get(0).monat())
+                + Sprache.t(" bis ", " to ") + MONAT_KURZ.format(letzter.monat()), null, klasse(letzter.summe())));
         if (schnitt.monate() > 0) {
-            kacheln.add(LebenBausteine.kachel("Schnitt je Monat", LebenRechnung.euro(schnitt.saldo(), true), schnitt.monate()
-                    + (schnitt.monate() == 1 ? " voller Monat" : " volle Monate"), null, klasse(schnitt.saldo())));
+            kacheln.add(LebenBausteine.kachel(Sprache.t("Schnitt je Monat", "Average per month"), LebenRechnung.euro(schnitt.saldo(), true), schnitt.monate()
+                    + (Sprache.englisch() ? (schnitt.monate() == 1 ? " full month" : " full months")
+                    : (schnitt.monate() == 1 ? " voller Monat" : " volle Monate")), null, klasse(schnitt.saldo())));
         }
         if (aktuell && !bilanz.prognose().isEmpty()) {
             FinanzMuster.Bilanzpunkt ende = bilanz.prognose().get(bilanz.prognose().size() - 1);
             // Runde 7: wie genau sie bisher war (nachgerechnet), kurz in der Zeile; der Rechenweg im Tooltip
             java.util.Optional<FinanzMuster.Genauigkeit> genau = FinanzMuster.genauigkeit(dienst.buchungen(profilId), YearMonth.from(stand), 6);
-            VBox prognose = LebenBausteine.kachel("Prognose", LebenRechnung.euro(ende.summe(), true), "im " + MONAT_KURZ.format(ende.monat())
-                    + genau.map(g -> " · meist ± " + LebenRechnung.euro(g.abweichung(), false) + "/Monat").orElse(""), null, klasse(ende.summe()));
-            javafx.scene.control.Tooltip.install(prognose, TooltipFabrik.neu("Feste Zahlungen in ihrem Monat + Schnitt der übrigen Buchungen."
-                    + genau.map(g -> "\nNachgerechnet (" + g.monate() + " Monate): im Schnitt " + LebenRechnung.euro(g.abweichung(), false)
-                    + " daneben.").orElse("\nGenauigkeit ab drei Monaten Daten.")));
+            VBox prognose = LebenBausteine.kachel(Sprache.t("Prognose", "Forecast"), LebenRechnung.euro(ende.summe(), true), Sprache.t("im ", "in ") + MONAT_KURZ.format(ende.monat())
+                    + genau.map(g -> Sprache.t(" · meist ± ", " · usually ± ") + LebenRechnung.euro(g.abweichung(), false) + Sprache.t("/Monat", "/month")).orElse(""), null, klasse(ende.summe()));
+            javafx.scene.control.Tooltip.install(prognose, TooltipFabrik.neu(Sprache.t("Feste Zahlungen in ihrem Monat + Schnitt der übrigen Buchungen.",
+                    "Fixed payments in their month + average of the other entries.")
+                    + genau.map(g -> Sprache.englisch()
+                    ? "\nChecked afterwards (" + g.monate() + " months): off by " + LebenRechnung.euro(g.abweichung(), false) + " on average."
+                    : "\nNachgerechnet (" + g.monate() + " Monate): im Schnitt " + LebenRechnung.euro(g.abweichung(), false)
+                    + " daneben.").orElse(Sprache.t("\nGenauigkeit ab drei Monaten Daten.", "\nAccuracy from three months of data."))));
             kacheln.add(prognose);
         }
         VBox box = new VBox(12, LebenBausteine.kachelReihe(kacheln));
@@ -182,9 +188,9 @@ final class FinanzAuswertung extends BorderPane {
             bilanz.prognose().forEach(p -> vorschau.put(p.monat(), p.summe().doubleValue()));
         }
         Map<String, Map<YearMonth, Double>> linien = new LinkedHashMap<>();
-        linien.put("Bilanz", linie);
+        linien.put(Sprache.t("Bilanz", "Net total"), linie);
         if (!vorschau.isEmpty()) {
-            linien.put("Prognose", vorschau);
+            linien.put(Sprache.t("Prognose", "Forecast"), vorschau);
         }
         diagramm = LebenBausteine.monatsLinien("€", linien);
         diagramm.getStyleClass().add("mit-prognose");
@@ -193,12 +199,14 @@ final class FinanzAuswertung extends BorderPane {
         bilanz.verlauf().forEach(p -> echt.put(p.monat(), p));
         Map<YearMonth, FinanzMuster.Prognosemonat> weg = new LinkedHashMap<>();
         bilanz.rechenweg().forEach(p -> weg.put(p.monat(), p));
-        LebenBausteine.monatsTexte(diagramm, 0, m -> echt.containsKey(m) ? punktSatz(m, echt.get(m).summe(), "Bilanz") : null);
-        LebenBausteine.monatsTexte(diagramm, 1, m -> weg.containsKey(m) ? punktSatz(m, weg.get(m).summe(), "Prognose") + "\n" + rechenweg(weg.get(m))
+        LebenBausteine.monatsTexte(diagramm, 0, m -> echt.containsKey(m) ? punktSatz(m, echt.get(m).summe(), Sprache.t("Bilanz", "net total")) : null);
+        LebenBausteine.monatsTexte(diagramm, 1, m -> weg.containsKey(m) ? punktSatz(m, weg.get(m).summe(), Sprache.t("Prognose", "forecast")) + "\n" + rechenweg(weg.get(m))
                 : null); // der erste Punkt der Prognose ist der letzte echte: kein zweiter Text
         JetztMarke.monat(diagramm, YearMonth.from(dienst.heute()));
         VBox.setVgrow(diagramm, Priority.ALWAYS);
-        box.getChildren().addAll(Formularbausteine.erklaert(Formularbausteine.beschriftung("Bilanz je Monat"), "Summe aller Monate bis dahin. Steigt die Linie, bleibt Geld übrig. Gestrichelt: Prognose."), diagramm);
+        box.getChildren().addAll(Formularbausteine.erklaert(Formularbausteine.beschriftung(Sprache.t("Bilanz je Monat", "Net total per month")),
+                Sprache.t("Summe aller Monate bis dahin. Steigt die Linie, bleibt Geld übrig. Gestrichelt: Prognose.",
+                        "Sum of all months up to then. If the line rises, money is left over. Dashed: forecast.")), diagramm);
         return box;
     }
 
@@ -210,15 +218,18 @@ final class FinanzAuswertung extends BorderPane {
 
     /** Die Teile eines Prognosemonats in einer Zeile. */
     private static String rechenweg(FinanzMuster.Prognosemonat p) {
-        return "fest +" + LebenRechnung.euro(p.festEin(), false) + " und −" + LebenRechnung.euro(p.festAus(), false) + ", sonst "
+        return Sprache.englisch()
+                ? "fixed +" + LebenRechnung.euro(p.festEin(), false) + " and −" + LebenRechnung.euro(p.festAus(), false) + ", other "
+                + LebenRechnung.euro(p.variabel(), true) + " (average) = " + LebenRechnung.euro(p.saldo(), true) + " per month"
+                : "fest +" + LebenRechnung.euro(p.festEin(), false) + " und −" + LebenRechnung.euro(p.festAus(), false) + ", sonst "
                 + LebenRechnung.euro(p.variabel(), true) + " (Schnitt) = " + LebenRechnung.euro(p.saldo(), true) + " im Monat";
     }
 
     /** Die Spalten entstehen einmal; neuLaden setzt nur die Zeilen (sonst kämen bei jedem Zeitraumwechsel Spalten dazu). */
     private void spaltenAnlegen() {
-        TableColumn<FinanzMuster.Wiederkehrend, String> name = Formularbausteine.spalte("Name", FinanzMuster.Wiederkehrend::name);
-        TableColumn<FinanzMuster.Wiederkehrend, String> rhythmus = Formularbausteine.spalte("Rhythmus", w -> w.rhythmus().text());
-        TableColumn<FinanzMuster.Wiederkehrend, String> betrag = Formularbausteine.spalte("Betrag (Ø)",
+        TableColumn<FinanzMuster.Wiederkehrend, String> name = Formularbausteine.spalte(Sprache.t("Name", "Name"), FinanzMuster.Wiederkehrend::name);
+        TableColumn<FinanzMuster.Wiederkehrend, String> rhythmus = Formularbausteine.spalte(Sprache.t("Rhythmus", "Frequency"), w -> w.rhythmus().text());
+        TableColumn<FinanzMuster.Wiederkehrend, String> betrag = Formularbausteine.spalte(Sprache.t("Betrag (Ø)", "Amount (avg)"),
                 w -> LebenRechnung.euro(w.einnahme() ? w.betrag() : w.betrag().negate(), true));
         LebenBausteine.betragFarbe(betrag, FinanzMuster.Wiederkehrend::einnahme);
         wiederkehrend.getColumns().add(name);
@@ -231,7 +242,8 @@ final class FinanzAuswertung extends BorderPane {
         // Runde 9: der Name (mit Bündel-Marke) bekommt den freien Platz, damit er nie abgeschnitten wird
         name.setPrefWidth(260);
         wiederkehrend.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        wiederkehrend.setPlaceholder(Formularbausteine.grauerText("Noch nichts erkannt. Monatlich ab drei Zahlungen, seltener ab zwei."));
+        wiederkehrend.setPlaceholder(Formularbausteine.grauerText(Sprache.t("Noch nichts erkannt. Monatlich ab drei Zahlungen, seltener ab zwei.",
+                "Nothing detected yet. Monthly from three payments, less often from two.")));
         // Runde 9: ein Bündel zeigt Zeichen, Name und Marke „Bündel · 2 Posten“; das Hovern über die Zeile zeigt, was drin steckt (kein Fenster)
         name.setCellFactory(s -> new javafx.scene.control.TableCell<>() {
             @Override
@@ -248,7 +260,7 @@ final class FinanzAuswertung extends BorderPane {
             r.itemProperty().addListener((o, a, w) -> r.pseudoClassStateChanged(BUENDEL_ZEILE, w != null && buendel.containsKey(w)));
             r.itemProperty().addListener((o, a, w) -> javafx.scene.control.Tooltip.install(r, w == null ? null
                     : TooltipFabrik.neu(buendel.containsKey(w) ? buendelHover.get(w)
-                    : "Nächste etwa am " + TAG.format(w.naechste()))));
+                    : Sprache.t("Nächste etwa am ", "Next around ") + TAG.format(w.naechste()))));
             return r;
         });
         wiederkehrend.setPrefHeight(240); // feste Höhe: die größten Ausgaben darunter bleiben ganz zu sehen
@@ -258,7 +270,10 @@ final class FinanzAuswertung extends BorderPane {
     private VBox rechts(List<FinanzMuster.Wiederkehrend> fix, List<FinanzMuster.Empfaenger> groesste) {
         wiederkehrend.setItems(FXCollections.observableArrayList(fix));
         // 4. zusammen im Monat, verständlich in einem Satz
-        Label zusammen = Formularbausteine.grauerText(fix.isEmpty() ? "" : "Zusammen im Monat: +" + LebenRechnung.euro(FinanzMuster.jeMonat(fix, true),
+        Label zusammen = Formularbausteine.grauerText(fix.isEmpty() ? "" : Sprache.englisch()
+                ? "Together per month: +" + LebenRechnung.euro(FinanzMuster.jeMonat(fix, true), false) + " in, −"
+                + LebenRechnung.euro(FinanzMuster.jeMonat(fix, false), false) + " out."
+                : "Zusammen im Monat: +" + LebenRechnung.euro(FinanzMuster.jeMonat(fix, true),
                 false) + " rein, −" + LebenRechnung.euro(FinanzMuster.jeMonat(fix, false), false) + " raus.");
         zusammen.setWrapText(true);
         // 5. wohin im Zeitraum das meiste Geld ging (Namen wie „Wer“ in der Liste); Runde 8: umbenennen ✎ und entfernen ✕ direkt hier
@@ -268,11 +283,12 @@ final class FinanzAuswertung extends BorderPane {
             liste.getChildren().add(ausgabeZeile(e, namen.get(e.name())));
         }
         if (groesste.isEmpty()) {
-            liste.getChildren().add(Formularbausteine.grauerText("Keine einzelnen Ausgaben in diesem Zeitraum."));
+            liste.getChildren().add(Formularbausteine.grauerText(Sprache.t("Keine einzelnen Ausgaben in diesem Zeitraum.", "No single expenses in this period.")));
         }
         int entfernt = dienst.ausgabenOhne(profilId).size();
         if (entfernt > 0) {
-            javafx.scene.control.Hyperlink zurueck = HilfeLink.aktion(entfernt + (entfernt == 1 ? " entfernt" : " entfernte") + " zurückholen", () -> {
+            javafx.scene.control.Hyperlink zurueck = HilfeLink.aktion(Sprache.englisch() ? "Restore " + entfernt + " removed"
+                    : entfernt + (entfernt == 1 ? " entfernt" : " entfernte") + " zurückholen", () -> {
                 dienst.ausgabenZurueckholen(profilId);
                 neuLaden();
             });
@@ -280,13 +296,13 @@ final class FinanzAuswertung extends BorderPane {
         }
         javafx.scene.control.Button fixkosten = new javafx.scene.control.Button(AnsichtText.FIXKOSTEN);
         fixkosten.setOnAction(e -> fixkostenOeffnen(null));
-        javafx.scene.control.Tooltip.install(fixkosten, TooltipFabrik.neu("Fixkosten ansehen und bündeln"));
-        HBox kopfZeile = new HBox(8, Formularbausteine.abschnittskopf("Wiederkehrende Zahlungen"), fixkosten);
+        javafx.scene.control.Tooltip.install(fixkosten, TooltipFabrik.neu(Sprache.t("Fixkosten ansehen und bündeln", "View and bundle fixed costs")));
+        HBox kopfZeile = new HBox(8, Formularbausteine.abschnittskopf(Sprache.t("Wiederkehrende Zahlungen", "Recurring payments")), fixkosten);
         HBox.setHgrow(kopfZeile.getChildren().get(0), Priority.ALWAYS);
         kopfZeile.setAlignment(Pos.BOTTOM_LEFT);
         VBox box = new VBox(8, kopfZeile, wiederkehrend, zusammen);
         box.getChildren().addAll(vertraege()); // Runde 15 (12)
-        box.getChildren().addAll(Formularbausteine.abschnittskopf("Größte Ausgaben (" + zeitraumText + ")"), liste);
+        box.getChildren().addAll(Formularbausteine.abschnittskopf(Sprache.t("Größte Ausgaben (", "Largest expenses (") + zeitraumText + ")"), liste);
         box.setPrefWidth(400);
         box.setMinWidth(400);
         return box;
@@ -339,7 +355,8 @@ final class FinanzAuswertung extends BorderPane {
         Label summe = new Label(LebenRechnung.euro(e.summe().negate(), true));
         summe.getStyleClass().add("leben-minus");
         summe.setMinWidth(Region.USE_PREF_SIZE);
-        javafx.scene.control.Tooltip.install(summe, TooltipFabrik.neu(e.anzahl() + (e.anzahl() == 1 ? " Buchung" : " Buchungen") + " im Zeitraum"));
+        javafx.scene.control.Tooltip.install(summe, TooltipFabrik.neu(e.anzahl() + (Sprache.englisch() ? (e.anzahl() == 1 ? " entry" : " entries") + " in the period"
+                : (e.anzahl() == 1 ? " Buchung" : " Buchungen") + " im Zeitraum")));
         javafx.scene.control.Button weg = new javafx.scene.control.Button(Symbole.ENTFERNEN);
         weg.getStyleClass().addAll("symbol-knopf", Formularbausteine.SYMBOL_ROT);
         weg.setTooltip(TooltipFabrik.neu(AnsichtText.AUS_LISTE_NEHMEN));

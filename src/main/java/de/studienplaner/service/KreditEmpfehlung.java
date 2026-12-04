@@ -59,18 +59,26 @@ public final class KreditEmpfehlung {
      * wenn oben ein einzelner Kredit gewählt ist (dann steht er vorn), sonst null.
      */
     public static String satz(Ergebnis e, java.time.LocalDate heute, String kredit) {
-        String fuer = kredit == null ? "" : "„" + kredit + "“: ";
+        String fuer = kredit == null ? "" : Sprache.englisch() ? "“" + kredit + "”: " : "„" + kredit + "“: ";
         if (e.betrag() <= 0) {
-            return fuer + "Nach deinen Kontodaten bleibt im Monat nichts übrig, das du zusätzlich tilgen könntest.";
+            return fuer + Sprache.t("Nach deinen Kontodaten bleibt im Monat nichts übrig, das du zusätzlich tilgen könntest.",
+                    "According to your account data nothing is left each month that you could repay additionally.");
         }
         String wann = e.mit() == null || e.mit().monate() >= FinanzPrognose.MAX_MONATE ? ""
-                : " Schuldenfrei im " + FinanzPrognose.monatText(heute, e.mit().monate()) + (e.monateFrueher() > 0 ? ", "
-                + FinanzPrognose.dauer(e.monateFrueher()) + " früher" : "") + ", " + FinanzPrognose.euro(e.zinsenGespart()) + " weniger Zinsen.";
-        return fuer + "Du könntest etwa " + FinanzPrognose.euro(e.betrag()) + " im Monat zusätzlich tilgen." + wann;
+                : Sprache.t(" Schuldenfrei im ", " Debt-free in ") + FinanzPrognose.monatText(heute, e.mit().monate()) + (e.monateFrueher() > 0 ? ", "
+                + FinanzPrognose.dauer(e.monateFrueher()) + Sprache.t(" früher", " earlier") : "") + ", " + FinanzPrognose.euro(e.zinsenGespart())
+                + Sprache.t(" weniger Zinsen.", " less interest.");
+        return fuer + Sprache.t("Du könntest etwa " + FinanzPrognose.euro(e.betrag()) + " im Monat zusätzlich tilgen.",
+                "You could repay about " + FinanzPrognose.euro(e.betrag()) + " more per month.") + wann;
     }
 
     /** Wie die Zahl zustande kommt (Tooltip, kurz). */
     public static String rechenweg(Ergebnis e) {
+        if (Sprache.englisch()) {
+            return "Left over on average (" + e.monate() + (e.monate() == 1 ? " month" : " months") + "): " + FinanzPrognose.euro(e.frei())
+                    + "\nBuffer (10 % of income, at least " + FinanzPrognose.euro(PUFFER_MIN) + "): " + FinanzPrognose.euro(e.puffer())
+                    + "\nRemainder, rounded down to 10 €: " + FinanzPrognose.euro(e.betrag());
+        }
         return "Übrig im Schnitt (" + e.monate() + (e.monate() == 1 ? " Monat" : " Monate") + "): " + FinanzPrognose.euro(e.frei())
                 + "\nPuffer (10 % der Einnahmen, mind. " + FinanzPrognose.euro(PUFFER_MIN) + "): " + FinanzPrognose.euro(e.puffer())
                 + "\nRest, auf 10 € abgerundet: " + FinanzPrognose.euro(e.betrag());

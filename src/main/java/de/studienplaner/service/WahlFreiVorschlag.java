@@ -8,9 +8,11 @@ import java.util.Locale;
  */
 public final class WahlFreiVorschlag {
 
-    public static final String SCHALTER = "Wahl- oder Freibereich";
-    public static final String SCHALTER_TIPP = "Module aus Wahl- und Freibereichen plant der Semester-Planer nach den Pflichtbereichen ein.";
-    public static final String HINWEIS = "Der Name klingt nach einem Wahl- oder Freibereich. Schalte ihn ein, wenn das stimmt.";
+    public static final String SCHALTER = Sprache.t("Wahl- oder Freibereich", "Elective or free area");
+    public static final String SCHALTER_TIPP = Sprache.t("Module aus Wahl- und Freibereichen plant der Semester-Planer nach den Pflichtbereichen ein.",
+            "The semester planner schedules modules from elective and free areas after the required areas.");
+    public static final String HINWEIS = Sprache.t("Der Name klingt nach einem Wahl- oder Freibereich. Schalte ihn ein, wenn das stimmt.",
+            "The name sounds like an elective or free area. Turn it on if that is right.");
 
     private WahlFreiVorschlag() {
     }

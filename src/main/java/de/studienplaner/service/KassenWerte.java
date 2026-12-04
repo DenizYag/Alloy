@@ -80,6 +80,7 @@ public final class KassenWerte {
     /** Der sichtbare Hinweis, wenn die Liste eines Jahres fehlt; leer, wenn es sie gibt. */
     public static Optional<String> fehlendText(int jahr) {
         int liste = listenJahr(jahr);
-        return liste == jahr ? Optional.empty() : Optional.of("Zusatzbeiträge für " + jahr + " fehlen, gezeigt werden die von " + liste + ".");
+        return liste == jahr ? Optional.empty() : Optional.of(Sprache.t("Zusatzbeiträge für " + jahr + " fehlen, gezeigt werden die von " + liste + ".",
+                "Additional contributions for " + jahr + " are missing; the ones for " + liste + " are shown."));
     }
 }

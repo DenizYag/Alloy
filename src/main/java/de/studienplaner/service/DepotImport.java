@@ -43,7 +43,7 @@ public final class DepotImport {
     public static Ergebnis lesen(String text) {
         List<String> zeilen = LaufImport.csvZeilen(text == null ? "" : text.startsWith("﻿") ? text.substring(1) : text);
         if (zeilen.size() < 2) {
-            throw new IllegalArgumentException("Die Datei ist leer.");
+            throw new IllegalArgumentException(Sprache.t("Die Datei ist leer.", "The file is empty."));
         }
         char trenner = KontoauszugLeser.trenner(zeilen.get(0));
         List<String> kopf = KontoauszugLeser.felder(zeilen.get(0), trenner).stream().map(k -> k.strip().toLowerCase(Locale.ROOT)).toList();
@@ -57,7 +57,8 @@ public final class DepotImport {
             datum = datumsSpalte(daten);
         }
         if (datum < 0 || betrag < 0) {
-            throw new IllegalArgumentException("In der Datei fehlen Spalten für Datum und Betrag. Ist das der Transaktionsexport deines Depots?");
+            throw new IllegalArgumentException(Sprache.t("In der Datei fehlen Spalten für Datum und Betrag. Ist das der Transaktionsexport deines Depots?",
+                    "The file is missing columns for date and amount. Is this the transaction export of your brokerage account?"));
         }
         double kauf = 0;
         double verkauf = 0;
@@ -88,7 +89,7 @@ public final class DepotImport {
             }
         }
         if (kaeufe == 0) {
-            throw new IllegalArgumentException("In der Datei steht kein Kauf (Sparplan oder Order).");
+            throw new IllegalArgumentException(Sprache.t("In der Datei steht kein Kauf (Sparplan oder Order).", "The file contains no purchase (savings plan or order)."));
         }
         List<Double> monate = new ArrayList<>(jeMonat.values());
         double schnitt = monate.subList(Math.max(0, monate.size() - 6), monate.size()).stream().mapToDouble(Double::doubleValue).average().orElse(0);

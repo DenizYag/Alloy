@@ -1,14 +1,16 @@
 package de.studienplaner.model;
 
+import de.studienplaner.service.Sprache;
+
 /**
  * Warum eine Buchung im Stundenkonto steht. Urlaub, Krank und Feiertag sind Gutschriften (positive Stunden: Der Tag zählt
  * wie gearbeitet); "Sonstiges" darf ein beliebiges Vorzeichen haben (auch ein Abzug).
  */
 public enum BuchungsGrund {
-    URLAUB("Urlaub", true),
-    KRANK("Krank", true),
-    FEIERTAG("Feiertag", true),
-    SONSTIGES("Sonstiges", false);
+    URLAUB(Sprache.t("Urlaub", "Vacation"), true),
+    KRANK(Sprache.t("Krank", "Sick"), true),
+    FEIERTAG(Sprache.t("Feiertag", "Public holiday"), true),
+    SONSTIGES(Sprache.t("Sonstiges", "Other"), false);
 
     private final String anzeigename;
     private final boolean nurGutschrift;

@@ -44,8 +44,9 @@ class ArbeitKennzahlenTest {
     void plusSaldoMonatsvergleichUndErreichtesZiel() {
         var ziel = Optional.of(new KarriereRegeln.Fortschritt(new KarriereRegeln.Ziel(3, KarriereRegeln.Zeitraum.WOCHE), 3));
         var blick = BereichKennzahlen.arbeitBlick(eingabe(600, 300, 900, List.of(), ziel));
+        // Runde 17: der Monatsvergleich steht nur noch als Kachel „Einsätze“ (nichts doppelt)
         assertThat(blick).extracting(LifestyleKennzahlen.Hinweis::art)
-                .containsExactly(LifestyleKennzahlen.Art.INFO, LifestyleKennzahlen.Art.GUT, LifestyleKennzahlen.Art.GUT);
+                .containsExactly(LifestyleKennzahlen.Art.INFO, LifestyleKennzahlen.Art.GUT);
     }
 
     @Test
@@ -116,9 +117,23 @@ class ArbeitKennzahlenTest {
 
     @Test
     void offeneAuszahlungUndBlickGrenze() {
-        var blick = BereichKennzahlen.arbeitBlick(mitZusatz(zusatz(null, 0, 0, null, 0, 80, null), List.of()));
-        assertThat(blick).extracting(LifestyleKennzahlen.Hinweis::titel).contains("Offene Auszahlung");
+        var e = mitZusatz(zusatz(null, 0, 0, null, 0, 80, null), List.of());
+        var blick = BereichKennzahlen.arbeitBlick(e);
+        // Runde 17: die offene Auszahlung ist ein Wert, kein Hinweis (vorher stand sie in beiden Abschnitten)
+        assertThat(blick).extracting(LifestyleKennzahlen.Hinweis::titel).doesNotContain("Offene Auszahlung");
+        assertThat(BereichKennzahlen.arbeitKarten(e)).extracting(LifestyleKennzahlen.Karte::titel).contains("Offene Auszahlung");
         assertThat(blick.size()).isLessThanOrEqualTo(6);
+    }
+
+    @Test
+    void keineInfoStehtInBlickUndWertenZugleich() {
+        var einsatz = new ArbeitsstundenEinsatz(HEUTE.plusDays(1), java.time.LocalTime.of(9, 0), java.time.LocalTime.of(13, 0), 240, "Muster-Job", 0);
+        var z = zusatz(Stammdaten.Beschaeftigung.WERKSTUDENT, 500, 300, 4000.0, 21 * 60, 80, einsatz);
+        var e = new BereichKennzahlen.ArbeitEingabe(HEUTE, 600, 300, -720, 2, List.of(zeile(BewerbungStatus.BEWORBEN, null)), Optional.empty(), List.of(), z);
+        var oben = BereichKennzahlen.arbeitBlick(e).stream().map(LifestyleKennzahlen.Hinweis::titel).toList();
+        var karten = BereichKennzahlen.arbeitKarten(e).stream().map(LifestyleKennzahlen.Karte::titel).toList();
+        assertThat(oben).contains("Stundenkonto", "Ø Stunden pro Woche").doesNotContain("Einsätze", "Offene Auszahlung");
+        assertThat(karten).doesNotContainAnyElementsOf(oben).hasSize(8);
     }
 
     @Test

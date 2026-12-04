@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.FristDringlichkeit;
 import de.studienplaner.service.KalenderService;
@@ -110,20 +112,20 @@ class TagesBox extends VBox {
 
         // Ein anderer Tag hat andere Zeilen: Die Auswahl endet.
         Button zurueck = flach("‹");
-        zurueck.setTooltip(TooltipFabrik.geteilt("Vorheriger Tag"));
+        zurueck.setTooltip(TooltipFabrik.geteilt(Sprache.t("Vorheriger Tag", "Previous day")));
         zurueck.setOnAction(event -> {
             tag = tag.minusDays(1);
             gewaehlt = null;
             anzeigen();
         });
         Button vor = flach("›");
-        vor.setTooltip(TooltipFabrik.geteilt("Nächster Tag"));
+        vor.setTooltip(TooltipFabrik.geteilt(Sprache.t("Nächster Tag", "Next day")));
         vor.setOnAction(event -> {
             tag = tag.plusDays(1);
             gewaehlt = null;
             anzeigen();
         });
-        Button heuteKnopf = flach("Heute");
+        Button heuteKnopf = flach(Sprache.t("Heute", "Today"));
         heuteKnopf.setOnAction(event -> {
             tag = service.heute();
             gewaehlt = null;
@@ -133,7 +135,7 @@ class TagesBox extends VBox {
         HBox.setHgrow(abstand, Priority.ALWAYS);
         kopf.getStyleClass().add("abschnittskopf-text");
         kopf.setMinWidth(Region.USE_PREF_SIZE);
-        HBox titelZeile = new HBox(2, ueberschrift("Heute"), kopf, abstand, zurueck, heuteKnopf, vor);
+        HBox titelZeile = new HBox(2, ueberschrift(Sprache.t("Heute", "Today")), kopf, abstand, zurueck, heuteKnopf, vor);
         HBox.setMargin(kopf, new Insets(0, 0, 0, 8));
         titelZeile.setAlignment(Pos.CENTER_LEFT);
 
@@ -144,7 +146,7 @@ class TagesBox extends VBox {
         VBox.setVgrow(bildlauf, Priority.ALWAYS);
         bildlauf.setMinHeight(LISTE_MIN);
 
-        Button oeffnen = flach("Im Kalender öffnen ›");
+        Button oeffnen = flach(Sprache.t("Im Kalender öffnen ›", "Open in calendar ›"));
         oeffnen.getStyleClass().add("tagesbox-oeffnen");
         oeffnen.setOnAction(event -> imKalenderOeffnen.accept(tag));
         Region platz = new Region(); // schiebt "Im Kalender öffnen" nach rechts; links steht "Überfälliges nachholen"
@@ -186,7 +188,7 @@ class TagesBox extends VBox {
     /** "Heute · Fr 16.10.2026", sonst "Mo 19.10.2026". */
     static String kopfText(LocalDate tag, LocalDate heute) {
         String text = KalenderText.kurz(tag.getDayOfWeek()) + " " + DATUM.format(tag);
-        return tag.equals(heute) ? "Heute · " + text : text;
+        return tag.equals(heute) ? Sprache.t("Heute · ", "Today · ") + text : text;
     }
 
     private HBox unten;
@@ -293,12 +295,12 @@ class TagesBox extends VBox {
         kopfZeile.getStyleClass().add("heute-gruppe");
         eintraege.getChildren().add(kopfZeile);
         for (de.studienplaner.service.ProduktivService.ToDoZeile t : todos) {
-            Button fertig = Formularbausteine.symbolKnopf(Symbole.ERLEDIGT, "Erledigt", "aktion-bearbeiten");
+            Button fertig = Formularbausteine.symbolKnopf(Symbole.ERLEDIGT, Sprache.t("Erledigt", "Done"), "aktion-bearbeiten");
             fertig.setOnAction(e -> {
                 todoErledigt.accept(t.id());
                 anzeigen();
             });
-            Label text = new Label(t.text() + (t.ueberfaellig() ? " (überfällig)" : ""));
+            Label text = new Label(t.text() + (t.ueberfaellig() ? Sprache.t(" (überfällig)", " (overdue)") : ""));
             text.setWrapText(true);
             if (t.ueberfaellig()) {
                 text.getStyleClass().add("todo-ueberfaellig");

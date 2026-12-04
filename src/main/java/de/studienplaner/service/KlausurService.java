@@ -149,13 +149,13 @@ public class KlausurService {
             return null;
         }
         if (datum == null) {
-            throw new IllegalArgumentException("Trage zuerst ein Datum ein.");
+            throw new IllegalArgumentException(Sprache.t("Trage zuerst ein Datum ein.", "Enter a date first."));
         }
         if (datum.isBefore(FRUEHESTES_DATUM) || datum.isAfter(SPAETESTES_DATUM)) {
-            throw new IllegalArgumentException("Das Datum ist ungültig.");
+            throw new IllegalArgumentException(Sprache.t("Das Datum ist ungültig.", "The date is invalid."));
         }
         if (bereinigterOrt != null && bereinigterOrt.length() > Versuch.MAX_ORT_LAENGE) {
-            throw new IllegalArgumentException("Der Ort darf höchstens 100 Zeichen haben.");
+            throw new IllegalArgumentException(Sprache.t("Der Ort darf höchstens 100 Zeichen haben.", "The location may have at most 100 characters."));
         }
         return bereinigterOrt;
     }
@@ -169,12 +169,13 @@ public class KlausurService {
             return;
         }
         if (semester == null) {
-            throw new IllegalArgumentException("Ohne Semester gibt es kein Datum. Wähle zuerst ein Semester.");
+            throw new IllegalArgumentException(Sprache.t("Ohne Semester gibt es kein Datum. Wähle zuerst ein Semester.", "Without a semester there is no date. Choose a semester first."));
         }
         SemesterDatum.Pruefungsphase phase = SemesterDatum.pruefungsphase(semester, aktuellesSemester, heute);
         if (!phase.enthaelt(datum)) {
-            throw new IllegalArgumentException("Das Datum liegt nicht in der Prüfungsphase ("
-                    + phase.text() + "). Wähle ein anderes Datum.");
+            throw new IllegalArgumentException(Sprache.t("Das Datum liegt nicht in der Prüfungsphase ("
+                    + phase.text() + "). Wähle ein anderes Datum.", "The date is not within the exam period ("
+                    + phase.text() + "). Choose another date."));
         }
     }
 
@@ -195,7 +196,7 @@ public class KlausurService {
     public void notenspiegelSetzen(Long versuchId, Map<String, Integer> werte) {
         Versuch versuch = versuchLaden(versuchId);
         if (versuch.getErgebnis() == Versuchsergebnis.GEPLANT) {
-            throw new IllegalArgumentException("Den Notenspiegel kannst du erst nach dem Ergebnis eintragen.");
+            throw new IllegalArgumentException(Sprache.t("Den Notenspiegel kannst du erst nach dem Ergebnis eintragen.", "You can enter the grade distribution only after the result."));
         }
         Map<String, Integer> neu = new LinkedHashMap<>();
         for (String note : Notenspiegel.NOTEN) {
@@ -204,13 +205,13 @@ public class KlausurService {
                 continue;
             }
             if (n < 0 || n > 99999) {
-                throw new IllegalArgumentException("Im Notenspiegel sind nur Zahlen von 0 bis 99999 erlaubt.");
+                throw new IllegalArgumentException(Sprache.t("Im Notenspiegel sind nur Zahlen von 0 bis 99999 erlaubt.", "Only numbers from 0 to 99999 are allowed in the grade distribution."));
             }
             neu.put(note, n);
         }
         for (String schluessel : werte == null ? java.util.Set.<String>of() : werte.keySet()) {
             if (!Notenspiegel.NOTEN.contains(schluessel)) {
-                throw new IllegalArgumentException("Unbekannte Note im Notenspiegel: " + schluessel);
+                throw new IllegalArgumentException(Sprache.t("Unbekannte Note im Notenspiegel: ", "Unknown grade in the grade distribution: ") + schluessel);
             }
         }
         versuch.getNotenspiegel().clear();
@@ -316,9 +317,11 @@ public class KlausurService {
     public KlausurStatistik klausurStatistik(Long versuchId) {
         Versuch v = versuchLaden(versuchId);
         Modul modul = v.getModul();
-        String semesterTermin = v.getSemester() == null ? "Ohne Semester"
-                : SemesterName.name(v.getSemester(), modul.getStudiengang().getAktuellesSemester(), heute()) + " · " + v.getTermin() + ". Termin";
-        String versuchText = "Versuch " + FehlversuchService.versuchNummer(modul, v) + " von " + modul.getMaxVersuche();
+        String semesterTermin = v.getSemester() == null ? Sprache.t("Ohne Semester", "No semester")
+                : SemesterName.name(v.getSemester(), modul.getStudiengang().getAktuellesSemester(), heute()) + " · "
+                + (Sprache.englisch() ? "date " + v.getTermin() : v.getTermin() + ". Termin");
+        String versuchText = Sprache.t("Versuch " + FehlversuchService.versuchNummer(modul, v) + " von " + modul.getMaxVersuche(),
+                "Attempt " + FehlversuchService.versuchNummer(modul, v) + " of " + modul.getMaxVersuche());
         Map<String, Integer> spiegel = new LinkedHashMap<>(v.getNotenspiegel());
         boolean hat = v.getErgebnis() != Versuchsergebnis.GEPLANT && Notenspiegel.teilnehmer(spiegel) > 0;
         if (!hat) {
@@ -385,16 +388,19 @@ public class KlausurService {
 
     static String resttageText(Long tage) {
         if (tage == null) {
-            return "kein Termin";
+            return Sprache.t("kein Termin", "no date");
         }
         if (tage == 0) {
-            return "heute";
+            return Sprache.t("heute", "today");
         }
         if (tage == 1) {
-            return "morgen";
+            return Sprache.t("morgen", "tomorrow");
         }
         if (tage == -1) {
-            return "gestern";
+            return Sprache.t("gestern", "yesterday");
+        }
+        if (Sprache.englisch()) {
+            return tage > 0 ? "in " + tage + " days" : (-tage) + " days ago";
         }
         return tage > 0 ? "in " + tage + " Tagen" : "vor " + (-tage) + " Tagen";
     }
@@ -407,7 +413,7 @@ public class KlausurService {
 
     private Versuch versuchLaden(Long versuchId) {
         if (versuchId == null) {
-            throw new IllegalArgumentException("Bitte zuerst einen Versuch auswählen.");
+            throw new IllegalArgumentException(Sprache.t("Bitte zuerst einen Versuch auswählen.", "Please choose an attempt first."));
         }
         return versuchRepository.findById(versuchId)
                 .orElseThrow(() -> new IllegalArgumentException(

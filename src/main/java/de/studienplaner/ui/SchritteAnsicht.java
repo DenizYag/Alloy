@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.LifestyleService;
 import de.studienplaner.service.Schritte;
@@ -66,7 +68,7 @@ final class SchritteAnsicht extends BorderPane implements Verlassbar {
         Ablagefeld importieren = importKnopf;
         Region luecke = new Region();
         HBox.setHgrow(luecke, Priority.ALWAYS);
-        HBox kopf = new HBox(12, LebenBausteine.kopf("Schritte", null), luecke);
+        HBox kopf = new HBox(12, LebenBausteine.kopf(Sprache.t("Schritte", "Steps"), null), luecke);
         kopf.setAlignment(Pos.TOP_LEFT);
         setTop(kopf);
         setCenter(links);
@@ -78,15 +80,15 @@ final class SchritteAnsicht extends BorderPane implements Verlassbar {
     private Node rechts() {
         KalenderFormular.datumFeldEinrichten(datum);
         HeuteDatum.einrichten(datum, dienst::heute);
-        anzahl.setPromptText("z. B. 8000");
+        anzahl.setPromptText(Sprache.t("z. B. 8000", "e.g. 8000"));
         anzahl.textProperty().addListener((o, a, n) -> pruefen());
         HBox knoepfe = Formularbausteine.formularKnoepfe(this::speichern, anzahl::clear, null, "", null);
         speichern = Formularbausteine.speichernKnopf(knoepfe);
-        TableColumn<LifestyleService.SchritteZeile, String> d = Formularbausteine.spalte("Datum", z -> TAG.format(z.datum()));
-        TableColumn<LifestyleService.SchritteZeile, String> s = Formularbausteine.spalte("Schritte",
-                z -> String.format(Locale.GERMAN, "%,d", z.schritte()));
-        TableColumn<LifestyleService.SchritteZeile, String> q = Formularbausteine.spalte("Quelle",
-                z -> LifestyleService.APPLE.equals(z.quelle()) ? "Apple Health" : "Von Hand");
+        TableColumn<LifestyleService.SchritteZeile, String> d = Formularbausteine.spalte(Sprache.t("Datum", "Date"), z -> TAG.format(z.datum()));
+        TableColumn<LifestyleService.SchritteZeile, String> s = Formularbausteine.spalte(Sprache.t("Schritte", "Steps"),
+                z -> String.format(Sprache.locale(), "%,d", z.schritte()));
+        TableColumn<LifestyleService.SchritteZeile, String> q = Formularbausteine.spalte(Sprache.t("Quelle", "Source"),
+                z -> LifestyleService.APPLE.equals(z.quelle()) ? "Apple Health" : Sprache.t("Von Hand", "Manual"));
         tabelle.getColumns().add(d);
         tabelle.getColumns().add(s);
         tabelle.getColumns().add(q);
@@ -95,8 +97,8 @@ final class SchritteAnsicht extends BorderPane implements Verlassbar {
         Formularbausteine.rechts(s);
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         tabelle.setPlaceholder(new Label(AnsichtText.NOCH_KEIN_TAG_EINGETRAGEN));
-        VBox box = new VBox(8, Formularbausteine.abschnittskopf("Eintrag"), KalenderFormular.feld("Datum", datum),
-                KalenderFormular.feld("Schritte", anzahl), knoepfe, tabelle);
+        VBox box = new VBox(8, Formularbausteine.abschnittskopf(Sprache.t("Eintrag", "Entry")), KalenderFormular.feld(Sprache.t("Datum", "Date"), datum),
+                KalenderFormular.feld(Sprache.t("Schritte", "Steps"), anzahl), knoepfe, tabelle);
         VBox.setVgrow(tabelle, Priority.ALWAYS);
         box.setPrefWidth(LebenBausteine.RECHTS_BREITE);
         box.setMinWidth(LebenBausteine.RECHTS_BREITE);
@@ -114,7 +116,8 @@ final class SchritteAnsicht extends BorderPane implements Verlassbar {
     }
 
     private void pruefen() {
-        String fehler = anzahl.getText().isBlank() ? "Gib die Schritte an." : wert().isEmpty() ? "Das ist keine ganze Zahl."
+        String fehler = anzahl.getText().isBlank() ? Sprache.t("Gib die Schritte an.", "Enter the steps.")
+                : wert().isEmpty() ? Sprache.t("Das ist keine ganze Zahl.", "That is not a whole number.")
                 : Schritte.fehler(wert().get()).orElse(null);
         speichern.setFehler(fehler);
     }
@@ -131,7 +134,7 @@ final class SchritteAnsicht extends BorderPane implements Verlassbar {
             FehlerKonzept.amFeld(anzahl, falsch.getMessage(), speichern);
             return false;
         }
-        Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Schritte gespeichert.");
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, Sprache.t("Schritte gespeichert.", "Steps saved."));
         anzahl.clear();
         datum.setValue(dienst.heute());
         neuLaden();
@@ -145,7 +148,7 @@ final class SchritteAnsicht extends BorderPane implements Verlassbar {
     }
 
     private void loeschen(LifestyleService.SchritteZeile z) {
-        if (Formularbausteine.loeschen(de.studienplaner.service.RueckfrageText.tagLoeschen("Schritte", TAG.format(z.datum())))) {
+        if (Formularbausteine.loeschen(de.studienplaner.service.RueckfrageText.tagLoeschen(Sprache.t("Schritte", "Steps"),TAG.format(z.datum())))) {
             dienst.schritteLoeschen(z.id());
             neuLaden();
         }
@@ -153,7 +156,7 @@ final class SchritteAnsicht extends BorderPane implements Verlassbar {
 
     void importieren() {
         FileChooser wahl = new FileChooser();
-        wahl.setTitle("Apple-Health-Export wählen");
+        wahl.setTitle(Sprache.t("Apple-Health-Export wählen", "Choose Apple Health export"));
         wahl.getExtensionFilters().add(new FileChooser.ExtensionFilter("Apple Health (export.zip, export.xml)", "*.zip", "*.xml"));
         File datei = wahl.showOpenDialog(fenster.get());
         if (datei != null) {
@@ -186,21 +189,23 @@ final class SchritteAnsicht extends BorderPane implements Verlassbar {
         LocalDate heute = dienst.heute();
         links.getChildren().clear();
         if (tage.isEmpty()) {
-            links.getChildren().add(LebenBausteine.leer("Trag rechts deine Schritte ein oder übernimm sie aus Apple Health. Die Schritte fließen in"
-                    + " deinen Kalorienbedarf (Gewicht › Körper) und in die Übersicht ein.", anzahl::requestFocus));
+            links.getChildren().add(LebenBausteine.leer(Sprache.t("Trag rechts deine Schritte ein oder übernimm sie aus Apple Health. Die Schritte fließen in"
+                    + " deinen Kalorienbedarf (Gewicht › Körper) und in die Übersicht ein.",
+                    "Enter your steps on the right or import them from Apple Health. Your steps feed into"
+                    + " your calorie needs (Weight › Body) and the overview."), anzahl::requestFocus));
             return;
         }
         List<String[]> stat = new ArrayList<>();
         int heuteWert = tage.stream().filter(t -> t.datum().equals(heute)).mapToInt(Schritte.Tag::schritte).findFirst().orElse(0);
-        stat.add(new String[] {"Heute", String.format(Locale.GERMAN, "%,d", heuteWert)});
-        stat.add(new String[] {"Schnitt 7 Tage", String.format(Locale.GERMAN, "%,d", Schritte.schnitt(tage, heute, 7))});
-        stat.add(new String[] {"Schnitt 30 Tage", String.format(Locale.GERMAN, "%,d", Schritte.schnitt(tage, heute, 30))});
+        stat.add(new String[] {Sprache.t("Heute", "Today"), String.format(Sprache.locale(), "%,d", heuteWert)});
+        stat.add(new String[] {Sprache.t("Schnitt 7 Tage", "Average 7 days"), String.format(Sprache.locale(), "%,d", Schritte.schnitt(tage, heute, 7))});
+        stat.add(new String[] {Sprache.t("Schnitt 30 Tage", "Average 30 days"), String.format(Sprache.locale(), "%,d",Schritte.schnitt(tage, heute, 30))});
         Map<String, Integer> balken = new LinkedHashMap<>();
         for (int i = 13; i >= 0; i--) {
             LocalDate d = heute.minusDays(i);
             balken.put(KURZ.format(d), tage.stream().filter(t -> t.datum().equals(d)).mapToInt(Schritte.Tag::schritte).findFirst().orElse(0));
         }
-        javafx.scene.chart.BarChart<String, Number> chart = LebenBausteine.balken("Schritte", balken);
+        javafx.scene.chart.BarChart<String, Number> chart = LebenBausteine.balken(Sprache.t("Schritte", "Steps"), balken);
         JetztMarke.kategorie(chart, KURZ.format(heute));
         VBox.setVgrow(chart, Priority.ALWAYS);
         links.getChildren().addAll(LebenBausteine.statistik(stat), chart);

@@ -14,6 +14,8 @@ import javafx.geometry.Insets;
 import javafx.scene.Cursor;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -71,10 +73,10 @@ final class BereichsUebersicht extends VBox {
             if (sichtbar.isEmpty()) {
                 getChildren().add(Formularbausteine.grauerText(ArbeitUebersichtText.BLICK_LEER));
             }
-            reihen(sichtbar.size(), i -> LifestyleUebersicht.blickKarte(sichtbar.get(i), oeffnen), 12);
+            getChildren().add(raster(sichtbar.stream().map(h -> LifestyleUebersicht.blickKarte(h, oeffnen)).toList(), BLICK_SPALTEN));
             getChildren().add(Formularbausteine.abschnittskopf(ArbeitUebersichtText.WERTE));
-            List<LifestyleKennzahlen.Karte> sichtbareWerte = werte.stream().filter(k -> AppBereiche.sichtbar(k.ziel())).toList();
-            reihen(sichtbareWerte.size(), i -> LifestyleUebersicht.karte(sichtbareWerte.get(i), oeffnen), 12);
+            getChildren().add(raster(werte.stream().filter(k -> AppBereiche.sichtbar(k.ziel()))
+                    .map(k -> LifestyleUebersicht.karte(k, oeffnen)).toList(), WERTE_SPALTEN));
             if (!verlauf.isEmpty()) {
                 getChildren().add(Formularbausteine.abschnittskopf(ArbeitUebersichtText.VERLAUF));
                 getChildren().add(verlaufBox(verlauf));
@@ -95,48 +97,60 @@ final class BereichsUebersicht extends VBox {
         }
     }
 
-    /** Sechs Spalten: Stunden oben, Balken (Höhe = Anteil des größten Monats, mindestens eine Linie), Brutto und Monat darunter. */
-    private static final double BALKEN_HOEHE = 64;
+    /** Runde 17: feste Raster, alle Spalten gleich breit (Prozent), jede Karte füllt die Höhe ihrer Zeile. */
+    static final int BLICK_SPALTEN = 3;
+    static final int WERTE_SPALTEN = 4;
+    private static final double ABSTAND = 12;
+    /** Säulendiagramm: höchste Säule, Säulenbreite und feste Höhe des Diagramms (Stunden darüber, Monat darunter). */
+    private static final double SAEULE_MAX = 96;
+    private static final double SAEULE_BREITE = 32;
+    private static final double DIAGRAMM_HOEHE = 140;
 
+    private static GridPane raster(List<VBox> karten, int spalten) {
+        GridPane raster = new GridPane();
+        raster.setHgap(ABSTAND);
+        raster.setVgap(ABSTAND);
+        for (int s = 0; s < spalten; s++) {
+            ColumnConstraints c = new ColumnConstraints();
+            c.setPercentWidth(100.0 / spalten);
+            c.setFillWidth(true);
+            raster.getColumnConstraints().add(c);
+        }
+        for (int i = 0; i < karten.size(); i++) {
+            VBox k = karten.get(i);
+            k.setMinWidth(0); // die Spalte bestimmt die Breite, nicht der Inhalt
+            raster.add(k, i % spalten, i / spalten);
+        }
+        return raster;
+    }
+
+    /** Senkrechte Säulen je Monat in gleich breiten Spalten: Höhe = Anteil des größten Monats, Stunden darüber, Monat darunter, Brutto im Tooltip. */
     private static HBox verlaufBox(List<BereichKennzahlen.VerlaufBalken> verlauf) {
-        HBox box = new HBox(12);
+        HBox box = new HBox(ABSTAND);
         box.getStyleClass().add("arbeit-verlauf");
         for (BereichKennzahlen.VerlaufBalken b : verlauf) {
             Label stunden = new Label(b.stunden());
             stunden.getStyleClass().add("arbeit-verlauf-wert");
-            Region balken = new Region();
-            balken.getStyleClass().addAll("arbeit-balken", b.aktuell() ? "arbeit-balken-aktuell" : "arbeit-balken-alt");
-            balken.setMinHeight(4);
-            balken.setPrefHeight(Math.max(4, b.anteil() * BALKEN_HOEHE));
-            balken.setMaxHeight(Region.USE_PREF_SIZE);
+            Region saeule = new Region();
+            saeule.getStyleClass().addAll("arbeit-balken", b.aktuell() ? "arbeit-balken-aktuell" : "arbeit-balken-alt");
+            double hoehe = Math.max(4, b.anteil() * SAEULE_MAX); // mindestens eine Linie, auch bei 0 Std.
+            saeule.setMinSize(SAEULE_BREITE, hoehe);
+            saeule.setPrefSize(SAEULE_BREITE, hoehe);
+            saeule.setMaxSize(SAEULE_BREITE, hoehe);
             Region fuell = new Region();
             VBox.setVgrow(fuell, Priority.ALWAYS);
-            Label brutto = new Label(b.brutto().isEmpty() ? " " : b.brutto());
-            brutto.getStyleClass().add("arbeit-verlauf-text");
             Label monat = new Label(b.monat());
-            monat.getStyleClass().add("arbeit-verlauf-text");
-            VBox spalte = new VBox(2, stunden, fuell, balken, brutto, monat);
+            monat.getStyleClass().add(b.aktuell() ? "arbeit-verlauf-aktuell" : "arbeit-verlauf-text"); // aktueller Monat fett, nicht nur Farbe
+            VBox spalte = new VBox(4, fuell, stunden, saeule, monat);
             spalte.setAlignment(javafx.geometry.Pos.BOTTOM_CENTER);
-            spalte.setPrefWidth(0);
+            spalte.setMinHeight(DIAGRAMM_HOEHE);
+            spalte.setPrefSize(0, DIAGRAMM_HOEHE);
+            spalte.setMaxHeight(DIAGRAMM_HOEHE);
             HBox.setHgrow(spalte, Priority.ALWAYS);
+            javafx.scene.control.Tooltip.install(spalte, TooltipFabrik.neu(ArbeitUebersichtText.verlaufTipp(b.monat(), b.stunden(), b.brutto())));
             box.getChildren().add(spalte);
         }
         return box;
-    }
-
-    /** Zeilen gleich breiter Karten, verteilt wie in der Lifestyle-Übersicht. */
-    private void reihen(int anzahlKarten, java.util.function.IntFunction<VBox> karte, double abstand) {
-        int naechste = 0;
-        for (int anzahl : LifestyleUebersicht.zeilen(anzahlKarten)) {
-            HBox reihe = new HBox(abstand);
-            for (int i = 0; i < anzahl; i++) {
-                VBox k = karte.apply(naechste++);
-                k.setPrefWidth(0);
-                HBox.setHgrow(k, Priority.ALWAYS);
-                reihe.getChildren().add(k);
-            }
-            getChildren().add(reihe);
-        }
     }
 
     /**

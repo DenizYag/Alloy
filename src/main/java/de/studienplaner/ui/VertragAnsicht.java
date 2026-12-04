@@ -23,18 +23,17 @@ import java.util.function.Consumer;
 
 /**
  * Finanzen, Reiter „Verträge“: alle Verträge (monatliche Buchungen mit Laufzeit) als Karten mit Betrag, Laufzeit, Kündigungsfrist und dem Badge
- * „kündbar bis“ (Warnung ab {@link VertragsFrist#WARN_TAGE} Tagen vorher). ✎ öffnet die Buchung in „Einnahmen und Ausgaben“. Rechnet nichts selbst.
+ * „kündbar bis“ (Warnung ab {@link VertragsFrist#WARN_TAGE} Tagen vorher). ✎, „Neuer Vertrag“ und „Übernehmen“ öffnen das {@link VertragDialog}.
+ * Rechnet nichts selbst.
  */
 final class VertragAnsicht extends ScrollPane {
 
     private final LebenService dienst;
     private final Long profilId;
-    private final Consumer<Long> bearbeiten;
 
-    VertragAnsicht(LebenService dienst, Long profilId, Consumer<Long> bearbeiten) {
+    VertragAnsicht(LebenService dienst, Long profilId) {
         this.dienst = dienst;
         this.profilId = profilId;
-        this.bearbeiten = bearbeiten;
         setFitToWidth(true);
         aufbauen();
     }
@@ -43,7 +42,15 @@ final class VertragAnsicht extends ScrollPane {
         VBox karten = new VBox(12);
         var staende = VertragsFrist.staende(dienst.vertraege(profilId), dienst.heute());
         var vorschlaege = dienst.vertragVorschlaege(profilId);
-        VBox wurzel = new VBox(12, Formularbausteine.ueberschrift(VertragText.REITER));
+        Button neu = new Button(VertragText.NEU);
+        neu.getStyleClass().add("hauptknopf");
+        javafx.scene.control.Tooltip.install(neu, TooltipFabrik.neu(VertragText.NEU_HILFE));
+        neu.setOnAction(e -> bearbeiten(null));
+        Region platz = new Region();
+        HBox.setHgrow(platz, Priority.ALWAYS);
+        HBox titel = new HBox(8, Formularbausteine.ueberschrift(VertragText.REITER), platz, neu);
+        titel.setAlignment(Pos.CENTER_LEFT);
+        VBox wurzel = new VBox(12, titel);
         wurzel.setPadding(new Insets(15));
         Map<Long, BigDecimal> betraege = new HashMap<>();
         if (staende.isEmpty()) {
@@ -51,7 +58,7 @@ final class VertragAnsicht extends ScrollPane {
         }
         for (VertragsFrist.Stand s : staende) {
             betraege.put(s.vertrag().id(), dienst.vertragBetrag(s.vertrag().id()));
-            karten.getChildren().add(karte(betraege.get(s.vertrag().id()), s, bearbeiten));
+            karten.getChildren().add(karte(betraege.get(s.vertrag().id()), s, this::bearbeiten));
         }
         Label abschnitt = new Label(VertragText.VORSCHLAEGE);
         abschnitt.getStyleClass().add("abschnitt-titel");
@@ -63,6 +70,11 @@ final class VertragAnsicht extends ScrollPane {
         HBox.setHgrow(karten, Priority.ALWAYS);
         wurzel.getChildren().add(new HBox(16, karten, statistik(VertragSumme.von(staende, betraege), vorschlaege.size())));
         setContent(wurzel);
+    }
+
+    /** Öffnet das Vertragsfenster (id null = neuer Vertrag); danach baut sich die Ansicht neu auf. */
+    private void bearbeiten(Long id) {
+        VertragDialog.zeigen(getScene() == null ? null : getScene().getWindow(), dienst, profilId, id, this::aufbauen);
     }
 
     private static Label hinweis(String text) {
@@ -85,7 +97,11 @@ final class VertragAnsicht extends ScrollPane {
         nehmen.getStyleClass().add("hauptknopf");
         javafx.scene.control.Tooltip.install(nehmen, TooltipFabrik.neu(erkannt ? VertragText.UEBERNEHMEN_ERKANNT_HILFE
                 : VertragText.UEBERNEHMEN_LAUFZEIT_HILFE));
-        nehmen.setOnAction(e -> bearbeiten.accept(erkannt ? dienst.vertragVorschlagUebernehmen(profilId, v) : v.eintragId()));
+        nehmen.setOnAction(e -> {
+            Long id = erkannt ? dienst.vertragVorschlagUebernehmen(profilId, v) : v.eintragId();
+            aufbauen(); // ein übernommener Eintrag steht schon in den Finanzen, auch wenn das Fenster abgebrochen wird
+            bearbeiten(id);
+        });
         Button aus = new Button(VertragText.AUSBLENDEN);
         javafx.scene.control.Tooltip.install(aus, TooltipFabrik.neu(VertragText.AUSBLENDEN_HILFE));
         aus.setOnAction(e -> {

@@ -40,8 +40,9 @@ public final class PreisPrognose {
      * Runde 10: bekannte Rabattzeiten als ehrliche Schätzung (Monat, Tag des Höhepunkts, Satz). Kein Shop-Name: „Rabattaktionen Ende
      * November“, Winter- und Sommerschlussverkauf.
      */
-    private static final List<Object[]> RABATT = List.of(new Object[]{11, 28, "Ende November (Rabattaktionen)"},
-            new Object[]{1, 5, "Anfang Januar (Winterschlussverkauf)"}, new Object[]{7, 15, "Mitte Juli (Sommerschlussverkauf)"});
+    private static final List<Object[]> RABATT = List.of(new Object[]{11, 28, Sprache.t("Ende November (Rabattaktionen)", "end of November (sales events)")},
+            new Object[]{1, 5, Sprache.t("Anfang Januar (Winterschlussverkauf)", "early January (winter sales)")},
+            new Object[]{7, 15, Sprache.t("Mitte Juli (Sommerschlussverkauf)", "mid July (summer sales)")});
 
     /** Die nächste Rabattzeit innerhalb von 120 Tagen; leer, wenn keine kommt. */
     static Optional<Object[]> naechsteRabattzeit(LocalDate heute) {
@@ -85,11 +86,14 @@ public final class PreisPrognose {
         String satz;
         if (amWunsch || nahAmTief) {
             double unter = schnitt <= 0 ? 0 : (schnitt - a) * 100 / schnitt;
-            satz = amWunsch ? "Am Wunschpreis: jetzt ein guter Moment zum Kaufen." : "Jetzt ein guter Preis (▼ " + LebenRechnung.zahl(unter, 0)
-                    + " % unter dem Schnitt).";
+            satz = amWunsch ? Sprache.t("Am Wunschpreis: jetzt ein guter Moment zum Kaufen.", "At your target price: a good moment to buy.")
+                    : Sprache.englisch() ? "A good price now (▼ " + LebenRechnung.zahl(unter, 0) + " % below average)."
+                    : "Jetzt ein guter Preis (▼ " + LebenRechnung.zahl(unter, 0) + " % unter dem Schnitt).";
         } else if (zeit.size() < 2) {
-            satz = rabatt.map(x -> "Guter Zeitpunkt etwa " + x[1] + ". Schätzung; der Verlauf erscheint nach ein paar Tagen.")
-                    .orElse("Noch zu wenig Preise für eine Prognose. Der Verlauf erscheint nach ein paar Tagen.");
+            satz = rabatt.map(x -> Sprache.englisch() ? "A good time is about " + x[1] + ". Estimate; the trend appears after a few days."
+                            : "Guter Zeitpunkt etwa " + x[1] + ". Schätzung; der Verlauf erscheint nach ein paar Tagen.")
+                    .orElse(Sprache.t("Noch zu wenig Preise für eine Prognose. Der Verlauf erscheint nach ein paar Tagen.",
+                            "Not enough prices for a forecast yet. The trend appears after a few days."));
         } else {
             double steigung = steigungJeTag(zeit);
             if (wunschpreis != null && steigung < 0) {
@@ -98,9 +102,14 @@ public final class PreisPrognose {
                     ab = Optional.of(heute.plusDays(tage));
                 }
             }
-            satz = ab.map(d -> "Lohnt sich etwa ab " + TAG.format(d) + " (Trend ▼ " + LebenRechnung.zahl(-steigung * 7, 2) + " € je Woche).")
-                    .orElse(rabatt.isPresent() && wunschpreis == null ? "Guter Zeitpunkt etwa " + rabatt.get()[1] + " (Schätzung)."
-                            : steigung < 0 ? "Der Preis fällt langsam; der Wunschpreis ist in einem Jahr noch nicht erreicht."
+            boolean en = Sprache.englisch();
+            satz = ab.map(d -> en ? "Worth it from about " + TAG.format(d) + " (trend ▼ " + LebenRechnung.zahl(-steigung * 7, 2) + " € per week)."
+                            : "Lohnt sich etwa ab " + TAG.format(d) + " (Trend ▼ " + LebenRechnung.zahl(-steigung * 7, 2) + " € je Woche).")
+                    .orElse(rabatt.isPresent() && wunschpreis == null
+                            ? (en ? "A good time is about " + rabatt.get()[1] + " (estimate)." : "Guter Zeitpunkt etwa " + rabatt.get()[1] + " (Schätzung).")
+                            : steigung < 0 ? Sprache.t("Der Preis fällt langsam; der Wunschpreis ist in einem Jahr noch nicht erreicht.",
+                                    "The price is falling slowly; the target price will not be reached within a year.")
+                            : en ? "No falling trend. Lowest price of the last " + TAGE + " days: " + LebenRechnung.euro(tief, false) + "."
                             : "Kein fallender Trend. Tiefstpreis der letzten " + TAGE + " Tage: " + LebenRechnung.euro(tief, false) + ".");
         }
         return Optional.of(new Ergebnis(aktuell, tief, BigDecimal.valueOf(Math.round(schnitt * 100) / 100.0), amWunsch || nahAmTief, ab, satz,

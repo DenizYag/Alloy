@@ -2,6 +2,7 @@ package de.studienplaner.ui;
 
 import de.studienplaner.service.LebenRechnung;
 import de.studienplaner.service.LebenService;
+import de.studienplaner.service.Sprache;
 import de.studienplaner.service.TrainingZeitraum;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
@@ -66,12 +67,14 @@ final class FitnessAnsicht extends BorderPane implements Verlassbar {
         this.profilId = profilId;
         this.fenster = fenster;
         setPadding(new Insets(15));
-        Ablagefeld importieren = new Ablagefeld("TRAINING IMPORTIEREN", "Liftosaur-Export (CSV oder JSON) oder eine andere Trainings-CSV", ENDUNGEN,
+        Ablagefeld importieren = new Ablagefeld(Sprache.t("TRAINING IMPORTIEREN", "IMPORT WORKOUTS"),
+                Sprache.t("Liftosaur-Export (CSV oder JSON) oder eine andere Trainings-CSV", "Liftosaur export (CSV or JSON) or another workout CSV"), ENDUNGEN,
                 this::importOeffnen, this::dateienLesen);
-        javafx.scene.control.Tooltip.install(importieren, TooltipFabrik.neu("Liftosaur: Me › Import / Export › „Export history to CSV file“.\nNichts kommt doppelt."));
+        javafx.scene.control.Tooltip.install(importieren, TooltipFabrik.neu(Sprache.t("Liftosaur: Me › Import / Export › „Export history to CSV file“.\nNichts kommt doppelt.",
+                "Liftosaur: Me › Import / Export › “Export history to CSV file”.\nNothing is added twice.")));
         Region luecke = new Region();
         HBox.setHgrow(luecke, Priority.ALWAYS);
-        HBox kopfZeile = new HBox(12, LebenBausteine.kopf("Gym", LebenBausteine.keineBeratung()), luecke);
+        HBox kopfZeile = new HBox(12, LebenBausteine.kopf(Sprache.t("Gym", "Gym"),LebenBausteine.keineBeratung()), luecke);
         kopfZeile.setAlignment(Pos.TOP_LEFT);
         setTop(kopfZeile);
         setCenter(mitte);
@@ -126,28 +129,29 @@ final class FitnessAnsicht extends BorderPane implements Verlassbar {
         KalenderFormular.datumFeldEinrichten(datum);
         HeuteDatum.einrichten(datum, dienst::heute);
         neueUebung.setEditable(true);
-        neueUebung.setPromptText("z. B. Kniebeuge");
+        neueUebung.setPromptText(Sprache.t("z. B. Kniebeuge", "e.g. Squat"));
         neueUebung.setMaxWidth(Double.MAX_VALUE);
-        kg.setPromptText("z. B. 60");
-        wdh.setPromptText("z. B. 8");
+        kg.setPromptText(Sprache.t("z. B. 60", "e.g. 60"));
+        wdh.setPromptText(Sprache.t("z. B. 8", "e.g. 8"));
         saetze.setText("1");
-        dauer.setPromptText("optional");
+        dauer.setPromptText(Sprache.t("optional", "optional"));
         neueUebung.getEditor().textProperty().addListener((o, a, n) -> pruefen());
         for (TextField f : List.of(kg, wdh, saetze, dauer)) {
             f.textProperty().addListener((o, a, n) -> pruefen());
         }
         HBox knoepfe = Formularbausteine.formularKnoepfe(this::speichern, this::leeren, null, "", null);
         speichern = Formularbausteine.speichernKnopf(knoepfe);
-        HBox zahlen = new HBox(8, KalenderFormular.feld("Gewicht (kg)", kg), KalenderFormular.feld("Wdh.", wdh), KalenderFormular.feld("Sätze", saetze),
-                KalenderFormular.feld("Dauer (min)", dauer));
-        tage.setPlaceholder(Formularbausteine.beschriftung("Noch kein Training."));
+        HBox zahlen = new HBox(8, KalenderFormular.feld(Sprache.t("Gewicht (kg)", "Weight (kg)"), kg), KalenderFormular.feld(Sprache.t("Wdh.", "Reps"), wdh),
+                KalenderFormular.feld(Sprache.t("Sätze", "Sets"), saetze),
+                KalenderFormular.feld(Sprache.t("Dauer (min)", "Duration (min)"), dauer));
+        tage.setPlaceholder(Formularbausteine.beschriftung(Sprache.t("Noch kein Training.", "No workouts yet.")));
         tage.setPrefHeight(130);
         tage.setMinHeight(104); // mindestens drei Tage sichtbar
         tage.getSelectionModel().selectedItemProperty().addListener((o, a, n) -> tagZeigen(n));
-        javafx.scene.control.TableColumn<LebenRechnung.Satz, String> u = Formularbausteine.spalte("Übung", LebenRechnung.Satz::uebung);
+        javafx.scene.control.TableColumn<LebenRechnung.Satz, String> u = Formularbausteine.spalte(Sprache.t("Übung", "Exercise"), LebenRechnung.Satz::uebung);
         javafx.scene.control.TableColumn<LebenRechnung.Satz, String> g = Formularbausteine.spalte("kg", s -> LebenRechnung.zahl(s.kg(), 1));
-        javafx.scene.control.TableColumn<LebenRechnung.Satz, String> w = Formularbausteine.spalte("Wdh.", s -> String.valueOf(s.wiederholungen()));
-        javafx.scene.control.TableColumn<LebenRechnung.Satz, String> z = Formularbausteine.spalte("Sätze", s -> String.valueOf(s.saetze()));
+        javafx.scene.control.TableColumn<LebenRechnung.Satz, String> w = Formularbausteine.spalte(Sprache.t("Wdh.", "Reps"), s -> String.valueOf(s.wiederholungen()));
+        javafx.scene.control.TableColumn<LebenRechnung.Satz, String> z = Formularbausteine.spalte(Sprache.t("Sätze", "Sets"), s -> String.valueOf(s.saetze()));
         saetzeTabelle.getColumns().add(u);
         saetzeTabelle.getColumns().add(g);
         saetzeTabelle.getColumns().add(w);
@@ -159,11 +163,11 @@ final class FitnessAnsicht extends BorderPane implements Verlassbar {
         }
         Formularbausteine.nutzerTextMitTooltip(u);
         saetzeTabelle.setColumnResizePolicy(javafx.scene.control.TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
-        saetzeTabelle.setPlaceholder(Formularbausteine.beschriftung("Wähle oben einen Tag."));
-        VBox formular = new VBox(8, KalenderFormular.feld("Datum", datum), KalenderFormular.feld("Übung", neueUebung), zahlen, knoepfe);
-        spalte = new Klappspalte("Satz eintragen", formular);
-        spalte.abschnitt("Trainingstage", tage, false);
-        saetzeAbschnitt = spalte.abschnitt("Sätze", saetzeTabelle, true);
+        saetzeTabelle.setPlaceholder(Formularbausteine.beschriftung(Sprache.t("Wähle oben einen Tag.", "Choose a day above.")));
+        VBox formular = new VBox(8, KalenderFormular.feld(Sprache.t("Datum", "Date"), datum), KalenderFormular.feld(Sprache.t("Übung", "Exercise"), neueUebung), zahlen, knoepfe);
+        spalte = new Klappspalte(Sprache.t("Satz eintragen", "Log a set"), formular);
+        spalte.abschnitt(Sprache.t("Trainingstage", "Training days"), tage, false);
+        saetzeAbschnitt = spalte.abschnitt(Sprache.t("Sätze", "Sets"), saetzeTabelle, true);
         saetzeTabelle.setMinHeight(120);
         spalte.setPrefWidth(LebenBausteine.RECHTS_BREITE);
         spalte.setMinWidth(LebenBausteine.RECHTS_BREITE);
@@ -188,13 +192,13 @@ final class FitnessAnsicht extends BorderPane implements Verlassbar {
     private void pruefen() {
         String fehler = null;
         if (uebungText().isEmpty()) {
-            fehler = "Gib die Übung an.";
+            fehler = Sprache.t("Gib die Übung an.", "Enter the exercise.");
         } else if (zahl(kg).isEmpty()) {
-            fehler = "Gib das Gewicht an (0 bei Körpergewicht).";
+            fehler = Sprache.t("Gib das Gewicht an (0 bei Körpergewicht).", "Enter the weight (0 for bodyweight).");
         } else if (zahl(wdh).isEmpty() || zahl(saetze).isEmpty()) {
-            fehler = "Gib Wiederholungen und Sätze an.";
+            fehler = Sprache.t("Gib Wiederholungen und Sätze an.", "Enter reps and sets.");
         } else if (!dauer.getText().isBlank() && zahl(dauer).isEmpty()) {
-            fehler = "Die Dauer ist eine Zahl in Minuten (oder leer).";
+            fehler = Sprache.t("Die Dauer ist eine Zahl in Minuten (oder leer).", "The duration is a number of minutes (or empty).");
         }
         speichern.setFehler(fehler);
     }
@@ -214,7 +218,8 @@ final class FitnessAnsicht extends BorderPane implements Verlassbar {
             FehlerKonzept.amFeld(kg, falsch.getMessage(), speichern);
             return false;
         }
-        Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Satz gespeichert. Das Formular bleibt offen für den nächsten Satz.");
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, Sprache.t("Satz gespeichert. Das Formular bleibt offen für den nächsten Satz.",
+                "Set saved. The form stays open for the next set."));
         String gespeichert = uebungText();
         gespeicherteUebung = gespeichert; // bleibt zum nächsten Satz stehen und ist keine offene Änderung
         kg.clear();
@@ -249,9 +254,9 @@ final class FitnessAnsicht extends BorderPane implements Verlassbar {
 
     /** Die Sätze eines Tages (gleiche Sätze stehen zusammengezählt in einer Zeile). */
     private void tagZeigen(LocalDate tag) {
-        saetzeTitel.setText(tag == null ? "" : "Sätze am " + TAG.format(tag));
+        saetzeTitel.setText(tag == null ? "" : Sprache.t("Sätze am ", "Sets on ") + TAG.format(tag));
         if (saetzeAbschnitt != null) {
-            saetzeAbschnitt.setTitel(tag == null ? "Sätze" : "Sätze am " + TAG.format(tag));
+            saetzeAbschnitt.setTitel(tag == null ? Sprache.t("Sätze", "Sets") : Sprache.t("Sätze am ", "Sets on ") + TAG.format(tag));
         }
         saetzeTabelle.setItems(FXCollections.observableArrayList(tag == null ? List.of() : alleSaetze.stream().filter(s -> s.datum().equals(tag)).toList()));
     }
@@ -275,8 +280,10 @@ final class FitnessAnsicht extends BorderPane implements Verlassbar {
         mitte.getChildren().clear();
         if (alle.isEmpty()) {
             spalte.setOffen(true); // ohne Training: gleich eintragen
-            mitte.getChildren().add(LebenBausteine.leer("Trag rechts deinen ersten Satz ein: Übung, Gewicht, Wiederholungen. Die Seite zeigt dann je"
-                    + " Übung deinen Fortschritt und deine Last je Woche oder Monat.", () -> {
+            mitte.getChildren().add(LebenBausteine.leer(Sprache.t("Trag rechts deinen ersten Satz ein: Übung, Gewicht, Wiederholungen. Die Seite zeigt dann je"
+                    + " Übung deinen Fortschritt und deine Last je Woche oder Monat.",
+                    "Log your first set on the right: exercise, weight, reps. The page then shows your progress"
+                    + " per exercise and your load per week or month."), () -> {
                         spalte.setOffen(true);
                         neueUebung.requestFocus();
                     }));
@@ -298,7 +305,7 @@ final class FitnessAnsicht extends BorderPane implements Verlassbar {
         List<LebenRechnung.Satz> auswahlSaetze = ALLE.equals(gewaehlt) ? alle : alle.stream().filter(x -> x.uebung().equals(gewaehlt)).toList();
         List<TrainingZeitraum.Abschnitt> abschnitte = TrainingZeitraum.abschnitte(auswahlSaetze, dienst.heute(), e, n);
         mitte.getChildren().add(kacheln(alle, abschnitte, e));
-        HBox wahlZeile = new HBox(8, Formularbausteine.beschriftung("Ansicht"), uebung, Formularbausteine.beschriftung("Zeitraum: letzte"), anzahl,
+        HBox wahlZeile = new HBox(8, Formularbausteine.beschriftung(Sprache.t("Ansicht", "View")), uebung, Formularbausteine.beschriftung(Sprache.t("Zeitraum: letzte", "Period: last")), anzahl,
                 einheit);
         wahlZeile.setAlignment(Pos.CENTER_LEFT);
         uebung.setMaxWidth(280);
@@ -309,16 +316,18 @@ final class FitnessAnsicht extends BorderPane implements Verlassbar {
             Map<String, String> tipps = new LinkedHashMap<>();
             for (TrainingZeitraum.Abschnitt a : abschnitte) {
                 last.put(a.text(), LebenRechnung.runden(a.kg() / 1000.0, 2));
-                tipps.put(a.text(), a.text().replace("\n", " ") + ": " + LebenRechnung.zahl(a.kg() / 1000.0, 1) + " t, " + a.saetze() + " Sätze an "
-                        + a.tage() + (a.tage() == 1 ? " Tag" : " Tagen"));
+                tipps.put(a.text(), a.text().replace("\n", " ") + ": " + LebenRechnung.zahl(a.kg() / 1000.0, 1) + (Sprache.englisch()
+                        ? " t, " + a.saetze() + " sets on " + a.tage() + (a.tage() == 1 ? " day" : " days")
+                        : " t, " + a.saetze() + " Sätze an " + a.tage() + (a.tage() == 1 ? " Tag" : " Tagen")));
             }
-            javafx.scene.chart.BarChart<String, Number> lastBalken = LebenBausteine.balken("Tonnen", last);
+            javafx.scene.chart.BarChart<String, Number> lastBalken = LebenBausteine.balken(Sprache.t("Tonnen", "Tonnes"), last);
             JetztMarke.kategorie(lastBalken, abschnitte.get(abschnitte.size() - 1).text()); // der letzte Abschnitt enthält heute
             LebenBausteine.balkenTexte(lastBalken, tipps);
             lastBalken.setMinHeight(180);
             VBox.setVgrow(lastBalken, Priority.ALWAYS);
-            javafx.scene.Node hilfe = Formularbausteine.erklaert(Formularbausteine.beschriftung("Last in Tonnen je " + (e == TrainingZeitraum.Einheit.WOCHE
-                    ? "Woche" : "Monat")), "Gewicht × Wiederholungen × Sätze, alle Übungen (ohne 0 kg).");
+            javafx.scene.Node hilfe = Formularbausteine.erklaert(Formularbausteine.beschriftung(Sprache.t("Last in Tonnen je ", "Load in tonnes per ") + (e == TrainingZeitraum.Einheit.WOCHE
+                    ? Sprache.t("Woche", "week") : Sprache.t("Monat", "month"))),
+                    Sprache.t("Gewicht × Wiederholungen × Sätze, alle Übungen (ohne 0 kg).", "Weight × reps × sets, all exercises (without 0 kg)."));
             mitte.getChildren().addAll(hilfe, lastBalken);
             return;
         }
@@ -337,15 +346,15 @@ final class FitnessAnsicht extends BorderPane implements Verlassbar {
         satz.setWrapText(true);
         mitte.getChildren().add(satz);
         if (e1rm.isEmpty()) {
-            mitte.getChildren().add(Formularbausteine.grauerText("In diesem Zeitraum hast du diese Übung nicht trainiert. Wähle mehr "
-                    + e.mehrzahl() + "."));
+            mitte.getChildren().add(Formularbausteine.grauerText(Sprache.t("In diesem Zeitraum hast du diese Übung nicht trainiert. Wähle mehr ",
+                    "You did not train this exercise in this period. Choose more ") + e.mehrzahl() + ".")); // e.mehrzahl(): Text aus dem Service
             return;
         }
         Map<String, Map<LocalDate, Double>> linien = new LinkedHashMap<>();
-        linien.put("Deine Kraft (geschätztes Maximum)", e1rm);
+        linien.put(Sprache.t("Deine Kraft (geschätztes Maximum)", "Your strength (estimated max)"), e1rm);
         Map<LocalDate, Double> trend = LebenRechnung.trendLinie(e1rm);
         if (!trend.isEmpty()) {
-            linien.put("Trend", trend);
+            linien.put(Sprache.t("Trend", "Trend"), trend);
         }
         javafx.scene.chart.LineChart<Number, Number> verlauf = LebenBausteine.linien("kg", linien);
         TrainingZeitraum.Abschnitt jetzt = abschnitte.get(abschnitte.size() - 1);
@@ -354,11 +363,13 @@ final class FitnessAnsicht extends BorderPane implements Verlassbar {
         verlauf.setMinHeight(180);
         LebenBausteine.punktTexte(verlauf, 0, tag -> {
             LebenRechnung.Punkt p = punkte.get(tag);
-            return p == null ? null : TAG.format(tag) + ": schwerster Satz " + LebenRechnung.zahl(p.bestesKg(), 1) + " kg, geschätztes Maximum "
-                    + LebenRechnung.zahl(p.e1rm(), 1) + " kg";
+            return p == null ? null : TAG.format(tag) + Sprache.t(": schwerster Satz ", ": heaviest set ") + LebenRechnung.zahl(p.bestesKg(), 1)
+                    + Sprache.t(" kg, geschätztes Maximum ", " kg, estimated max ") + LebenRechnung.zahl(p.e1rm(), 1) + " kg";
         });
         VBox.setVgrow(verlauf, Priority.ALWAYS);
-        javafx.scene.Node hilfe = Formularbausteine.erklaert(Formularbausteine.beschriftung("Wie lese ich das?"), "Je Trainingstag: was du einmal schaffen würdest (Epley).\nGestrichelt: Trend. Steigt er, wirst du stärker.");
+        javafx.scene.Node hilfe = Formularbausteine.erklaert(Formularbausteine.beschriftung(Sprache.t("Wie lese ich das?", "How do I read this?")),
+                Sprache.t("Je Trainingstag: was du einmal schaffen würdest (Epley).\nGestrichelt: Trend. Steigt er, wirst du stärker.",
+                        "Per training day: what you could lift once (Epley).\nDashed: trend. If it rises, you are getting stronger."));
         mitte.getChildren().addAll(hilfe, verlauf);
     }
 
@@ -374,32 +385,37 @@ final class FitnessAnsicht extends BorderPane implements Verlassbar {
         TrainingZeitraum.Abschnitt davor = abschnitte.size() < 2 ? null : abschnitte.get(abschnitte.size() - 2);
         TrainingZeitraum.Verbesserung besser = davor == null ? new TrainingZeitraum.Verbesserung(null, Map.of())
                 : TrainingZeitraum.verbesserung(alle, jetzt, davor);
-        VBox staerker = LebenBausteine.kachel("Verbesserung", besser.prozent() == null ? "–" : (besser.prozent() > 0 ? "▲ +" : besser.prozent() < 0
-                ? "▼ −" : "● ") + LebenRechnung.zahl(Math.abs(besser.prozent()), 1) + " %", besser.prozent() == null ? "keine Übung" + vorher
-                : besser.jeUebung().size() + (besser.jeUebung().size() == 1 ? " Übung" : " Übungen") + vorher,
+        VBox staerker = LebenBausteine.kachel(Sprache.t("Verbesserung", "Improvement"), besser.prozent() == null ? "–" : (besser.prozent() > 0 ? "▲ +" : besser.prozent() < 0
+                ? "▼ −" : "● ") + LebenRechnung.zahl(Math.abs(besser.prozent()), 1) + " %",
+                besser.prozent() == null ? Sprache.t("keine Übung", "no exercise") + vorher
+                : besser.jeUebung().size() + (Sprache.englisch() ? (besser.jeUebung().size() == 1 ? " exercise" : " exercises")
+                : (besser.jeUebung().size() == 1 ? " Übung" : " Übungen")) + vorher,
                 besser.prozent() == null || besser.prozent() == 0 ? null : besser.prozent() > 0 ? "leben-plus" : "leben-minus");
-        javafx.scene.control.Tooltip.install(staerker, TooltipFabrik.neu("Bester Satz je Übung (geschätztes Maximum) " + e.jetzt() + " gegen "
-                + e.vorher().replace("zu ", "") + ", gemittelt über die Übungen, die in beiden vorkommen."
+        javafx.scene.control.Tooltip.install(staerker, TooltipFabrik.neu(Sprache.t("Bester Satz je Übung (geschätztes Maximum) ", "Best set per exercise (estimated max) ") + e.jetzt()
+                + Sprache.t(" gegen ", " vs. ")
+                + e.vorher().replace("zu ", "") // bleibt deutsch: Text aus TrainingZeitraum (Service)
+                + Sprache.t(", gemittelt über die Übungen, die in beiden vorkommen.", ", averaged over the exercises that appear in both.")
                 + (besser.jeUebung().isEmpty() ? "" : "\n" + String.join("\n", besser.jeUebung().entrySet().stream()
                 .map(x -> x.getKey() + ": " + (x.getValue() > 0 ? "+" : x.getValue() < 0 ? "−" : "±") + Math.abs(x.getValue()) + " %").toList()))));
         k.add(staerker);
-        k.add(kachel("Trainingstage", String.valueOf(jetzt.tage()), v == null ? null : v[2], vorher + " ("
+        k.add(kachel(Sprache.t("Trainingstage", "Training days"), String.valueOf(jetzt.tage()), v == null ? null : v[2], vorher + " ("
                 + (v == null ? 0 : (int) v[2].vorher()) + ")"));
         List<LebenRechnung.Bestwert> neu = LebenRechnung.neueBestwerte(alle, dienst.heute(), 30);
-        VBox best = LebenBausteine.kachel("Neue PRs", String.valueOf(neu.size()), "in 30 Tagen", neu.isEmpty() ? null : "leben-plus");
+        VBox best = LebenBausteine.kachel(Sprache.t("Neue PRs", "New PRs"), String.valueOf(neu.size()), Sprache.t("in 30 Tagen", "in 30 days"), neu.isEmpty() ? null : "leben-plus");
         if (!neu.isEmpty()) {
-            javafx.scene.control.Tooltip.install(best, TooltipFabrik.neu("Neue PRs (persönliche Bestwerte) in den letzten 30 Tagen:\n" + String.join("\n",
+            javafx.scene.control.Tooltip.install(best, TooltipFabrik.neu(Sprache.t("Neue PRs (persönliche Bestwerte) in den letzten 30 Tagen:\n", "New PRs (personal bests) in the last 30 days:\n") + String.join("\n",
                     neu.stream().map(b -> b.uebung() + ": " + LebenRechnung.zahl(b.kg(), 1) + " kg").toList())));
         }
         k.add(best);
         Optional<Integer> dauerJetzt = TrainingZeitraum.dauerJeEinheit(alle, jetzt);
         Optional<Integer> dauerVorher = davor == null ? Optional.empty() : TrainingZeitraum.dauerJeEinheit(alle, davor);
-        String dauerZeile = dauerJetzt.isEmpty() ? "Dauer beim Satz eintragen" : dauerVorher.map(d -> {
+        String dauerZeile = dauerJetzt.isEmpty() ? Sprache.t("Dauer beim Satz eintragen", "Enter the duration with a set") : dauerVorher.map(d -> {
             int diff = dauerJetzt.get() - d;
             return (diff > 0 ? "▲ " : diff < 0 ? "▼ " : "● ") + LebenRechnung.stunden(Math.abs(diff)) + vorher;
-        }).orElse("je Trainingstag");
-        VBox dauerKachel = LebenBausteine.kachel("Dauer je Einheit", dauerJetzt.map(LebenRechnung::stunden).orElse("–"), dauerZeile, null);
-        javafx.scene.control.Tooltip.install(dauerKachel, TooltipFabrik.neu("Schnitt " + e.jetzt() + ". Dauer beim Satz eintragen (freiwillig)."));
+        }).orElse(Sprache.t("je Trainingstag", "per training day"));
+        VBox dauerKachel = LebenBausteine.kachel(Sprache.t("Dauer je Einheit", "Duration per session"),dauerJetzt.map(LebenRechnung::stunden).orElse("–"), dauerZeile, null);
+        javafx.scene.control.Tooltip.install(dauerKachel, TooltipFabrik.neu(Sprache.t("Schnitt ", "Average ") + e.jetzt() + Sprache.t(". Dauer beim Satz eintragen (freiwillig).",
+                ". Enter the duration with a set (optional).")));
         k.add(dauerKachel);
         return LebenBausteine.kachelReihe(k);
     }
@@ -411,7 +427,7 @@ final class FitnessAnsicht extends BorderPane implements Verlassbar {
     }
 
     /** Erster Eintrag der Auswahl: alle Übungen zusammen (Wochenlast). */
-    static final String ALLE = "Alle Übungen (Last)";
+    static final String ALLE = Sprache.t("Alle Übungen (Last)", "All exercises (load)");
 
     /** Ein Trainingstag mit ✕ (löscht alle Sätze dieses Tages). */
     private final class TagZelle extends ListCell<LocalDate> {
@@ -424,9 +440,9 @@ final class FitnessAnsicht extends BorderPane implements Verlassbar {
                 return;
             }
             setText(TAG.format(d));
-            Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, "Training dieses Tages löschen", Formularbausteine.SYMBOL_ROT);
+            Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, Sprache.t("Training dieses Tages löschen", "Delete this day's training"), Formularbausteine.SYMBOL_ROT);
             weg.setOnAction(e -> {
-                if (Formularbausteine.loeschen(de.studienplaner.service.RueckfrageText.tagLoeschen("Training", TAG.format(d)))) {
+                if (Formularbausteine.loeschen(de.studienplaner.service.RueckfrageText.tagLoeschen(Sprache.t("Training", "Training"), TAG.format(d)))) {
                     dienst.trainingLoeschen(profilId, d);
                     neuLaden();
                 }

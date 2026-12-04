@@ -1,6 +1,7 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.service.EntwurfText;
+import de.studienplaner.service.Sprache;
 import de.studienplaner.service.KlausurGruppen;
 import de.studienplaner.service.LernfreieZeit;
 import de.studienplaner.service.Leistungseinheit;
@@ -156,7 +157,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
                 javafx.scene.control.ButtonBar.ButtonData.OTHER);
         javafx.scene.control.ButtonType neu = new javafx.scene.control.ButtonType(LernplanText.KONFLIKT_NEU,
                 javafx.scene.control.ButtonBar.ButtonData.OTHER);
-        javafx.scene.control.ButtonType abbrechen = new javafx.scene.control.ButtonType("Abbrechen",
+        javafx.scene.control.ButtonType abbrechen = new javafx.scene.control.ButtonType(Sprache.t("Abbrechen", "Cancel"),
                 javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE);
         javafx.scene.control.Alert dialog = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.CONFIRMATION,
                 LernplanText.konfliktText(semester), bearbeiten, neu, abbrechen);
@@ -457,7 +458,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         try {
             service.speichern(profilId, entwurf, null);
         } catch (RuntimeException fehler) {
-            FehlerKonzept.amKnopf(fehler.getMessage() == null ? "Der Lernplan konnte nicht gespeichert werden."
+            FehlerKonzept.amKnopf(fehler.getMessage() == null ? Sprache.t("Der Lernplan konnte nicht gespeichert werden.", "The study plan could not be saved.")
                     : fehler.getMessage(), fuss == null ? null : fuss.weiter());
             return false;
         }
@@ -475,7 +476,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         schritte.aktualisieren(aktuell, i -> i < aktuell, this::sperrGrund, LernplanText::schrittText);
         Runnable zuruecksetzen = aktuell == 0 ? null : () -> geheZu(aktuell - 1);
         boolean letzter = aktuell == LernplanText.SCHRITTE.size() - 1;
-        fuss = ImportFuss.bauen(letzter ? LernplanText.SPEICHERN : "Weiter", zuruecksetzen, letzter ? this::speichern : () -> geheZu(aktuell + 1),
+        fuss = ImportFuss.bauen(letzter ? LernplanText.SPEICHERN : Sprache.t("Weiter", "Next"), zuruecksetzen, letzter ? this::speichern : () -> geheZu(aktuell + 1),
                 zurueck);
         ImportFuss.weiterSetzen(fuss.weiter(), letzter ? sperrGrund(aktuell) : sperrGrund(aktuell + 1));
         setBottom(fuss.fuss());
@@ -1463,7 +1464,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
 
     @Override
     public String beschreibung() {
-        return entwurf.name() == null || entwurf.name().isBlank() ? "Lernplan " + entwurf.semester().text() : entwurf.name().strip();
+        return entwurf.name() == null || entwurf.name().isBlank() ? Sprache.t("Lernplan ", "Study plan ") + entwurf.semester().text() : entwurf.name().strip();
     }
 
     @Override

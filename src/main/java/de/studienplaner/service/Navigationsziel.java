@@ -9,37 +9,37 @@ package de.studienplaner.service;
 public enum Navigationsziel {
     MENUE(NavigationText.MENUE, true),
     // Runde 15b: jede Gruppe der Leiste öffnet ihre Bereichs-Übersicht (Lifestyle: LIFESTYLE)
-    STUDIUM_UEBERSICHT("Übersicht", true),
-    PLANUNG_UEBERSICHT("Übersicht", true),
-    ARBEIT_UEBERSICHT("Übersicht", true),
-    MODULBEREICHE("Modulbereiche", true),
-    MODULE("Module", true),
-    KLAUSUREN("Klausurübersicht", true),
-    PROGNOSE("Prognose", true),
-    PLANER("Klausur-Planer", true),
-    KALENDER("Kalender", true),
-    LERNPLANER("Lern-Planer", true),
-    SEMESTERPLANER("Semester-Planer", true),
-    ARBEIT_EINSAETZE("Einsätze", true),
-    ARBEIT_JOBPROFILE("Job-Profile", true),
-    ARBEIT_STUNDENKONTO("Stundenkonto", true),
-    NOTIZEN("Notizen", true),
-    LERN_TIMER("Lern-Timer", true),
-    LIFESTYLE("Übersicht", true), // Runde 9: erster Punkt im Bereich Lifestyle
-    GEWICHT("Gewicht", true),
-    SCHLAF("Schlaf", true),
-    FITNESS("Sport", true),
-    KOERPER("Körper", true),
-    ERNAEHRUNG("Ernährung", true),
-    FINANZEN("Finanzen", true),
+    STUDIUM_UEBERSICHT(Sprache.t("Übersicht", "Overview"), true),
+    PLANUNG_UEBERSICHT(Sprache.t("Übersicht", "Overview"), true),
+    ARBEIT_UEBERSICHT(Sprache.t("Übersicht", "Overview"), true),
+    MODULBEREICHE(Sprache.t("Modulbereiche", "Module areas"), true),
+    MODULE(Sprache.t("Module", "Modules"), true),
+    KLAUSUREN(Sprache.t("Klausurübersicht", "Exam overview"), true),
+    PROGNOSE(Sprache.t("Prognose", "Forecast"), true),
+    PLANER(Sprache.t("Klausur-Planer", "Exam planner"), true),
+    KALENDER(Sprache.t("Kalender", "Calendar"), true),
+    LERNPLANER(Sprache.t("Lern-Planer", "Study planner"), true),
+    SEMESTERPLANER(Sprache.t("Semester-Planer", "Semester planner"), true),
+    ARBEIT_EINSAETZE(Sprache.t("Einsätze", "Shifts"), true),
+    ARBEIT_JOBPROFILE(Sprache.t("Job-Profile", "Job profiles"), true),
+    ARBEIT_STUNDENKONTO(Sprache.t("Stundenkonto", "Hour balance"), true),
+    NOTIZEN(Sprache.t("Notizen", "Notes"), true),
+    LERN_TIMER(Sprache.t("Lern-Timer", "Study timer"), true),
+    LIFESTYLE(Sprache.t("Übersicht", "Overview"), true), // Runde 9: erster Punkt im Bereich Lifestyle
+    GEWICHT(Sprache.t("Gewicht", "Weight"), true),
+    SCHLAF(Sprache.t("Schlaf", "Sleep"), true),
+    FITNESS(Sprache.t("Sport", "Sports"), true),
+    KOERPER(Sprache.t("Körper", "Body"), true),
+    ERNAEHRUNG(Sprache.t("Ernährung", "Nutrition"), true),
+    FINANZEN(Sprache.t("Finanzen", "Finances"), true),
     // Runde 15: Bereich Karriere (Gruppe Arbeit)
-    BEWERBUNGEN("Bewerbungen", true),
-    ZIELE("Ziele", true), // Runde 15: Ziele und Gewohnheiten (Gruppe Planung)
-    JAHRESRUECKBLICK("Dein Jahr", true), // Runde 15: Rückblick, aus dem Profil erreichbar
-    OPTIONEN("Einstellungen", true),
-    PROFIL_BEARBEITEN("Profil ansehen", true), // Runde 15: Text „Profil ansehen“, Name bleibt
-    KLAUSUR_IMPORT("Klausur-Termin-Import", true),
-    ICS_IMPORT("Kalender-Import (ICS)", true);
+    BEWERBUNGEN(Sprache.t("Bewerbungen", "Applications"), true),
+    ZIELE(Sprache.t("Ziele", "Goals"), true), // Runde 15: Ziele und Gewohnheiten (Gruppe Planung)
+    JAHRESRUECKBLICK(Sprache.t("Dein Jahr", "Your year"), true), // Runde 15: Rückblick, aus dem Profil erreichbar
+    OPTIONEN(Sprache.t("Einstellungen", "Settings"), true),
+    PROFIL_BEARBEITEN(Sprache.t("Profil ansehen", "View profile"), true), // Runde 15: Text „Profil ansehen“, Name bleibt
+    KLAUSUR_IMPORT(Sprache.t("Klausur-Termin-Import", "Exam date import"), true),
+    ICS_IMPORT(Sprache.t("Kalender-Import (ICS)", "Calendar import (ICS)"), true);
 
     private final String titel;
     private final boolean gebaut;

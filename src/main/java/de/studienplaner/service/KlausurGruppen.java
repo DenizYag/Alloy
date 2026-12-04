@@ -27,7 +27,7 @@ public final class KlausurGruppen {
     }
 
     /** Text der Kopfzeile ohne Semester. */
-    public static final String OHNE_SEMESTER = "Ohne Semester";
+    public static final String OHNE_SEMESTER = Sprache.t("Ohne Semester", "No semester");
 
     private KlausurGruppen() {
     }
@@ -78,8 +78,8 @@ public final class KlausurGruppen {
     /** "S3 WiSe 26/27", mit Zusatz " · abgeschlossen" (kleiner als das aktuelle Semester) bzw. " · aktuell" (das aktuelle). */
     public static String kopfText(int semester, int aktuellesSemester, LocalDate heute) {
         String zusatz = switch (stand(semester, aktuellesSemester)) {
-            case ABGESCHLOSSEN -> " · abgeschlossen";
-            case AKTUELL -> " · aktuell";
+            case ABGESCHLOSSEN -> Sprache.t(" · abgeschlossen", " · completed");
+            case AKTUELL -> Sprache.t(" · aktuell", " · current");
             default -> "";
         };
         return SemesterName.name(semester, aktuellesSemester, heute) + zusatz;

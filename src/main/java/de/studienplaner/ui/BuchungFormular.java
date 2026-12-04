@@ -6,6 +6,7 @@ import de.studienplaner.service.JobService;
 import de.studienplaner.service.JobService.BuchungEingabe;
 import de.studienplaner.service.JobService.BuchungZeile;
 import de.studienplaner.service.Stundenkonto;
+import de.studienplaner.service.Sprache;
 import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
@@ -72,16 +73,16 @@ final class BuchungFormular extends VBox implements TrackerFormular {
             }
         });
         grund.setMaxWidth(Double.MAX_VALUE);
-        stunden.setPromptText("z. B. 8");
-        Formularbausteine.optional(kommentar, "Höchstens 100 Zeichen.");
+        stunden.setPromptText(Sprache.t("z. B. 8", "e.g. 8"));
+        Formularbausteine.optional(kommentar, Sprache.t("Höchstens 100 Zeichen.", "At most 100 characters."));
         grundHinweis.setWrapText(true);
 
-        HBox knoepfe = Formularbausteine.formularKnoepfe(bearbeitet == null ? "Speichern" : "Aktualisieren",
-                this::speichern, beiAbbrechen, bearbeitet == null ? null : loeschenFrage, "Buchung löschen", null);
+        HBox knoepfe = Formularbausteine.formularKnoepfe(bearbeitet == null ? Sprache.t("Speichern", "Save") : Sprache.t("Aktualisieren", "Update"),
+                this::speichern, beiAbbrechen, bearbeitet == null ? null : loeschenFrage, Sprache.t("Buchung löschen", "Delete entry"), null);
         speichernKnopf = Formularbausteine.speichernKnopf(knoepfe);
-        getChildren().addAll(Formularbausteine.ueberschrift(bearbeitet == null ? "Buchung hinzufügen" : "Buchung bearbeiten"),
-                Formularbausteine.grauerText(jobName), feld("Datum", datum), feld("Grund", grund),
-                feld("Stunden", stunden), grundHinweis, feld("Kommentar", kommentar), knoepfe);
+        getChildren().addAll(Formularbausteine.ueberschrift(bearbeitet == null ? Sprache.t("Buchung hinzufügen", "Add entry") : Sprache.t("Buchung bearbeiten", "Edit entry")),
+                Formularbausteine.grauerText(jobName), feld(Sprache.t("Datum", "Date"), datum), feld(Sprache.t("Grund", "Reason"), grund),
+                feld(Sprache.t("Stunden", "Hours"), stunden), grundHinweis, feld(Sprache.t("Kommentar", "Comment"), kommentar), knoepfe);
 
         if (bearbeitet == null) {
             KalenderFormular.datumSetzen(datum, vorschlag);
@@ -103,15 +104,16 @@ final class BuchungFormular extends VBox implements TrackerFormular {
     private void hinweisSetzen() {
         BuchungsGrund g = grund.getValue();
         grundHinweis.setText(g == null ? "" : g.istNurGutschrift()
-                ? g.getAnzeigename() + ": Gib positive Stunden ein, der Tag zählt wie gearbeitet."
-                : "Sonstiges: Plus erhöht, Minus senkt den Saldo des Monats (z. B. −2 für einen Abzug).");
+                ? g.getAnzeigename() + Sprache.t(": Gib positive Stunden ein, der Tag zählt wie gearbeitet.", ": Enter positive hours, the day counts as worked.")
+                : Sprache.t("Sonstiges: Plus erhöht, Minus senkt den Saldo des Monats (z. B. −2 für einen Abzug).",
+                        "Other: plus raises, minus lowers the month's balance (e.g. −2 for a deduction)."));
     }
 
     /** Was fehlt oder kein Datum ist, in der Reihenfolge des Formulars (Feld und Satz für die Blase). */
     private List<Sprechblase.Ziel> fehler() {
         List<Sprechblase.Ziel> ziele = new java.util.ArrayList<>(Pflichtfelder.ziele(
-                Pflichtfelder.Pflichtfeld.eingabe("Datum", datum.getEditor().getText(), datum),
-                Pflichtfelder.Pflichtfeld.eingabe("Stunden", stunden.getText(), stunden)));
+                Pflichtfelder.Pflichtfeld.eingabe(Sprache.t("Datum", "Date"), datum.getEditor().getText(), datum),
+                Pflichtfelder.Pflichtfeld.eingabe(Sprache.t("Stunden", "Hours"), stunden.getText(), stunden)));
         Sprechblase.Ziel ungueltig = FehlerKonzept.datumZiel(datum);
         if (ungueltig != null) {
             ziele.add(0, ungueltig);
@@ -156,7 +158,7 @@ final class BuchungFormular extends VBox implements TrackerFormular {
         try {
             LocalDate tag = Datumsformat.datumLesen(datum.getEditor().getText());
             BigDecimal wert = ArbeitRechnung.zahlLesen(stunden.getText(), true,
-                    "Bitte gib die Stunden als Zahl ein, zum Beispiel 8 oder -2,5.");
+                    Sprache.t("Bitte gib die Stunden als Zahl ein, zum Beispiel 8 oder -2,5.", "Please enter the hours as a number, for example 8 or -2.5."));
             BuchungEingabe eingabe = new BuchungEingabe(tag, grund.getValue(), wert, kommentar.getText());
             if (bearbeitet == null) {
                 service.buchungAnlegen(jobId, eingabe);
@@ -164,9 +166,12 @@ final class BuchungFormular extends VBox implements TrackerFormular {
                 service.buchungAendern(bearbeitet.id(), eingabe);
             }
             gespeicherterMonat = YearMonth.from(tag);
-            nachSpeichern.accept("Buchung " + grund.getValue().getAnzeigename() + " "
-                    + Stundenkonto.vorzeichenText(Stundenkonto.minuten(wert)) + " am " + Datumsformat.datum(tag)
-                    + (bearbeitet == null ? " gespeichert." : " geändert."));
+            String vz = Stundenkonto.vorzeichenText(Stundenkonto.minuten(wert));
+            nachSpeichern.accept(Sprache.englisch()
+                    ? "Entry " + grund.getValue().getAnzeigename() + " " + vz + " on " + Datumsformat.datum(tag)
+                            + (bearbeitet == null ? " saved." : " changed.")
+                    : "Buchung " + grund.getValue().getAnzeigename() + " " + vz + " am " + Datumsformat.datum(tag)
+                            + (bearbeitet == null ? " gespeichert." : " geändert."));
             return true;
         } catch (IllegalArgumentException fehler) {
             FehlerKonzept.amKnopf(fehler.getMessage(), speichernKnopf);

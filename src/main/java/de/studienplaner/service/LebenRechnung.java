@@ -26,7 +26,7 @@ public final class LebenRechnung {
     // ---------------------------------------------------------------- Körper
 
     public enum Geschlecht {
-        MAENNLICH("männlich", 5), WEIBLICH("weiblich", -161), DIVERS("divers", -78);
+        MAENNLICH(Sprache.t("männlich", "male"), 5), WEIBLICH(Sprache.t("weiblich", "female"), -161), DIVERS(Sprache.t("divers", "diverse"), -78);
 
         private final String text;
         private final int konstante;
@@ -43,8 +43,11 @@ public final class LebenRechnung {
 
     /** Aktivitätsfaktoren (übliche Werte zum Gesamtumsatz). */
     public enum Aktivitaet {
-        KAUM(1.2, "Kaum Bewegung (Sitzen)"), LEICHT(1.375, "Leicht aktiv (1 bis 3 Tage Sport)"), MAESSIG(1.55, "Mäßig aktiv (3 bis 5 Tage Sport)"),
-        SEHR(1.725, "Sehr aktiv (6 bis 7 Tage Sport)"), EXTREM(1.9, "Extrem aktiv (körperliche Arbeit und Sport)");
+        KAUM(1.2, Sprache.t("Kaum Bewegung (Sitzen)", "Hardly any movement (sitting)")),
+        LEICHT(1.375, Sprache.t("Leicht aktiv (1 bis 3 Tage Sport)", "Lightly active (1 to 3 days of sport)")),
+        MAESSIG(1.55, Sprache.t("Mäßig aktiv (3 bis 5 Tage Sport)", "Moderately active (3 to 5 days of sport)")),
+        SEHR(1.725, Sprache.t("Sehr aktiv (6 bis 7 Tage Sport)", "Very active (6 to 7 days of sport)")),
+        EXTREM(1.9, Sprache.t("Extrem aktiv (körperliche Arbeit und Sport)", "Extremely active (physical work and sport)"));
 
         private final double faktor;
         private final String text;
@@ -72,18 +75,18 @@ public final class LebenRechnung {
     /** WHO-Einstufung des BMI (Erwachsene). */
     public static String whoEinstufung(double bmi) {
         if (bmi < 18.5) {
-            return "Untergewicht";
+            return Sprache.t("Untergewicht", "Underweight");
         }
         if (bmi < 25) {
-            return "Normalgewicht";
+            return Sprache.t("Normalgewicht", "Normal weight");
         }
         if (bmi < 30) {
-            return "Präadipositas";
+            return Sprache.t("Präadipositas", "Pre-obesity");
         }
         if (bmi < 35) {
-            return "Adipositas Grad I";
+            return Sprache.t("Adipositas Grad I", "Obesity class I");
         }
-        return bmi < 40 ? "Adipositas Grad II" : "Adipositas Grad III";
+        return bmi < 40 ? Sprache.t("Adipositas Grad II", "Obesity class II") : Sprache.t("Adipositas Grad III", "Obesity class III");
     }
 
     /** Grundumsatz nach Mifflin-St Jeor in kcal pro Tag: 10 × kg + 6,25 × cm − 5 × Jahre + Konstante (männlich +5, weiblich −161). */
@@ -103,8 +106,8 @@ public final class LebenRechnung {
 
     public record Gewicht(LocalDate datum, double kg) { }
 
-    public static final String GEWICHT_FEHLER = "Ein Gewicht unter 30 oder über 300 kg ist nicht möglich.";
-    public static final String GROESSE_FEHLER = "Die Größe liegt zwischen 100 und 250 cm.";
+    public static final String GEWICHT_FEHLER = Sprache.t("Ein Gewicht unter 30 oder über 300 kg ist nicht möglich.", "A weight below 30 or above 300 kg is not possible.");
+    public static final String GROESSE_FEHLER = Sprache.t("Die Größe liegt zwischen 100 und 250 cm.", "The height is between 100 and 250 cm.");
 
     /** Unmöglich: unter 30 oder über 300 kg (wird nicht gespeichert). Gilt auch für das Zielgewicht (P6: eine Stelle für Dienst und Stammdaten). */
     public static Optional<String> gewichtFehler(double kg) {
@@ -120,7 +123,8 @@ public final class LebenRechnung {
     public static Optional<String> gewichtHinweis(List<Gewicht> liste, LocalDate datum, double kg) {
         return liste.stream().filter(g -> g.datum().isBefore(datum)).max(Comparator.comparing(Gewicht::datum))
                 .filter(g -> Math.abs(g.kg() - kg) > KG_SPRUNG)
-                .map(g -> "Das sind " + zahl(Math.abs(g.kg() - kg), 1) + " kg Unterschied zum letzten Eintrag. Stimmt der Wert?");
+                .map(g -> Sprache.t("Das sind " + zahl(Math.abs(g.kg() - kg), 1) + " kg Unterschied zum letzten Eintrag. Stimmt der Wert?",
+                        "That is " + zahl(Math.abs(g.kg() - kg), 1) + " kg difference from the last entry. Is the value correct?"));
     }
 
     /** Mittel der Einträge der 7 Tage bis einschließlich {@code tag}; leer ohne Einträge. */
@@ -178,7 +182,8 @@ public final class LebenRechnung {
     }
 
     public static String regelmaessigkeit(int streuungMinuten) {
-        return streuungMinuten <= 30 ? "Regelmäßig" : streuungMinuten <= 60 ? "Etwas schwankend" : "Unregelmäßig";
+        return streuungMinuten <= 30 ? Sprache.t("Regelmäßig", "Regular") : streuungMinuten <= 60 ? Sprache.t("Etwas schwankend", "Somewhat varying")
+                : Sprache.t("Unregelmäßig", "Irregular");
     }
 
     // ---------------------------------------------------------------- Fitness
@@ -267,11 +272,12 @@ public final class LebenRechnung {
             return "";
         }
         Punkt letzter = verlauf.get(verlauf.size() - 1);
-        String text = uebung + ": zuletzt bis " + zahl(letzter.bestesKg(), 1) + " kg. Daraus geschätzt schaffst du eine Wiederholung mit etwa "
-                + zahl(letzter.e1rm(), 0) + " kg.";
+        String text = Sprache.t(uebung + ": zuletzt bis " + zahl(letzter.bestesKg(), 1) + " kg. Daraus geschätzt schaffst du eine Wiederholung mit etwa "
+                + zahl(letzter.e1rm(), 0) + " kg.", uebung + ": most recently up to " + zahl(letzter.bestesKg(), 1)
+                + " kg. From that, you can estimate one repetition at about " + zahl(letzter.e1rm(), 0) + " kg.");
         if (verlauf.size() > 1) {
             double d = letzter.e1rm() - verlauf.get(0).e1rm();
-            text += " Seit dem " + verlauf.get(0).datum().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.")) + ": "
+            text += Sprache.t(" Seit dem ", " Since ") + verlauf.get(0).datum().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.")) + ": "
                     + (d >= 0 ? "+" : "−") + zahl(Math.abs(d), 1) + " kg " + (d > 0 ? "▲" : d < 0 ? "▼" : "");
         }
         return text.strip();
@@ -320,12 +326,12 @@ public final class LebenRechnung {
     /** Beschriftung einer Woche: „KW 1“ und darunter „28.12.–03.01.“ (Kalenderwoche nach ISO, Montag bis Sonntag). */
     public static String wochenText(LocalDate montag) {
         java.time.format.DateTimeFormatter tag = java.time.format.DateTimeFormatter.ofPattern("dd.MM.");
-        return "KW " + montag.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR) + "\n" + tag.format(montag) + "–" + tag.format(montag.plusDays(6));
+        return Sprache.t("KW ", "Wk ") + montag.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR) + "\n" + tag.format(montag) + "–" + tag.format(montag.plusDays(6));
     }
 
     /** Nur „KW 46“ (für schmale Diagramme; die Tage stehen im Tooltip). */
     public static String kw(LocalDate montag) {
-        return "KW " + montag.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR);
+        return Sprache.t("KW ", "Wk ") + montag.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR);
     }
 
     /** Ausgleichsgerade durch die Punkte (Tag → Wert): Werte der Geraden am ersten und letzten Tag; leer bei weniger als zwei Tagen. */
@@ -377,7 +383,7 @@ public final class LebenRechnung {
     }
 
     /** P7: Fehler, wenn „Läuft bis“ vor dem ersten Monat liegt. */
-    public static final String ABO_ENDE_ZU_FRUEH = "„Läuft bis“ liegt vor dem ersten Monat.";
+    public static final String ABO_ENDE_ZU_FRUEH = Sprache.t("„Läuft bis“ liegt vor dem ersten Monat.", "“Runs until” is before the first month.");
 
     /**
      * P7: Die EINE Regel der Ausrollung (Monatsansicht, Steuer, Prognose, Muster): Eine Buchung zählt in ihrem eigenen Monat; eine monatliche

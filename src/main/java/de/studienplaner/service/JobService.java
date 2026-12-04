@@ -58,7 +58,8 @@ public class JobService {
 
     public static final String ZUKUNFT_TERMIN = StatusRegeln.ZUKUNFT_EINSATZ;
     public static final String JOB_HAT_TERMINE =
-            "Zu diesem Job-Profil gibt es noch Einsätze. Beende das Job-Profil stattdessen mit einem Enddatum.";
+            Sprache.t("Zu diesem Job-Profil gibt es noch Einsätze. Beende das Job-Profil stattdessen mit einem Enddatum.",
+                    "This job profile still has shifts. End the job profile with an end date instead.");
 
     private final JobRepository jobRepository;
     private final KalendereintragRepository eintragRepository;
@@ -286,7 +287,7 @@ public class JobService {
 
         /** "Verschoben, ursprünglich Mo 05.10." für den Tooltip der Datumszelle; null, wenn nicht verschoben. */
         public String verschobenText() {
-            return verschoben() ? "Verschoben, ursprünglich " + KalenderText.kurz(ursprung.getDayOfWeek()) + " "
+            return verschoben() ? Sprache.t("Verschoben, ursprünglich ", "Moved, originally ") + KalenderText.kurz(ursprung.getDayOfWeek()) + " "
                     + String.format("%02d.%02d.", ursprung.getDayOfMonth(), ursprung.getMonthValue()) : null;
         }
 
@@ -295,7 +296,7 @@ public class JobService {
             if (titel != null && !titel.isBlank()) {
                 return titel;
             }
-            return jobName != null ? jobName : "Arbeit";
+            return jobName != null ? jobName : Sprache.t("Arbeit", "Work");
         }
 
         /** Ausgefallen: durchgestrichen und gedämpft, zählt nirgends. */
@@ -333,7 +334,7 @@ public class JobService {
 
         /** Ist das die Kopfzeile des laufenden Monats ("Oktober 2026 · aktuell", hellblau)? */
         public boolean kopfAktuell() {
-            return istKopf() && !trenner && titel != null && titel.endsWith("· aktuell");
+            return istKopf() && !trenner && titel != null && (titel.endsWith("· aktuell") || titel.endsWith("· current")); // beide Sprachen: Kopfzeile kommt aus VormonatsOffen
         }
 
         /** Eindeutiger Schlüssel der Zeile (für Auswahl und Bearbeiten). */
@@ -354,7 +355,7 @@ public class JobService {
 
         /** Der volle Name der Monatszeile mit Monat und Jahr ("Gehalt Oktober 2026") für Tooltips; der Titel ist nur "Gehalt" bzw. "Lohn". */
         public String monatsName() {
-            return (gehaltJob ? "Gehalt " : "Lohn ") + ArbeitRechnung.monatText(monat);
+            return (gehaltJob ? Sprache.t("Gehalt ", "Salary ") : Sprache.t("Lohn ", "Wage ")) + ArbeitRechnung.monatText(monat);
         }
 
         /** Das Datum der Monatszeile: "Erhalten am"; null bei Geplant. */
@@ -372,7 +373,7 @@ public class JobService {
 
         /** "Saldo +2,50 h" in der Monatszeile eines abgeschlossenen Monats mit Stundenkonto; sonst "–". */
         public String saldoText() {
-            return saldoMinuten == null ? "–" : "Saldo " + Stundenkonto.vorzeichenText(saldoMinuten);
+            return saldoMinuten == null ? "–" : Sprache.t("Saldo ", "Balance ") + Stundenkonto.vorzeichenText(saldoMinuten);
         }
 
         /** "31,25 €" oder "–". */
@@ -490,7 +491,7 @@ public class JobService {
 
     public JobZeile jobAnlegen(Long studiengangId, JobEingabe e) {
         Studiengang studiengang = studiengangRepository.findById(studiengangId)
-                .orElseThrow(() -> new IllegalArgumentException("Das Profil wurde nicht gefunden."));
+                .orElseThrow(() -> new IllegalArgumentException(Sprache.t("Das Profil wurde nicht gefunden.", "The profile was not found.")));
         pruefen(studiengangId, null, e);
         Job job = new Job(studiengang, e.name().strip(), e.verguetung(), e.seit());
         uebernehmen(job, e);
@@ -524,43 +525,44 @@ public class JobService {
     }
 
     private Job jobLaden(Long id) {
-        return jobRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Das Job-Profil wurde nicht gefunden."));
+        return jobRepository.findById(id).orElseThrow(() -> new IllegalArgumentException(Sprache.t("Das Job-Profil wurde nicht gefunden.", "The job profile was not found.")));
     }
 
     private void pruefen(Long studiengangId, Long eigeneId, JobEingabe e) {
         if (e.name() == null || e.name().isBlank()) {
-            throw new IllegalArgumentException("Gib einen Namen ein.");
+            throw new IllegalArgumentException(Sprache.t("Gib einen Namen ein.", "Enter a name."));
         }
         if (e.name().strip().length() > Job.MAX_NAME_LAENGE) {
-            throw new IllegalArgumentException("Der Name darf höchstens " + Job.MAX_NAME_LAENGE + " Zeichen haben.");
+            throw new IllegalArgumentException(Sprache.t("Der Name darf höchstens " + Job.MAX_NAME_LAENGE + " Zeichen haben.",
+                    "The name may have at most " + Job.MAX_NAME_LAENGE + " characters."));
         }
         var gleicherName = jobRepository.findByStudiengangIdAndNameIgnoreCase(studiengangId, e.name().strip());
         if (gleicherName.isPresent() && !gleicherName.get().getId().equals(eigeneId)) {
-            throw new IllegalArgumentException("Ein Job-Profil mit diesem Namen gibt es schon.");
+            throw new IllegalArgumentException(Sprache.t("Ein Job-Profil mit diesem Namen gibt es schon.", "A job profile with this name already exists."));
         }
         if (e.arbeitgeber() != null && e.arbeitgeber().strip().length() > Job.MAX_ARBEITGEBER_LAENGE) {
-            throw new IllegalArgumentException("Der Arbeitgeber darf höchstens " + Job.MAX_ARBEITGEBER_LAENGE
-                    + " Zeichen haben.");
+            throw new IllegalArgumentException(Sprache.t("Der Arbeitgeber darf höchstens " + Job.MAX_ARBEITGEBER_LAENGE
+                    + " Zeichen haben.", "The employer may have at most " + Job.MAX_ARBEITGEBER_LAENGE + " characters."));
         }
         if (e.verguetung() == null) {
-            throw new IllegalArgumentException("Wähle die Vergütung.");
+            throw new IllegalArgumentException(Sprache.t("Wähle die Vergütung.", "Choose the pay type."));
         }
         // Pflicht sind Name, Arbeitgeber, Vergütung und Betrag; "Beschäftigt seit" ist freiwillig.
         if (e.arbeitgeber() == null || e.arbeitgeber().isBlank()) {
-            throw new IllegalArgumentException("Gib den Arbeitgeber ein.");
+            throw new IllegalArgumentException(Sprache.t("Gib den Arbeitgeber ein.", "Enter the employer."));
         }
         if (e.seit() != null && e.bis() != null && e.bis().isBefore(e.seit())) {
-            throw new IllegalArgumentException("Das Ende darf nicht vor dem Beginn liegen.");
+            throw new IllegalArgumentException(Sprache.t("Das Ende darf nicht vor dem Beginn liegen.", "The end must not be before the start."));
         }
         if (e.verguetung() == Verguetung.LOHN) {
-            betragPruefen(e.stundenlohn(), "Der Betrag muss größer als 0 sein.");
+            betragPruefen(e.stundenlohn(), Sprache.t("Der Betrag muss größer als 0 sein.", "The amount must be greater than 0."));
             if (e.einheitMinuten() != null && (e.einheitMinuten() < 1 || e.einheitMinuten() > 1440)) {
-                throw new IllegalArgumentException("Die Einheit muss zwischen 1 und 1440 Minuten liegen.");
+                throw new IllegalArgumentException(Sprache.t("Die Einheit muss zwischen 1 und 1440 Minuten liegen.", "The unit must be between 1 and 1440 minutes."));
             }
         } else if (e.gehaltsart() != null && e.gehaltsart().hatStundenlohn()) {
-            betragPruefen(e.monatsgehalt(), "Der Stundenlohn muss größer als 0 sein.");
+            betragPruefen(e.monatsgehalt(), Sprache.t("Der Stundenlohn muss größer als 0 sein.", "The hourly wage must be greater than 0."));
         } else {
-            betragPruefen(e.monatsgehalt(), "Das Monatsgehalt muss größer als 0 sein.");
+            betragPruefen(e.monatsgehalt(), Sprache.t("Das Monatsgehalt muss größer als 0 sein.", "The monthly salary must be greater than 0."));
         }
         if (e.verguetung() == Verguetung.GEHALT && e.gehaltsart() != Gehaltsart.NACH_STUNDEN) {
             stundenkontoPruefen(e);
@@ -572,21 +574,22 @@ public class JobService {
         boolean hatZeit = e.zeitVon() != null || e.zeitBis() != null;
         if (hatTage || hatZeit) {
             if (!hatTage) {
-                throw new IllegalArgumentException("Wähle mindestens einen Wochentag.");
+                throw new IllegalArgumentException(Sprache.t("Wähle mindestens einen Wochentag.", "Choose at least one weekday."));
             }
             if (e.zeitVon() == null || e.zeitBis() == null) {
-                throw new IllegalArgumentException("Gib Beginn und Ende der festen Zeiten an.");
+                throw new IllegalArgumentException(Sprache.t("Gib Beginn und Ende der festen Zeiten an.", "Enter the start and end of the fixed times."));
             }
             if (ArbeitRechnung.minuten(e.zeitVon(), e.zeitBis()) == 0) { // P7: Ende vor Beginn ist eine Nachtschicht, nur gleich ist ungültig
                 throw new IllegalArgumentException(ArbeitRechnung.ENDE_GLEICH_BEGINN);
             }
         }
         if (e.ort() != null && e.ort().strip().length() > Job.MAX_ORT_LAENGE) {
-            throw new IllegalArgumentException("Der Ort darf höchstens " + Job.MAX_ORT_LAENGE + " Zeichen haben.");
+            throw new IllegalArgumentException(Sprache.t("Der Ort darf höchstens " + Job.MAX_ORT_LAENGE + " Zeichen haben.",
+                    "The location may have at most " + Job.MAX_ORT_LAENGE + " characters."));
         }
         if (e.kommentar() != null && e.kommentar().strip().length() > Job.MAX_KOMMENTAR_LAENGE) {
-            throw new IllegalArgumentException("Der Kommentar darf höchstens " + Job.MAX_KOMMENTAR_LAENGE
-                    + " Zeichen haben.");
+            throw new IllegalArgumentException(Sprache.t("Der Kommentar darf höchstens " + Job.MAX_KOMMENTAR_LAENGE
+                    + " Zeichen haben.", "The comment may have at most " + Job.MAX_KOMMENTAR_LAENGE + " characters."));
         }
     }
 
@@ -595,25 +598,26 @@ public class JobService {
         BigDecimal soll = e.sollStundenProWoche();
         if (soll == null) {
             if (e.gehaltsart() == Gehaltsart.NACH_SOLL_STUNDEN) {
-                throw new IllegalArgumentException("Gib die vereinbarten Stunden pro Woche ein.");
+                throw new IllegalArgumentException(Sprache.t("Gib die vereinbarten Stunden pro Woche ein.", "Enter the agreed hours per week."));
             }
             return;
         }
         if (soll.signum() <= 0 || soll.compareTo(BigDecimal.valueOf(168)) > 0) {
-            throw new IllegalArgumentException("Die vereinbarten Stunden pro Woche müssen zwischen 0 und 168 liegen.");
+            throw new IllegalArgumentException(Sprache.t("Die vereinbarten Stunden pro Woche müssen zwischen 0 und 168 liegen.",
+                    "The agreed hours per week must be between 0 and 168."));
         }
         zweiStellenPruefen(soll);
         BigDecimal wochen = e.wochenProMonat();
         if (wochen != null) {
             if (wochen.signum() <= 0 || wochen.compareTo(BigDecimal.valueOf(5)) > 0) {
-                throw new IllegalArgumentException("Wochen pro Monat müssen zwischen 0 und 5 liegen.");
+                throw new IllegalArgumentException(Sprache.t("Wochen pro Monat müssen zwischen 0 und 5 liegen.", "Weeks per month must be between 0 and 5."));
             }
             zweiStellenPruefen(wochen);
         }
         BigDecimal start = e.startsaldoStunden();
         if (start != null) {
             if (start.abs().compareTo(BigDecimal.valueOf(10000)) >= 0) {
-                throw new IllegalArgumentException("Der Startsaldo ist zu groß.");
+                throw new IllegalArgumentException(Sprache.t("Der Startsaldo ist zu groß.", "The starting balance is too large."));
             }
             zweiStellenPruefen(start);
         }
@@ -621,7 +625,7 @@ public class JobService {
 
     private static void zweiStellenPruefen(BigDecimal wert) {
         if (wert.stripTrailingZeros().scale() > 2) {
-            throw new IllegalArgumentException("Bitte höchstens zwei Nachkommastellen angeben.");
+            throw new IllegalArgumentException(Sprache.t("Bitte höchstens zwei Nachkommastellen angeben.", "Please enter at most two decimal places."));
         }
     }
 
@@ -630,10 +634,10 @@ public class JobService {
             throw new IllegalArgumentException(fehler);
         }
         if (betrag.stripTrailingZeros().scale() > 2) {
-            throw new IllegalArgumentException("Beträge haben höchstens zwei Nachkommastellen.");
+            throw new IllegalArgumentException(Sprache.t("Beträge haben höchstens zwei Nachkommastellen.", "Amounts have at most two decimal places."));
         }
         if (betrag.compareTo(HOECHSTBETRAG) >= 0) {
-            throw new IllegalArgumentException("Der Betrag ist zu groß.");
+            throw new IllegalArgumentException(Sprache.t("Der Betrag ist zu groß.", "The amount is too large."));
         }
     }
 
@@ -695,30 +699,31 @@ public class JobService {
         if (j.getVerguetung() == Verguetung.LOHN) {
             Integer einheit = j.getEinheitMinuten();
             return ArbeitRechnung.geld(j.getStundenlohn()) + " / "
-                    + (einheit == null || einheit == 60 ? "Std." : einheit + " Min.");
+                    + (einheit == null || einheit == 60 ? Sprache.t("Std.", "hr") : einheit + " " + Sprache.t("Min.", "min"));
         }
-        return ArbeitRechnung.geld(j.getMonatsgehalt()) + (j.getGehaltsart().hatStundenlohn() ? " / Std." : " / Monat");
+        return ArbeitRechnung.geld(j.getMonatsgehalt()) + (j.getGehaltsart().hatStundenlohn()
+                ? Sprache.t(" / Std.", " / hr") : Sprache.t(" / Monat", " / month"));
     }
 
     /** Der volle Text für Tooltip, Statistik und Meldungen (nennt die Vergütung und die Berechnung ausgeschrieben). */
     static String verguetungVoll(Job j) {
         if (j.getVerguetung() == Verguetung.LOHN) {
             Integer einheit = j.getEinheitMinuten();
-            return Verguetung.LOHN.getAnzeigename() + ": " + ArbeitRechnung.geld(j.getStundenlohn()) + " je "
-                    + (einheit == null || einheit == 60 ? "Stunde" : einheit + " Minuten");
+            return Verguetung.LOHN.getAnzeigename() + ": " + ArbeitRechnung.geld(j.getStundenlohn()) + Sprache.t(" je ", " per ")
+                    + (einheit == null || einheit == 60 ? Sprache.t("Stunde", "hour") : einheit + Sprache.t(" Minuten", " minutes"));
         }
         Gehaltsart art = j.getGehaltsart();
         String text = Verguetung.GEHALT.getAnzeigename() + ", " + art.getAnzeigename() + ": ";
         if (art == Gehaltsart.FEST) {
-            text += ArbeitRechnung.geld(j.getMonatsgehalt()) + " pro Monat";
+            text += ArbeitRechnung.geld(j.getMonatsgehalt()) + Sprache.t(" pro Monat", " per month");
         } else {
-            text += ArbeitRechnung.geld(j.getMonatsgehalt()) + " pro Stunde";
+            text += ArbeitRechnung.geld(j.getMonatsgehalt()) + Sprache.t(" pro Stunde", " per hour");
         }
         if (art == Gehaltsart.NACH_SOLL_STUNDEN) {
-            text += ", " + ArbeitRechnung.geld(ArbeitRechnung.gehaltImMonat(j, null, List.of())) + " pro Monat";
+            text += ", " + ArbeitRechnung.geld(ArbeitRechnung.gehaltImMonat(j, null, List.of())) + Sprache.t(" pro Monat", " per month");
         }
         if (j.hatStundenkonto()) {
-            text += ", " + Stundenkonto.zahlOhneNullen(j.getSollStundenProWoche()) + " Std./Woche vereinbart";
+            text += ", " + Stundenkonto.zahlOhneNullen(j.getSollStundenProWoche()) + Sprache.t(" Std./Woche vereinbart", " hrs/week agreed");
         }
         return text;
     }
@@ -743,14 +748,14 @@ public class JobService {
         LocalDate fruehester = termine.stream().map(Kalendereintrag::getStartdatum).min(LocalDate::compareTo)
                 .orElse(null);
         if (fruehester != null && job.getBeschaeftigtSeit() != null && fruehester.isBefore(job.getBeschaeftigtSeit())) {
-            liste.add(new Warnung(WarnFeld.SEIT, "Es gibt Einsätze vor dem Beginn der Beschäftigung."));
+            liste.add(new Warnung(WarnFeld.SEIT, Sprache.t("Es gibt Einsätze vor dem Beginn der Beschäftigung.", "There are shifts before the start of employment.")));
         }
         if (job.getBeschaeftigtBis() != null) {
             boolean offen = termine.stream().anyMatch(t -> t.getEnddatum() == null);
             LocalDate spaetester = termine.stream().map(Kalendereintrag::getEnddatum)
                     .filter(d -> d != null).max(LocalDate::compareTo).orElse(null);
             if (offen || spaetester != null && spaetester.isAfter(job.getBeschaeftigtBis())) {
-                liste.add(new Warnung(WarnFeld.BIS, "Es gibt Einsätze nach dem Ende der Beschäftigung."));
+                liste.add(new Warnung(WarnFeld.BIS, Sprache.t("Es gibt Einsätze nach dem Ende der Beschäftigung.", "There are shifts after the end of employment.")));
             }
         }
         return liste;
@@ -803,7 +808,7 @@ public class JobService {
                     .max(LocalDate::compareTo).orElse(null);
             StatusDaten daten = new StatusDaten(fertigAm, null, erhaltenAm);
             ergebnis.add(new TerminZeile(true, null, monat.atDay(1), job.getId(), job.getName(),
-                    (gehalt ? "Gehalt" : "Lohn"), null, null, istMinuten, verdienst,
+                    (gehalt ? "Gehalt" : "Lohn"), null, null, istMinuten, verdienst, // bleibt deutsch: UiRegelnTest prüft diesen Quelltext; Tooltip monatsName() ist übersetzt
                     job.getOrt(), status, monat, List.of(), false, gehalt, daten, gehalt ? job.getGehaltsart() : null,
                     gehalt ? abgeschlossenerSaldo(job, monat) : null, null,
                     gehalt ? berechnungText(job, monat, vorkommen) : null));
@@ -905,15 +910,16 @@ public class JobService {
 
     /** Wie sich das Gehalt eines Monats zusammensetzt (Tooltip der Monatszeile); null bei festem Gehalt. */
     private static String berechnungText(Job job, YearMonth monat, List<ArbeitVorkommen> vorkommen) {
-        String lohn = ArbeitRechnung.geld(job.getMonatsgehalt()) + "/Std.";
+        String lohn = ArbeitRechnung.geld(job.getMonatsgehalt()) + Sprache.t("/Std.", "/hr");
         if (job.istGehaltNachSoll()) {
-            return "nach Soll-Stunden: " + Stundenkonto.zahlOhneNullen(job.getSollStundenProWoche()) + " Std./Woche × "
+            return Sprache.t("nach Soll-Stunden: ", "by target hours: ") + Stundenkonto.zahlOhneNullen(job.getSollStundenProWoche())
+                    + Sprache.t(" Std./Woche × ", " hrs/week × ")
                     + Stundenkonto.zahlOhneNullen(job.getWochenProMonat() == null ? Stundenkonto.STANDARD_WOCHEN
                     : job.getWochenProMonat()) + " × " + lohn;
         }
         if (job.istGehaltNachStunden()) {
-            return "nach Ist-Stunden: " + ArbeitRechnung.stundenText(ArbeitRechnung.monatsMinuten(job.getId(), monat,
-                    vorkommen)).replace(" h", " Std.") + " × " + lohn;
+            return Sprache.t("nach Ist-Stunden: ", "by actual hours: ") + ArbeitRechnung.stundenText(ArbeitRechnung.monatsMinuten(job.getId(), monat,
+                    vorkommen)).replace(" h", Sprache.t(" Std.", " hrs")) + " × " + lohn;
         }
         return null;
     }
@@ -980,7 +986,7 @@ public class JobService {
 
     private StundenkontoBuchung buchungLaden(Long id) {
         return buchungRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Die Buchung wurde nicht gefunden."));
+                .orElseThrow(() -> new IllegalArgumentException(Sprache.t("Die Buchung wurde nicht gefunden.", "The entry was not found.")));
     }
 
     /**
@@ -990,37 +996,38 @@ public class JobService {
      */
     private void buchungPruefen(Job job, BuchungEingabe e) {
         if (!job.hatStundenkonto()) {
-            throw new IllegalArgumentException("Dieses Job-Profil hat kein Stundenkonto.");
+            throw new IllegalArgumentException(Sprache.t("Dieses Job-Profil hat kein Stundenkonto.", "This job profile has no hour balance."));
         }
         if (e.datum() == null) {
-            throw new IllegalArgumentException("Gib das Datum ein.");
+            throw new IllegalArgumentException(Sprache.t("Gib das Datum ein.", "Enter the date."));
         }
         if (e.grund() == null) {
-            throw new IllegalArgumentException("Wähle einen Grund.");
+            throw new IllegalArgumentException(Sprache.t("Wähle einen Grund.", "Choose a reason."));
         }
         if (e.stunden() == null) {
-            throw new IllegalArgumentException("Gib die Stunden ein.");
+            throw new IllegalArgumentException(Sprache.t("Gib die Stunden ein.", "Enter the hours."));
         }
         YearMonth monat = YearMonth.from(e.datum());
         if (monat.isAfter(YearMonth.from(kalender.heute()))) {
-            throw new IllegalArgumentException("Für einen künftigen Monat gibt es noch keine Buchung.");
+            throw new IllegalArgumentException(Sprache.t("Für einen künftigen Monat gibt es noch keine Buchung.", "There is no entry for a future month yet."));
         }
         if (!ArbeitRechnung.beschaeftigtIm(wirksamerBeginn(job), job.getBeschaeftigtBis(), monat)) {
-            throw new IllegalArgumentException("Das Job-Profil ist in diesem Monat nicht beschäftigt.");
+            throw new IllegalArgumentException(Sprache.t("Das Job-Profil ist in diesem Monat nicht beschäftigt.", "The job profile is not employed in this month."));
         }
         if (e.grund().istNurGutschrift() ? e.stunden().signum() <= 0 : e.stunden().signum() == 0) {
             throw new IllegalArgumentException(e.grund().istNurGutschrift()
-                    ? "Bei " + e.grund().getAnzeigename() + " müssen die Stunden größer als 0 sein."
-                    : "Bei Sonstiges dürfen die Stunden nicht 0 sein.");
+                    ? Sprache.t("Bei " + e.grund().getAnzeigename() + " müssen die Stunden größer als 0 sein.",
+                            "For " + e.grund().getAnzeigename() + " the hours must be greater than 0.")
+                    : Sprache.t("Bei Sonstiges dürfen die Stunden nicht 0 sein.", "For Other the hours must not be 0."));
         }
         if (e.stunden().abs().compareTo(BigDecimal.valueOf(744)) > 0) {
-            throw new IllegalArgumentException("Ein Monat hat höchstens 744 Stunden.");
+            throw new IllegalArgumentException(Sprache.t("Ein Monat hat höchstens 744 Stunden.", "A month has at most 744 hours."));
         }
         zweiStellenPruefen(e.stunden());
         String text = leerAlsNull(e.kommentar());
         if (text != null && text.length() > StundenkontoBuchung.MAX_KOMMENTAR_LAENGE) {
-            throw new IllegalArgumentException("Der Kommentar darf höchstens " + StundenkontoBuchung.MAX_KOMMENTAR_LAENGE
-                    + " Zeichen haben.");
+            throw new IllegalArgumentException(Sprache.t("Der Kommentar darf höchstens " + StundenkontoBuchung.MAX_KOMMENTAR_LAENGE
+                    + " Zeichen haben.", "The comment may have at most " + StundenkontoBuchung.MAX_KOMMENTAR_LAENGE + " characters."));
         }
     }
 
@@ -1306,7 +1313,7 @@ public class JobService {
         List<String> hinweise = new ArrayList<>();
         if (nurDieser) {
             if (vorkommen == null) {
-                throw new IllegalArgumentException("Dieses Vorkommen gibt es nicht.");
+                throw new IllegalArgumentException(Sprache.t("Dieses Vorkommen gibt es nicht.", "This occurrence does not exist."));
             }
             if (eintrag.getJob() == null) {
                 Job zugeordnet = taetigkeitWaehlen(studiengangId, e.jobId(), neu);
@@ -1431,9 +1438,9 @@ public class JobService {
 
     private Kalendereintrag arbeitEintrag(Long eintragId) {
         Kalendereintrag eintrag = eintragRepository.findById(eintragId)
-                .orElseThrow(() -> new IllegalArgumentException("Der Einsatz wurde nicht gefunden."));
+                .orElseThrow(() -> new IllegalArgumentException(Sprache.t("Der Einsatz wurde nicht gefunden.", "The shift was not found.")));
         if (eintrag.getArt() != KalenderArt.ARBEIT) {
-            throw new IllegalArgumentException("Dieser Eintrag ist kein Arbeitseinsatz.");
+            throw new IllegalArgumentException(Sprache.t("Dieser Eintrag ist kein Arbeitseinsatz.", "This entry is not a work shift."));
         }
         return eintrag;
     }
@@ -1444,7 +1451,7 @@ public class JobService {
         }
         Job job = jobLaden(jobId);
         if (!job.getStudiengang().getId().equals(studiengangId)) {
-            throw new IllegalArgumentException("Das Job-Profil gehört nicht zu diesem Profil.");
+            throw new IllegalArgumentException(Sprache.t("Das Job-Profil gehört nicht zu diesem Profil.", "The job profile does not belong to this profile."));
         }
         return job;
     }
@@ -1459,12 +1466,12 @@ public class JobService {
             tage = e.wochentage() == null || e.wochentage().isEmpty() ? Set.of() : EnumSet.copyOf(e.wochentage());
             start = e.wiederholtVon() != null ? e.wiederholtVon() : e.datum();
             if (start == null) {
-                throw new IllegalArgumentException("Gib an, ab wann sich der Einsatz wiederholt.");
+                throw new IllegalArgumentException(Sprache.t("Gib an, ab wann sich der Einsatz wiederholt.", "Enter when the shift starts repeating."));
             }
             ende = e.wiederholtBis();
         } else {
             if (e.datum() == null) {
-                throw new IllegalArgumentException("Gib das Datum ein.");
+                throw new IllegalArgumentException(Sprache.t("Gib das Datum ein.", "Enter the date."));
             }
             tage = EnumSet.of(e.datum().getDayOfWeek());
             start = e.datum();
@@ -1555,7 +1562,7 @@ public class JobService {
     private void vorkommenPruefen(Long eintragId, LocalDate datum, ArbeitStatus status) {
         Kalendereintrag eintrag = arbeitEintrag(eintragId);
         if (!kalender.istVorkommen(eintragId, datum)) {
-            throw new IllegalArgumentException("Dieses Vorkommen gibt es nicht.");
+            throw new IllegalArgumentException(Sprache.t("Dieses Vorkommen gibt es nicht.", "This occurrence does not exist."));
         }
         // Alle Regeln (Werte je Vergütungsart, Zukunft; das tatsächliche Datum zählt) stehen in StatusRegeln.
         String grund = StatusRegeln.kannSetzen(StatusRegeln.Ebene.einsatz(eintrag.getJob() == null ? null
@@ -1642,8 +1649,8 @@ public class JobService {
             statusSchreiben(t.eintragId(), t.ursprung(), ArbeitStatus.FERTIG,
                     StatusDaten.setzen(StatusDaten.LEER, ArbeitStatus.FERTIG, heute));
         }
-        return zukunft == 0 ? List.of() : List.of(zukunft == 1 ? "1 Einsatz liegt noch in der Zukunft."
-                : zukunft + " Einsätze liegen noch in der Zukunft.");
+        return zukunft == 0 ? List.of() : List.of(zukunft == 1 ? Sprache.t("1 Einsatz liegt noch in der Zukunft.", "1 shift is still in the future.")
+                : Sprache.t(zukunft + " Einsätze liegen noch in der Zukunft.", zukunft + " shifts are still in the future."));
     }
 
     /** "Geplant": stellt die Einsätze aus der Sicherung wieder her, nimmt Erhalten zurück, löscht die Sicherung. */
@@ -1694,7 +1701,7 @@ public class JobService {
         if (am.isBefore(anfang) || fertig != null && fertig.isBefore(anfang)) {
             hinweise.add(StatusRegeln.HINWEIS_KLAMMER_MONAT);
         } else if (r.daten().erhaltenAm().isAfter(am)) {
-            hinweise.add("Erhalten am wurde auf Fertig am gesetzt.");
+            hinweise.add(Sprache.t("Erhalten am wurde auf Fertig am gesetzt.", "Received on was set to Done on."));
         }
         return hinweise;
     }
@@ -1706,7 +1713,8 @@ public class JobService {
             return;
         }
         if (d.fertigAm() != null && d.fertigAm().isAfter(heute) || d.erhaltenAm() != null && d.erhaltenAm().isAfter(heute)) {
-            throw new IllegalArgumentException("Ein Datum darf nicht in der Zukunft liegen. Wähle heute oder früher.");
+            throw new IllegalArgumentException(Sprache.t("Ein Datum darf nicht in der Zukunft liegen. Wähle heute oder früher.",
+                    "A date must not be in the future. Choose today or earlier."));
         }
     }
 
@@ -1736,7 +1744,7 @@ public class JobService {
             return StatusRegeln.LOHN_MONAT_GRUND;
         }
         if (!ArbeitRechnung.beschaeftigtIm(wirksamerBeginn(job), job.getBeschaeftigtBis(), monat)) {
-            return "Das Job-Profil ist in diesem Monat nicht beschäftigt.";
+            return Sprache.t("Das Job-Profil ist in diesem Monat nicht beschäftigt.", "The job profile is not employed in this month.");
         }
         return StatusRegeln.kannSetzen(StatusRegeln.Ebene.MONAT_GEHALT, status, monat.atDay(1), kalender.heute());
     }

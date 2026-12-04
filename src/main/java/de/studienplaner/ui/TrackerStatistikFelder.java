@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.AnsichtText;
 import de.studienplaner.model.ArbeitStatus;
 import de.studienplaner.service.ArbeitRechnung;
@@ -41,8 +43,8 @@ final class TrackerStatistikFelder {
     /** Ohne Auswahl in der Tabelle der Job-Profile: Hinweis und der Knopf "Job-Profil hinzufügen". */
     static VBox keinJobGewaehlt(Runnable jobHinzufuegen) {
         VBox box = TrackerRechts.rahmen();
-        box.getChildren().add(TrackerRechts.hinweis("Wähle ein Job-Profil aus, um die Statistik zu sehen."));
-        PanelFuss.setzen(box, PanelFuss.knopf("Job-Profil hinzufügen", jobHinzufuegen));
+        box.getChildren().add(TrackerRechts.hinweis(Sprache.t("Wähle ein Job-Profil aus, um die Statistik zu sehen.", "Choose a job profile to see the statistics.")));
+        PanelFuss.setzen(box, PanelFuss.knopf(Sprache.t("Job-Profil hinzufügen", "Add job profile"), jobHinzufuegen));
         return box;
     }
 
@@ -55,39 +57,40 @@ final class TrackerStatistikFelder {
     static VBox job(JobZeile job, JobStatistik s, Node kontoTeil, Runnable terminHinzufuegen) {
         VBox box = TrackerRechts.rahmen();
         // Kein Titel: Das Feld beginnt direkt mit dem ersten Abschnittskopf (ohne den 14-px-Abstand darüber).
-        VBox erster = abschnittskopf("Job-Profil");
+        VBox erster = abschnittskopf(Sprache.t("Job-Profil", "Job profile"));
         erster.setPadding(new Insets(0, 0, 6, 0));
         box.getChildren().add(erster);
-        box.getChildren().add(TrackerRechts.zeile("Name", job.name()));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Name", "Name"), job.name()));
         // Lohn (direkt) oder Gehalt (monatlich): kurz, die lange Beschreibung steht bei "Vergütung" im Tooltip
-        box.getChildren().add(TrackerRechts.zeile("Auszahlungsart", job.verguetung().getAnzeigename()));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Auszahlungsart", "Payout type"), job.verguetung().getAnzeigename()));
         // Kurzform ("500,00 € / Monat"); die lange Beschreibung steht im Tooltip.
-        box.getChildren().add(TrackerRechts.zeile("Vergütung", job.verguetungText(), job.verguetungVoll()));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Vergütung", "Pay"), job.verguetungText(), job.verguetungVoll()));
         // Ohne "Beschäftigt seit" gilt der erste Einsatz als Beginn.
         if (s.seit() == null) {
-            box.getChildren().add(TrackerRechts.zeile("Erster Einsatz", "noch keiner"));
+            box.getChildren().add(TrackerRechts.zeile(Sprache.t("Erster Einsatz", "First shift"), Sprache.t("noch keiner", "none yet")));
         } else {
-            box.getChildren().add(TrackerRechts.zeile(s.abgeleitet() ? "Erster Einsatz" : "Seit", Datumsformat.datum(s.seit())));
+            box.getChildren().add(TrackerRechts.zeile(s.abgeleitet() ? Sprache.t("Erster Einsatz", "First shift") : Sprache.t("Seit", "Since"),
+                    Datumsformat.datum(s.seit())));
             // "seit 7 Monaten" bzw. "noch nicht begonnen" als kurzer grauer Text darunter
             box.getChildren().add(TrackerRechts.hinweis(s.seitText()));
         }
         if (job.bis() != null) {
-            box.getChildren().add(TrackerRechts.zeile("Bis", Datumsformat.datum(job.bis())));
+            box.getChildren().add(TrackerRechts.zeile(Sprache.t("Bis", "Until"), Datumsformat.datum(job.bis())));
         }
-        box.getChildren().add(abschnittskopf("Zeit"));
-        box.getChildren().add(TrackerRechts.zeile("Einsätze", String.valueOf(s.termine())));
-        box.getChildren().add(TrackerRechts.zeile("Stunden gesamt", ArbeitRechnung.stundenText(s.minutenGesamt())));
-        box.getChildren().add(TrackerRechts.zeile("Ø Stunden pro Monat", ArbeitRechnung.stundenText(s.stundenProMonat())));
-        box.getChildren().add(abschnittskopf("Verdienst"));
-        box.getChildren().add(TrackerRechts.zeile("Ø Verdienst pro Monat", ArbeitRechnung.geld(s.verdienstProMonat())));
-        box.getChildren().add(TrackerRechts.zeile("Gesamtverdienst", ArbeitRechnung.geld(s.gesamtVerdienst())));
-        box.getChildren().add(TrackerRechts.zeile("davon erhalten", ArbeitRechnung.geld(s.erhalten())));
-        box.getChildren().add(TrackerRechts.zeile("davon offen", ArbeitRechnung.geld(s.offen())));
-        box.getChildren().add(TrackerRechts.hinweis("Bis heute gerechnet, der laufende Monat zählt voll."));
+        box.getChildren().add(abschnittskopf(Sprache.t("Zeit", "Time")));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Einsätze", "Shifts"), String.valueOf(s.termine())));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Stunden gesamt", "Total hours"), ArbeitRechnung.stundenText(s.minutenGesamt())));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Ø Stunden pro Monat", "Ø hours per month"), ArbeitRechnung.stundenText(s.stundenProMonat())));
+        box.getChildren().add(abschnittskopf(Sprache.t("Verdienst", "Earnings")));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Ø Verdienst pro Monat", "Ø earnings per month"), ArbeitRechnung.geld(s.verdienstProMonat())));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Gesamtverdienst", "Total earnings"), ArbeitRechnung.geld(s.gesamtVerdienst())));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("davon erhalten", "of which received"), ArbeitRechnung.geld(s.erhalten())));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("davon offen", "of which open"), ArbeitRechnung.geld(s.offen())));
+        box.getChildren().add(TrackerRechts.hinweis(Sprache.t("Bis heute gerechnet, der laufende Monat zählt voll.", "Calculated up to today, the current month counts in full.")));
         if (kontoTeil != null) {
             box.getChildren().add(kontoTeil);
         }
-        PanelFuss.setzen(box, PanelFuss.knopf("Einsatz hinzufügen", terminHinzufuegen));
+        PanelFuss.setzen(box, PanelFuss.knopf(Sprache.t("Einsatz hinzufügen", "Add shift"), terminHinzufuegen));
         return box;
     }
 
@@ -117,9 +120,9 @@ final class TrackerStatistikFelder {
         titel.setStyle("-fx-font-size: 15px; -fx-font-weight: bold;");
         box.getChildren().add(titel);
         if (filter.art() != JobFilter.Art.ALLE && filterName != null) {
-            box.getChildren().add(TrackerRechts.hinweis("Gefiltert nach Job-Profil: " + filterName));
+            box.getChildren().add(TrackerRechts.hinweis(Sprache.t("Gefiltert nach Job-Profil: ", "Filtered by job profile: ") + filterName));
         }
-        box.getChildren().add(TrackerRechts.zeile("Einsätze", String.valueOf(s.einsaetze())));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Einsätze", "Shifts"), String.valueOf(s.einsaetze())));
         if (!s.wochenstunden().isEmpty()) {
             box.getChildren().add(new Label(AnsichtText.OE_ARBEITSZEIT_PRO_WOCHE));
             Kuerzung.Ergebnis<MonatsStatistik.WochenStunden> gekuerzt = Kuerzung.kuerzen(s.wochenstunden(), MAX_WOCHENZEILEN);
@@ -132,27 +135,27 @@ final class TrackerStatistikFelder {
                 box.getChildren().add(wochenZeile(gekuerzt.weitereText(), alle));
             }
         }
-        box.getChildren().add(abschnittskopf("Stunden"));
-        box.getChildren().add(TrackerRechts.zeile("Gesamt", ArbeitRechnung.stundenText(s.minutenGesamt())));
-        box.getChildren().add(TrackerRechts.zeile("Geleistet", ArbeitRechnung.stundenText(s.minutenGeleistet())));
+        box.getChildren().add(abschnittskopf(Sprache.t("Stunden", "Hours")));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Gesamt", "Total"), ArbeitRechnung.stundenText(s.minutenGesamt())));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Geleistet", "Worked"),ArbeitRechnung.stundenText(s.minutenGeleistet())));
         // Stundenkonto je Job-Profil mit Soll-Stunden (bei einem Filter nur dieses), zwei Zeilen je Konto.
         for (KontoGruppe gruppe : konten) {
             box.getChildren().add(StundenkontoBlock.gruppe(gruppe));
         }
-        box.getChildren().add(abschnittskopf("Verdienst"));
-        box.getChildren().add(statusZeile(new Node[] {StatusSymbol.iconMitHinweis(ArbeitStatus.GEPLANT, 14)}, "Geplant",
+        box.getChildren().add(abschnittskopf(Sprache.t("Verdienst", "Earnings")));
+        box.getChildren().add(statusZeile(new Node[] {StatusSymbol.iconMitHinweis(ArbeitStatus.GEPLANT, 14)}, Sprache.t("Geplant", "Planned"),
                 ArbeitRechnung.geld(s.geplant()), "wert-geplant"));
         box.getChildren().add(statusZeile(new Node[] {StatusSymbol.iconMitHinweis(ArbeitStatus.FERTIG, 14)},
-                "Fertig (nicht abgeschickt)", ArbeitRechnung.geld(s.fertig()), "wert-fertig"));
-        box.getChildren().add(statusZeile(new Node[] {StatusSymbol.iconMitHinweis(ArbeitStatus.ABGESCHICKT, 14)}, "Abgeschickt",
+                Sprache.t("Fertig (nicht abgeschickt)", "Done (not submitted)"), ArbeitRechnung.geld(s.fertig()), "wert-fertig"));
+        box.getChildren().add(statusZeile(new Node[] {StatusSymbol.iconMitHinweis(ArbeitStatus.ABGESCHICKT, 14)}, Sprache.t("Abgeschickt", "Submitted"),
                 ArbeitRechnung.geld(s.abgeschickt()), "wert-abgeschickt"));
         // Offen = Fertig + Abgeschickt (Symbol, Pluszeichen, Symbol); dazu das Gehalt eines vergangenen, nicht erhaltenen Monats.
         Label plus = new Label("+");
         plus.setStyle("-fx-font-weight: bold; -fx-text-fill: -token-text-grau;");
         box.getChildren().add(statusZeile(new Node[] {StatusSymbol.iconMitHinweis(ArbeitStatus.FERTIG, 14), plus,
-                StatusSymbol.iconMitHinweis(ArbeitStatus.ABGESCHICKT, 14)}, "Offen", ArbeitRechnung.geld(s.offen()),
+                StatusSymbol.iconMitHinweis(ArbeitStatus.ABGESCHICKT, 14)}, Sprache.t("Offen", "Open"), ArbeitRechnung.geld(s.offen()),
                 "wert-offen", StatusText.OFFEN_HINWEIS));
-        box.getChildren().add(statusZeile(new Node[] {StatusSymbol.iconMitHinweis(ArbeitStatus.ERHALTEN, 14)}, "Erhalten",
+        box.getChildren().add(statusZeile(new Node[] {StatusSymbol.iconMitHinweis(ArbeitStatus.ERHALTEN, 14)}, Sprache.t("Erhalten", "Received"),
                 ArbeitRechnung.geld(s.erhalten()), "wert-erhalten"));
         for (LohnAbgleich.Eingang e : eingaenge) {
             box.getChildren().addAll(eingangZeilen(e, filter.art() == JobFilter.Art.ALLE, markieren));
@@ -165,8 +168,8 @@ final class TrackerStatistikFelder {
             ohne.getStyleClass().add("wert-ohne-taetigkeit");
             box.getChildren().add(ohne);
         }
-        box.getChildren().add(abschnittskopf("Summe"));
-        box.getChildren().add(TrackerRechts.zeile("Gesamt für " + ArbeitRechnung.monatName(s.monat().getMonth()),
+        box.getChildren().add(abschnittskopf(Sprache.t("Summe", "Sum")));
+        box.getChildren().add(TrackerRechts.zeile(Sprache.t("Gesamt für ", "Total for ") +ArbeitRechnung.monatName(s.monat().getMonth()),
                 ArbeitRechnung.geld(s.gesamt()), null, null, true));
         return box;
     }

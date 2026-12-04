@@ -1,34 +1,41 @@
 package de.studienplaner.model;
 
+import de.studienplaner.service.Sprache;
+
 /**
  * Art eines Kalendereintrags. Der Typ ergibt sich aus der Art (jede Art gehört zu genau einem Typ).
  * Die Reihenfolge der Konstanten ist die Reihenfolge in Auswahlliste und Tabelle ("Sonstige" ganz unten).
  */
 public enum KalenderArt {
-    VORLESUNG("Vorlesung", KalenderTyp.FESTER_TERMIN, true, true),
-    UEBUNG("Übung", KalenderTyp.FESTER_TERMIN, true, true),
-    ARBEIT("Arbeit", KalenderTyp.FESTER_TERMIN, false, true),
-    SONSTIGES_TERMIN("Sonstiger Termin", KalenderTyp.FESTER_TERMIN, false, true),
+    VORLESUNG(Sprache.t("Vorlesung", "Lecture"), KalenderTyp.FESTER_TERMIN, true, true),
+    UEBUNG(Sprache.t("Übung", "Tutorial"), KalenderTyp.FESTER_TERMIN, true, true),
+    ARBEIT(Sprache.t("Arbeit", "Work"), KalenderTyp.FESTER_TERMIN, false, true),
+    SONSTIGES_TERMIN(Sprache.t("Sonstiger Termin", "Other event"), KalenderTyp.FESTER_TERMIN, false, true),
     // Block H: eigener Sporttermin (fester Termin, zählt als Pause zwischen zwei Modulen); importierte Trainings kommen nie in den Kalender.
-    SPORT("Sport", KalenderTyp.FESTER_TERMIN, false, true),
+    SPORT(Sprache.t("Sport", "Sports"), KalenderTyp.FESTER_TERMIN, false, true),
     // Eine Lerneinheit ist ein einzelner fester Termin zu einem Modul (Lernplaner, Entscheidung y); sie hat den Erledigt-Haken.
-    LERNEINHEIT("Lerneinheit", KalenderTyp.FESTER_TERMIN, true, false),
-    UEBUNGSBLATT("Übungsblatt", KalenderTyp.WOECHENTLICHE_AUFGABE, true, false),
-    ONLINE_TEST("Online-Test", KalenderTyp.WOECHENTLICHE_AUFGABE, true, false),
-    FOLIEN("Folien", KalenderTyp.WOECHENTLICHE_AUFGABE, true, false),
-    HAUSARBEIT("Hausarbeit", KalenderTyp.EINMALIGE_FRIST, true, false),
-    PRAESENTATION("Präsentation", KalenderTyp.EINMALIGE_FRIST, true, true),
-    SONSTIGE_FRIST("Sonstige Frist", KalenderTyp.EINMALIGE_FRIST, false, true),
+    LERNEINHEIT("Lerneinheit", "Study session", KalenderTyp.FESTER_TERMIN, true, false),
+    UEBUNGSBLATT(Sprache.t("Übungsblatt", "Problem set"), KalenderTyp.WOECHENTLICHE_AUFGABE, true, false),
+    ONLINE_TEST(Sprache.t("Online-Test", "Online test"), KalenderTyp.WOECHENTLICHE_AUFGABE, true, false),
+    FOLIEN(Sprache.t("Folien", "Slides"), KalenderTyp.WOECHENTLICHE_AUFGABE, true, false),
+    HAUSARBEIT(Sprache.t("Hausarbeit", "Paper"), KalenderTyp.EINMALIGE_FRIST, true, false),
+    PRAESENTATION(Sprache.t("Präsentation", "Presentation"), KalenderTyp.EINMALIGE_FRIST, true, true),
+    SONSTIGE_FRIST(Sprache.t("Sonstige Frist", "Other deadline"), KalenderTyp.EINMALIGE_FRIST, false, true),
     // Nur durch den Kalender-Import (ICS): nie im Formular wählbar, Zeit und Titel ändern sich nur durch einen neuen Import.
-    LEHRVERANSTALTUNG("Lehrveranstaltung", KalenderTyp.FESTER_TERMIN, true, true),
-    MOODLE_FRIST("Moodle-Frist", KalenderTyp.EINMALIGE_FRIST, true, false),
+    LEHRVERANSTALTUNG(Sprache.t("Lehrveranstaltung", "Course"), KalenderTyp.FESTER_TERMIN, true, true),
+    MOODLE_FRIST(Sprache.t("Moodle-Frist", "Moodle deadline"), KalenderTyp.EINMALIGE_FRIST, true, false),
     // Nur Anzeige-Art: Klausuren kommen aus den Versuchen, es gibt nie einen Kalendereintrag dieser Art.
-    KLAUSUR("Klausur", KalenderTyp.FESTER_TERMIN, true, true);
+    KLAUSUR(Sprache.t("Klausur", "Exam"), KalenderTyp.FESTER_TERMIN, true, true);
 
     private final String anzeigename;
     private final KalenderTyp typ;
     private final boolean modulErlaubt;
     private final boolean ortErlaubt;
+
+    // Deutsch und Englisch getrennt, damit "Lerneinheit" als Literal im Quelltext steht (UiRegelnTest prüft das).
+    KalenderArt(String de, String en, KalenderTyp typ, boolean modulErlaubt, boolean ortErlaubt) {
+        this(Sprache.t(de, en), typ, modulErlaubt, ortErlaubt);
+    }
 
     KalenderArt(String anzeigename, KalenderTyp typ, boolean modulErlaubt, boolean ortErlaubt) {
         this.anzeigename = anzeigename;

@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Sprache;
+
 import de.studienplaner.service.FensterText;
 import de.studienplaner.service.EntwurfText;
 import de.studienplaner.service.Leistungseinheit;
@@ -52,13 +54,13 @@ final class SemesterplanSeite extends BorderPane {
         this.deaktivieren = deaktivieren;
         setPadding(new Insets(15));
 
-        TableColumn<SemesterplanService.PlanZeile, String> name = Formularbausteine.spalte("Name", SemesterplanService.PlanZeile::name);
-        TableColumn<SemesterplanService.PlanZeile, String> semester = Formularbausteine.spalte("Semester", p -> semesterName.apply(p.semester()));
-        TableColumn<SemesterplanService.PlanZeile, String> module = Formularbausteine.spalte("Module", p -> String.valueOf(p.module()));
+        TableColumn<SemesterplanService.PlanZeile, String> name = Formularbausteine.spalte(Sprache.t("Name", "Name"), SemesterplanService.PlanZeile::name);
+        TableColumn<SemesterplanService.PlanZeile, String> semester = Formularbausteine.spalte(Sprache.t("Semester", "Semester"), p -> semesterName.apply(p.semester()));
+        TableColumn<SemesterplanService.PlanZeile, String> module = Formularbausteine.spalte(Sprache.t("Module", "Modules"),p -> String.valueOf(p.module()));
         TableColumn<SemesterplanService.PlanZeile, String> lp = Formularbausteine.spalte(Leistungseinheit.name(), p -> String.valueOf(p.lp()));
-        TableColumn<SemesterplanService.PlanZeile, String> status = Formularbausteine.spalte("Status",
+        TableColumn<SemesterplanService.PlanZeile, String> status = Formularbausteine.spalte(Sprache.t("Status", "Status"),
                 p -> p.aktiv() ? SemesterplanText.AKTIV : SemesterplanText.ENTWURF);
-        TableColumn<SemesterplanService.PlanZeile, String> zuletzt = Formularbausteine.spalte("Zuletzt", p -> p.zuletzt() == null ? "–" : ZEIT.format(p.zuletzt()));
+        TableColumn<SemesterplanService.PlanZeile, String> zuletzt = Formularbausteine.spalte(Sprache.t("Zuletzt", "Last"),p -> p.zuletzt() == null ? "–" : ZEIT.format(p.zuletzt()));
         tabelle.getColumns().add(name);
         tabelle.getColumns().add(semester);
         tabelle.getColumns().add(module);
@@ -126,8 +128,9 @@ final class SemesterplanSeite extends BorderPane {
 
     private void knoepfeAbgleichen() {
         SemesterplanService.PlanZeile p = tabelle.getSelectionModel().getSelectedItem();
-        oeffnenKnopf.setGrund(p == null ? "Wähle einen Plan." : null);
-        deaktivierenKnopf.setGrund(p == null ? "Wähle einen Plan." : !p.aktiv() ? "Der Plan ist nicht aktiv." : null);
+        oeffnenKnopf.setGrund(p == null ? Sprache.t("Wähle einen Plan.", "Choose a plan.") : null);
+        deaktivierenKnopf.setGrund(p == null ? Sprache.t("Wähle einen Plan.", "Choose a plan.")
+                : !p.aktiv() ? Sprache.t("Der Plan ist nicht aktiv.", "The plan is not active.") : null);
     }
 
     private void planLoeschen(SemesterplanService.PlanZeile p) {
