@@ -2,7 +2,7 @@
 
 [![Build](https://github.com/DenizYag/Alloy/actions/workflows/build.yml/badge.svg)](https://github.com/DenizYag/Alloy/actions/workflows/build.yml)
 
-Alloy is a desktop app for planning a degree. It keeps modules, grades, exams, a calendar, a part-time job, personal goals and a budget in one place. Everything is stored on your own computer.
+Alloy is a personal organizer for student life, built as a Windows desktop app. It started as a study planner and grew from there: today it covers university, work, career, money and everyday habits in one place, with one calendar that ties them together. Everything is stored on your own computer, no account needed.
 
 ![Overview](docs/media/overview.gif)
 
@@ -27,6 +27,10 @@ Alloy is a desktop app for planning a degree. It keeps modules, grades, exams, a
 - Hours account with target hours, actual hours and balance.
 - Warnings for mini-job and working-student limits.
 
+**Career**
+- Applications on a board from saved to offer, with deadlines and interview dates.
+- An application goal and a profile with level and achievements.
+
 **Lifestyle**
 - Habits with a heat map and a daily view.
 - Goals, weight, sleep and training logs.
@@ -37,6 +41,9 @@ Alloy is a desktop app for planning a degree. It keeps modules, grades, exams, a
 - Fixed costs and contracts with their cancellation dates.
 - Wish list with price history. Name and price are read from the product link.
 - Net income estimate and tax figures per year.
+
+**Import**
+- Grades and modules from the university portal, calendars (.ics), flashcards (Anki), bank statements (CSV) and fitness data.
 
 ### Screens
 

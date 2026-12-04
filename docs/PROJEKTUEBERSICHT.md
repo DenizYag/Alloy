@@ -1,6 +1,6 @@
 # Projektübersicht Studienplaner
 
-Stand: 3790 Tests (gezählt: `@Test` in `src/test`), alle grün. Die Liste aller Runden steht in `docs/REGELN-DETAIL.md`.
+Stand: 3790 Tests (gezählt: `@Test` in `src/test`), alle grün.
 Diese Datei erklärt in einfachen Sätzen, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen und zum Erklären im
 Vorstellungsgespräch gedacht.
 
