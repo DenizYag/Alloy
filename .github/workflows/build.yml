@@ -14,5 +14,6 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      # Profil "schnell" lässt die UI-Tests (Tag "ui") aus
-      - run: mvn -B -q test -Pschnell
+      # Profil "schnell" lässt die UI-Tests (Tag "ui") aus. Nur 2 JVMs statt 4: Der Runner hat 4 Kerne,
+      # bei voller Last reißen Zeitgrenzen-Tests (1 s) beim ersten, kalten Aufruf.
+      - run: mvn -B -q test -Pschnell -Dtestforks=2
