@@ -39,7 +39,7 @@ public record LernTimer(Long profilId, Long modulId, Long eintragId, LocalDateTi
     }
 
     /**
-     * P3: Der Stand nach einem Absturz: pausiert am letzten gespeicherten Zeitpunkt. Ein laufender Timer wird jede Minute gesichert
+     * Der Stand nach einem Absturz: pausiert am letzten gespeicherten Zeitpunkt. Ein laufender Timer wird jede Minute gesichert
      * ({@code laeuftSeit} rückt dabei nach), darum zählt die Zeit, in der die App zu war, nicht mit.
      */
     public LernTimer bisZuletztGesichert() {

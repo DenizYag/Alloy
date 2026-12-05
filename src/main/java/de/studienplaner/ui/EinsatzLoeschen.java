@@ -68,7 +68,7 @@ final class EinsatzLoeschen {
         DialogFrage frage = RueckfrageText.serieLoeschen(begriff, titel, Datumsformat.datum(datum), SerienBegriffe.nurDieser(art),
                 SerienBegriffe.nurDieserLoeschen(art), SerienBegriffe.mehrzahl(art), art == KalenderArt.ARBEIT);
         Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, frage.text(), nurDieser, ganze, abbrechen);
-        Formularbausteine.frageAufbauen(abfrage, frage); // Runde 13c: Frage als Titel, je Weg ein Punkt
+        Formularbausteine.frageAufbauen(abfrage, frage); // Frage als Titel, je Weg ein Punkt
         Formularbausteine.gefahr(abfrage, ganze);
         for (ButtonType typ : new ButtonType[] {nurDieser, ganze, abbrechen}) {
             ((Button) abfrage.getDialogPane().lookupButton(typ)).setDefaultButton(typ == abbrechen);

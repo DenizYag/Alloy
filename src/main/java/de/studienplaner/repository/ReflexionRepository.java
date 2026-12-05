@@ -7,7 +7,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
-/** Runde 15: Zugriff auf die Tagesreflexion (gesundheitsnah: nur lokal). */
+/** Zugriff auf die Tagesreflexion (gesundheitsnah: nur lokal). */
 public interface ReflexionRepository extends JpaRepository<Reflexion, Long>, ProfilDaten {
 
     List<Reflexion> findByStudiengangId(Long studiengangId);

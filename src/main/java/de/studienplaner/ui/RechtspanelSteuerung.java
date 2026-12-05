@@ -141,7 +141,7 @@ final class RechtspanelSteuerung<Z> {
     }
 
     /**
-     * Runde 13c (Master-Detail): Steht eine Zeile im Formular, lädt ein einfacher Klick auf eine andere Zeile diese über
+     * Steht eine Zeile im Formular, lädt ein einfacher Klick auf eine andere Zeile diese über
      * {@code bearbeiten} (dasselbe wie ✎; es fragt über {@link #darfOeffnen} bei Änderungen). Ohne diesen Aufruf schließt eine andere
      * Zeile das Formular wie bisher.
      */

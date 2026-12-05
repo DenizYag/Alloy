@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Phase 2 (11): die Checkliste zum Monatsende, rein (ohne Spring und JavaFX). Vom letzten Tag eines Monats bis zum
+ * Die Checkliste zum Monatsende, rein (ohne Spring und JavaFX). Vom letzten Tag eines Monats bis zum
  * {@value #BIS_TAG}. des Folgemonats gilt sie für diesen Monat. Punkte gibt es nur, wenn sie das Profil betreffen (Bereich sichtbar,
  * Daten vorhanden); jeder ist erledigt, wenn die Daten es sagen oder wenn der Nutzer ihn abgehakt hat. Gemerkt wird je Monat unter
  * {@code DATEN_MONATSABSCHLUSS_<JJJJ-MM>} als Liste der abgehakten Punkte, dazu {@link #ZU}, wenn die Liste geschlossen wurde.

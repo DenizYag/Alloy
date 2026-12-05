@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Runde 8: Was man aus den Buchungen eines Jahres steuerlich absetzen KÖNNTE und was das etwa bringt (rein, ohne JavaFX und Spring). Eine
+ * Was man aus den Buchungen eines Jahres steuerlich absetzen KÖNNTE und was das etwa bringt (rein, ohne JavaFX und Spring). Eine
  * Schätzung, keine Steuerberatung. Alle Zahlen kommen aus {@link SteuerWerte}; die Angaben zur Person aus {@link Stammdaten}.
  *
  * <p>Rechenweg:
@@ -18,7 +18,7 @@ import java.util.Optional;
  *   <li>Gruppen: Werbungskosten (gegen den Arbeitnehmer-Pauschbetrag), Sonderausgaben (gegen den Sonderausgaben-Pauschbetrag; Erststudium
  *   höchstens {@code ausbildungMax}) und Steuerermäßigungen nach § 35a (20 % direkt von der Steuer).</li>
  *   <li>Erstattung etwa = Steuer (mit Kirchensteuer und Soli) nur mit Pauschbeträgen minus Steuer mit den gefundenen Beträgen, dazu § 35a.
- *   Einkommen = Bruttoeinkommen aus den Stammdaten minus Vorsorgeaufwand ({@link NettoRechnung#vorsorgeaufwand}, Runde 9). Mit der
+ *   Einkommen = Bruttoeinkommen aus den Stammdaten minus Vorsorgeaufwand. Mit der
  *   einbehaltenen Lohnsteuer aus den Stammdaten: Erstattung = einbehalten − berechnete Steuer (genauer).</li>
  * </ol>
  * Vereinfachung: Im Erststudium zählen Studium, Fachliteratur und Fahrten zur Uni als Ausbildungskosten (Sonderausgaben), Arbeitsmittel nur
@@ -126,7 +126,7 @@ public final class SteuerRechnung {
             return anlage;
         }
 
-        /** Runde 9: kurze Begründung für den Tooltip (warum und wie viel zählt). */
+        /** Kurze Begründung für den Tooltip (warum und wie viel zählt). */
         public String grund() {
             return grund;
         }
@@ -149,13 +149,13 @@ public final class SteuerRechnung {
     public record Zeile(Posten posten, Gruppe gruppe, double betrag, int anzahl, String woher) { }
 
     /**
-     * Eine Zeile zum Übertragen in die Steuererklärung (auch das PDF). Runde 9: {@code kurz} = kurzer Name für die Seite; die amtliche
+     * Eine Zeile zum Übertragen in die Steuererklärung (auch das PDF). {@code kurz} = kurzer Name für die Seite; die amtliche
      * Bezeichnung mit Anlage ({@code wo}) steht im Tooltip und im PDF.
      */
     public record Uebertrag(String kurz, String wo, String wert) { }
 
     /**
-     * Runde 9 (G2): Buchungen zum Zuordnen, je Empfänger und Posten eine Zeile („Fachbücher · 4 Buchungen · 112 €“); {@code gelernt} = von dir
+     * Buchungen zum Zuordnen, je Empfänger und Posten eine Zeile („Fachbücher · 4 Buchungen · 112 €“); {@code gelernt} = von dir
      * bestätigt (grün), sonst ein Vorschlag (orange, ein Klick bestätigt) oder keiner.
      */
     public record Empfaengergruppe(String schluessel, String wer, Posten posten, boolean gelernt, List<Zuordnung> buchungen, double summe) {
@@ -164,7 +164,7 @@ public final class SteuerRechnung {
         }
     }
 
-    /** Runde 9: die Buchungen gruppiert nach Empfänger und Posten, größte Summe zuerst. */
+    /** Die Buchungen gruppiert nach Empfänger und Posten, größte Summe zuerst. */
     public static List<Empfaengergruppe> gruppen(List<Zuordnung> zuordnungen) {
         Map<String, List<Zuordnung>> je = new java.util.LinkedHashMap<>();
         for (Zuordnung z : zuordnungen) {
@@ -182,7 +182,7 @@ public final class SteuerRechnung {
         return g;
     }
 
-    /** Runde 9: Kategorie → Posten (zweite Stufe der Vorschläge, nach dem gelernten Empfänger, vor den Stichwörtern). */
+    /** Kategorie → Posten (zweite Stufe der Vorschläge, nach dem gelernten Empfänger, vor den Stichwörtern). */
     static final Map<String, Posten> KATEGORIE = Map.of("lernmaterial", Posten.FACHLITERATUR, "handy und internet", Posten.TELEFON,
             "versicherung", Posten.VERSICHERUNG, "spenden", Posten.SPENDEN, "spende", Posten.SPENDEN);
 
@@ -214,14 +214,14 @@ public final class SteuerRechnung {
     /** Der Posten einer Buchung: gelernt (Schlüssel des Empfängers, {@link FinanzMuster#schluessel}) vor Stichwort; leer = keiner. */
     public static Optional<Zuordnung> zuordnen(LebenRechnung.Buchung b, Map<String, Posten> gelernt) {
         if (!FinanzKategorien.zaehlt(b)) {
-            return Optional.empty(); // Runde 9: Umbuchung und Sparen sind nie absetzbar
+            return Optional.empty(); // Umbuchung und Sparen sind nie absetzbar
         }
         String text = b.notiz() != null && !b.notiz().isBlank() ? b.notiz() : b.rubrik();
         Posten g = gelernt.get(FinanzMuster.schluessel(text));
         if (g != null) {
             return Optional.of(new Zuordnung(b, g, true));
         }
-        // Runde 9: gelernter Empfänger, dann Kategorie, dann Stichwörter im Verwendungszweck
+        // Gelernter Empfänger, dann Kategorie, dann Stichwörter im Verwendungszweck
         Posten k = b.rubrik() == null ? null : KATEGORIE.get(b.rubrik().toLowerCase(Locale.GERMAN));
         if (k != null) {
             return Optional.of(new Zuordnung(b, k, false));
@@ -258,7 +258,7 @@ public final class SteuerRechnung {
         return rechnen(jahr, s, 12, ausgaben);
     }
 
-    /** P1: wie oben; {@code monate} = Monate mit Beschäftigung, auf die sich das Brutto verteilt (Minijob-Regel, Beiträge). */
+    /** Wie oben; {@code monate} = Monate mit Beschäftigung, auf die sich das Brutto verteilt (Minijob-Regel, Beiträge). */
     public static Ergebnis rechnen(int jahr, Stammdaten s, int monate, List<Zuordnung> ausgaben) {
         SteuerWerte.Werte w = SteuerWerte.fuer(jahr);
         Map<Posten, double[]> summe = new EnumMap<>(Posten.class); // [Betrag, Anzahl]
@@ -329,7 +329,7 @@ public final class SteuerRechnung {
             zeilen.add(new Zeile(Posten.STUDIUM, gruppe(Posten.STUDIUM, s), rund(2 * s.semesterbeitrag()), 0,
                     Sprache.t("2 × Semesterbeitrag (Stammdaten)", "2 × semester fee (personal details)")));
         }
-        // 4. die Buchungen; Runde 9: Handy und Internet 20 % (höchstens 20 € im Monat), Bus und Bahn nur, soweit über der Pauschale
+        // 4. die Buchungen; Handy und Internet 20 % (höchstens 20 € im Monat), Bus und Bahn nur, soweit über der Pauschale
         double[] telefon = summe.get(Posten.TELEFON);
         if (telefon != null) {
             telefon[0] = Math.min(telefon[0] * TELEFON_ANTEIL, TELEFON_MAX_MONAT * 12);
@@ -358,7 +358,7 @@ public final class SteuerRechnung {
         double ermaessigung = Math.min(haushalt * w.haushaltsnahSatz(), w.haushaltsnahMax()) + Math.min(handwerk * w.haushaltsnahSatz(), w.handwerkerMax());
         boolean minijob = NettoRechnung.istMinijob(s, s.bruttoJahr() == null ? 0 : s.bruttoJahr(), monate, jahr);
         double wkMehr = minijob ? 0 : Math.max(0, wk - w.arbeitnehmerPausch());
-        // Runde 10: ohne das Einkommen des Partners rechnet die App wie bei der Einzelveranlagung (kein Splitting, einfache Pauschbeträge)
+        // Ohne das Einkommen des Partners rechnet die App wie bei der Einzelveranlagung (kein Splitting, einfache Pauschbeträge)
         double saPausch = w.sonderausgabenPausch();
         if (s.verheiratet()) {
             hinweise.add(Sprache.t("Verheiratet: Das Einkommen deines Partners fehlt der App. Gerechnet ist wie bei der Einzelveranlagung; gemeinsam"
@@ -368,7 +368,7 @@ public final class SteuerRechnung {
         double saMehr = Math.max(0, sa - saPausch);
         double mehr = rund(wkMehr + saMehr);
 
-        // 5. die Erstattung. Runde 9: mit dem Vorsorgeaufwand (Rente, Kranken, Pflege, Arbeitslosen, weitere Versicherungen im Höchstbetrag);
+        // 5. die Erstattung. Mit dem Vorsorgeaufwand (Rente, Kranken, Pflege, Arbeitslosen, weitere Versicherungen im Höchstbetrag);
         // mit der einbehaltenen Lohnsteuer (Lohnsteuerbescheinigung) genau = einbehalten − Steuer, sonst Grenzrechnung über den Pauschbeträgen
         Optional<Double> erstattung = Optional.empty();
         if (s.bruttoJahr() == null) {
@@ -451,7 +451,7 @@ public final class SteuerRechnung {
             hinweise.add(Sprache.t("Handwerker: nur die Arbeitskosten zählen, nicht das Material, und nur per Überweisung.",
                     "Tradespeople: only labor costs count, not materials, and only by bank transfer."));
         }
-        SteuerWerte.fehlendText(jahr).ifPresent(t -> hinweise.add(0, t)); // Runde 9: sichtbar, wenn für das Jahr Werte fehlen
+        SteuerWerte.fehlendText(jahr).ifPresent(t -> hinweise.add(0, t)); // Sichtbar, wenn für das Jahr Werte fehlen
         for (Zeile z : zeilen) {
             if (z.posten() != Posten.FAHRTEN && z.posten() != Posten.HOMEOFFICE && z.gruppe() != Gruppe.KEINE && z.betrag() > 0) {
                 liste.add(new Uebertrag(z.posten().toString(), wo(z), euro(z.betrag())));

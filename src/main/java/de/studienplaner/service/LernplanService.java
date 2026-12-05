@@ -226,7 +226,7 @@ public class LernplanService {
                 .map(Kalendereintrag::getId).collect(Collectors.toSet());
     }
 
-    /** P5: die Einträge ohne abgehaktes Vorkommen, mit einer Abfrage für alle (statt einer je Eintrag). */
+    /** Die Einträge ohne abgehaktes Vorkommen, mit einer Abfrage für alle (statt einer je Eintrag). */
     private List<Kalendereintrag> ohneErledigte(List<Kalendereintrag> eintraege) {
         Set<Long> erledigt = kalenderService.eintraegeMitErledigten(eintraege.stream().map(Kalendereintrag::getId).toList());
         return eintraege.stream().filter(e -> !erledigt.contains(e.getId())).toList();
@@ -247,7 +247,7 @@ public class LernplanService {
         Set<Long> frei = kalenderService.nichtBlockierendeIds(profilId);
         for (KalenderTermin t : kalenderService.termineImZeitraum(profilId, von, bis)) {
             if (nachtschicht(t) && blockiert(t, frei)) {
-                belegt.addAll(nachtschichtBelegt(t)); // P7: am Starttag bis 24:00, am Folgetag ab 0:00
+                belegt.addAll(nachtschichtBelegt(t)); // Am Starttag bis 24:00, am Folgetag ab 0:00
                 continue;
             }
             if (t.ende() == null || !t.start().toLocalDate().equals(t.ende().toLocalDate())) {
@@ -717,7 +717,7 @@ public class LernplanService {
         return namen;
     }
 
-    /** P5: die Module aller dieser Pläne mit einer Abfrage (Plan-Nummer → Module, je Plan in der Reihenfolge der Datenbank). */
+    /** Die Module aller dieser Pläne mit einer Abfrage (Plan-Nummer → Module, je Plan in der Reihenfolge der Datenbank). */
     private Map<Long, List<LernplanModul>> moduleJePlan(List<Lernplan> plaene) {
         return plaene.isEmpty() ? Map.of() : lernplanModulRepository.findByLernplanIdIn(plaene.stream().map(Lernplan::getId).toList()).stream()
                 .collect(Collectors.groupingBy(LernplanModul::getLernplanId));
@@ -755,7 +755,7 @@ public class LernplanService {
     }
 
     /**
-     * Runde 14 (B5): die Klausur-Bereitschaft je eingeplanter Klausur des aktuellen Semesters (Modul-Nummer → Bereitschaft). Erledigt zählt wie die
+     * Die Klausur-Bereitschaft je eingeplanter Klausur des aktuellen Semesters (Modul-Nummer → Bereitschaft). Erledigt zählt wie die
      * {@link #lernbilanz} (im Lernplan: dessen Zeitraum und Stufe), sonst im aktuellen Semester mit der Standard-Ziel-Stufe des Profils; ein Eigener
      * Lernaufwand ersetzt das Ziel ({@link Lernstufenbewertung#zielMinuten}). Module ohne Ziel (0 LP) fehlen. Nur lesend.
      */
@@ -789,7 +789,7 @@ public class LernplanService {
     }
 
     /**
-     * Runde 14 (B7): die Bilanz eines (eben abgeschlossenen) Semesters für den Rückblick: seine Versuche mit Ergebnis ({@link SemesterRueckblick}) und die
+     * Die Bilanz eines (eben abgeschlossenen) Semesters für den Rückblick: seine Versuche mit Ergebnis ({@link SemesterRueckblick}) und die
      * abgehakte Lernzeit (Lerneinheiten) im Halbjahr des Semesters. Nur lesend.
      */
     @Transactional(readOnly = true)
@@ -850,7 +850,7 @@ public class LernplanService {
     /**
      * Verschiebt einen Eintrag im Kalender mit der Maus ({@link KalenderService#zeitVerschieben}, speichert sofort) und liefert die weichen Regeln, die eine
      * verschobene Lerneinheit verletzt ({@link Verteilerregeln}: Tageslimit, Pausen und Ähnliches); leer = alles in Ordnung. Warnungen sperren nie. Vorlesung, Übung
-     * und sonstige Termine werden nie gesperrt; ihre Warnungen nennen die Lerneinheiten, die sie überschneiden (Nachbesserung 6).
+     * und sonstige Termine werden nie gesperrt; ihre Warnungen nennen die Lerneinheiten, die sie überschneiden.
      *
      * @throws IllegalArgumentException mit dem Grund, wenn der Zug hart gesperrt ist
      */
@@ -922,7 +922,7 @@ public class LernplanService {
     }
 
     private List<Kalendereintrag> offeneDesModuls(Long planId, long modulId) {
-        // P3: dieselbe Regel wie beim Löschen des Moduls, nur die Einheiten dieses Plans
+        // Dieselbe Regel wie beim Löschen des Moduls, nur die Einheiten dieses Plans
         return modulService.offeneLerneinheiten(modulId).stream().filter(e -> planId.equals(e.getLernplanId())).toList();
     }
 
@@ -969,7 +969,7 @@ public class LernplanService {
                 einstellungService.lernOptionen(plan.getStudiengangId()).einheitMinuten());
     }
 
-    /** @param planModule die Module des Plans; {@code einheitMin} aus den Lernoptionen (P5: einmal für alle Pläne geladen) */
+    /** @param planModule die Module des Plans; {@code einheitMin} aus den Lernoptionen (einmal für alle Pläne geladen) */
     private LernplanPlan planVon(Lernplan plan, Map<Long, ModulBestand> bestand, List<LernplanModul> planModule, int einheitMin) {
         List<Kalendereintrag> einheiten = kalenderRepository.findByLernplanId(plan.getId());
         Set<Long> mitErledigten = kalenderService.eintraegeMitErledigten(einheiten.stream().map(Kalendereintrag::getId).toList());
@@ -1174,12 +1174,12 @@ public class LernplanService {
         return t.eintragId() == null || !frei.contains(t.eintragId());
     }
 
-    /** P7: ein Arbeitseinsatz über Mitternacht (endet an einem späteren Tag). */
+    /** Ein Arbeitseinsatz über Mitternacht (endet an einem späteren Tag). */
     private static boolean nachtschicht(KalenderTermin t) {
         return t.art() == KalenderArt.ARBEIT && t.ende() != null && t.ende().toLocalDate().isAfter(t.start().toLocalDate());
     }
 
-    /** P7: die Tagesstücke einer Nachtschicht ({@link ArbeitRechnung#tagesstuecke}) als belegte Zeit, mit dem Weg wie jeder Einsatz. */
+    /** Die Tagesstücke einer Nachtschicht ({@link ArbeitRechnung#tagesstuecke}) als belegte Zeit, mit dem Weg wie jeder Einsatz. */
     private static List<Belegt> nachtschichtBelegt(KalenderTermin t) {
         int weg = t.arbeit() != null && t.arbeit().wegMinuten() != null ? t.arbeit().wegMinuten() : 0;
         return ArbeitRechnung.tagesstuecke(t.start(), t.ende()).stream()
@@ -1194,7 +1194,7 @@ public class LernplanService {
                 continue;
             }
             if (nachtschicht(t)) {
-                belegt.addAll(nachtschichtBelegt(t)); // P7
+                belegt.addAll(nachtschichtBelegt(t));
                 continue;
             }
             boolean mitUhrzeit = t.typ() == KalenderTyp.FESTER_TERMIN || t.art() == KalenderArt.ARBEIT

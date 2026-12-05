@@ -125,7 +125,7 @@ class ArbeitsstundenPdfTest {
 
     @Test
     void einsatzOhneUhrzeitZaehltNullUndHatFussnote() throws IOException {
-        // P7: Vorher stand hier eine Nachtschicht (damals 0 Minuten); sie zählt jetzt, ohne Uhrzeit bleibt es 0.
+        // Vorher stand hier eine Nachtschicht (damals 0 Minuten); sie zählt jetzt, ohne Uhrzeit bleibt es 0.
         ArbeitsstundenEinsatz ohneUhrzeit = new ArbeitsstundenEinsatz(LocalDate.of(2026, 10, 5), null,
                 null, ArbeitRechnung.minuten(null, null), "Kellner", 0);
         String t = text(ArbeitsstundenPdf.erzeugen(kopf(false, null, false, false), List.of(ohneUhrzeit)));

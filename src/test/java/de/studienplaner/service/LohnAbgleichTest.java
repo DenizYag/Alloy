@@ -32,7 +32,7 @@ class LohnAbgleichTest {
         assertThat(LohnAbgleich.fuer(t, 1L, OKTOBER).orElseThrow().abweichung()).isEqualByComparingTo("-20.00");
     }
 
-    /** Runde 13b: Eine zugeordnete Buchung gehört nur ihrem Job und dem Monat des Eingangs, ohne Toleranz. */
+    /** Eine zugeordnete Buchung gehört nur ihrem Job und dem Monat des Eingangs, ohne Toleranz. */
     @Test
     void zugeordneteBuchungGehoertNurIhremJobImMonatDesEingangs() {
         assertThat(LohnAbgleich.monatDesEingangs(LocalDate.of(2026, 11, 15))).isEqualTo(OKTOBER);

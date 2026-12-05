@@ -24,7 +24,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * P7: Lern-Planer und Semester-Planer sehen eine Nachtschicht als belegte Zeit, am Starttag bis 24:00 und am Folgetag ab 0:00. Beispielprofil
+ * Lern-Planer und Semester-Planer sehen eine Nachtschicht als belegte Zeit, am Starttag bis 24:00 und am Folgetag ab 0:00. Beispielprofil
  * (erfundene Daten), heute Fr 13.11.2026; die Nachtschicht liegt am Fr 20.11.2026 von 22:00 bis 06:00.
  */
 @DataJpaTest

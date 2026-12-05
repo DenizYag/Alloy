@@ -21,17 +21,17 @@ final class AvatarKreis extends Label {
         return new AvatarKreis("avatar-gross");
     }
 
-    /** Runde 10 (4.2): der große Kreis auf „Profil bearbeiten“ (128 px). */
+    /** Der große Kreis auf „Profil bearbeiten“ (128 px). */
     static AvatarKreis profil() {
         return new AvatarKreis("avatar-profil");
     }
 
-    /** Runde 9: mit Profilbild (rund zugeschnitten); ohne Bild Initialen und Farbe wie bisher. */
+    /** Mit Profilbild (rund zugeschnitten); ohne Bild Initialen und Farbe wie bisher. */
     AvatarKreis setzen(String name, Integer farbe, byte[] bild) {
         setzen(name, farbe);
         if (bild != null && bild.length > 0) {
             javafx.scene.image.ImageView v = new javafx.scene.image.ImageView(new javafx.scene.image.Image(new java.io.ByteArrayInputStream(bild)));
-            // Runde 10 (1.2): das Bild liegt im Kreis, der Ring in der Profilfarbe bleibt sichtbar (Größe und Ring wie in studienplaner.css)
+            // Das Bild liegt im Kreis, der Ring in der Profilfarbe bleibt sichtbar (Größe und Ring wie in studienplaner.css)
             double d = switch (groesse) {
                 case "avatar-profil" -> 128 - 2 * 4;
                 case "avatar-gross" -> 40 - 2 * 3;

@@ -11,7 +11,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Runde 9: Umbuchungen zwischen eigenen Konten erkennen (rein, ohne JavaFX und Spring). Eine Umbuchung zählt nirgends mit
+ * Umbuchungen zwischen eigenen Konten erkennen (rein, ohne JavaFX und Spring). Eine Umbuchung zählt nirgends mit
  * ({@link FinanzKategorien#zaehlt}).
  * <ul>
  *   <li>IBAN-Teil: von einer IBAN werden nur die ersten und letzten 4 Zeichen behalten („DE12“ + „3456“), nur für die eigenen Konten

@@ -109,7 +109,7 @@ public final class LaufImport {
     /**
      * Der Strava-Datenexport: activities.csv mit „Activity Date“, „Activity Type“, „Elapsed Time“ (Sekunden), „Distance“ (km) und „Filename“.
      * Nur Läufe (Run, Lauf, Trail Run); die Strecke liefert {@code datei} für den Dateinamen (GPX), sonst bleibt sie leer.
-     * Runde 8 (robust, kein Lauf geht verloren): Strava schreibt das Datum in UTC, es zählt der Tag in {@code zone}; mit lesbarer Spur
+     * Strava schreibt das Datum in UTC, es zählt der Tag in {@code zone}; mit lesbarer Spur
      * gelten ihr Tag und, wo die CSV nichts hat, ihre Strecke und Zeit. Zahlen mit Komma oder Tausenderpunkt, Monatsnamen mit oder ohne
      * Punkt, schmale Leerzeichen vor AM/PM. Eine unmögliche Bewegungszeit (schneller als 2:00 min/km) weicht der Gesamtzeit.
      */

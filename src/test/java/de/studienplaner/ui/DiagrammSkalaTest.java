@@ -35,7 +35,7 @@ class DiagrammSkalaTest {
 
     @Test
     void ueberZweiMonateStehenDieStricheAmMonatsanfang() {
-        // Runde 7: vorher „28.03., 26.09., 27.03.“ (Striche an beliebigen Tagen)
+        // Vorher „28.03., 26.09., 27.03.“ (Striche an beliebigen Tagen)
         java.time.LocalDate von = java.time.LocalDate.of(2025, 3, 28);
         java.time.LocalDate bis = java.time.LocalDate.of(2026, 11, 14);
         DiagrammSkala.Zeitachse a = DiagrammSkala.zeitachse(von, bis);

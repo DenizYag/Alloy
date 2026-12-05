@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /** Die Diashow der Tipps in der Leiste, gerendert mit echtem CSS: sichtbar, nie abgeschnitten, Link-Wörter, Pause, ausschaltbar. */
 @org.junit.jupiter.api.Tag("ui")
 class TippLeisteTest {
-    // Block G/H: Diese Prüfungen gelten dem Register von Block E (drei Gruppen); die Gruppen von G und H prüfen AppBereicheTest und
+    // /H: Diese Prüfungen gelten dem Register (drei Gruppen); die Gruppen von G und H prüfen AppBereicheTest und
     // ProduktivLebenUiTest. Gleiche Prüfungen, nur das Register ist festgelegt.
     static final java.util.List<de.studienplaner.service.AppBereich> REGISTER_E = java.util.List.of(de.studienplaner.service.AppBereiche.STUDIUM, de.studienplaner.service.AppBereiche.KALENDER_FEST,
             de.studienplaner.service.AppBereiche.LERNEN, de.studienplaner.service.AppBereiche.ARBEIT);

@@ -35,7 +35,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
- * Runde 9 (6c): „Profil bearbeiten“ zeigt nur noch Profil-Sachen: Name, Profilbild (rund, höchstens 256 Pixel, {@link ProfilBild}),
+ * „Profil bearbeiten“ zeigt nur noch Profil-Sachen: Name, Profilbild (rund, höchstens 256 Pixel, {@link ProfilBild}),
  * Profilfarbe, die Bereiche (dieselben Karten wie im Onboarding, derselbe Zustand wie Einstellungen › Anzeige › Bereiche, sofort
  * gespeichert), einen Link zu den Stammdaten und „Profil löschen“. Studiendaten und Uni-Angaben stehen in den
  * Stammdaten. Name, Bild und Farbe speichert „Speichern“ (gesperrt mit Grund, Rückfrage beim Verlassen).
@@ -54,11 +54,11 @@ final class ProfilSeite extends VBox implements Verlassbar {
     private final Button bildEntfernen = new Button(AnsichtText.BILD_ENTFERNEN);
     byte[] bild;
     private String ausgang;
-    /** Runde 10 (4.2): der große Kreis ist der Knopf; beim Hovern abgedunkelt mit ✎ und „Profilbild ändern“. */
+    /** Der große Kreis ist der Knopf; beim Hovern abgedunkelt mit ✎ und „Profilbild ändern“. */
     private final Button bildKnopf = new Button();
     /** Die Dateiwahl (im Betrieb der Windows-Dialog, im Test ersetzbar); leer = abgebrochen. */
     private Supplier<Optional<Path>> dateiWahl = this::dateiDialog;
-    /** Runde 10 (1.1): Ein Klick öffnet genau einen Dialog; während er offen ist, löst nichts einen zweiten aus. */
+    /** Ein Klick öffnet genau einen Dialog; während er offen ist, löst nichts einen zweiten aus. */
     private boolean waehlt;
     /** Die Links unter „Dein Profil“ (Stammdaten, Dein Jahr). */
     private final VBox linkBlock = new VBox(2);
@@ -68,7 +68,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
         return levelLinks;
     }
 
-    /** Runde 15: der Link „Dein Jahr ›“ unter den Stammdaten; {@code oeffnen} zeigt die Seite (Navigation macht der Aufrufer). */
+    /** Der Link „Dein Jahr ›“ unter den Stammdaten; {@code oeffnen} zeigt die Seite (Navigation macht der Aufrufer). */
     void setDeinJahr(Runnable oeffnen) {
         linkBlock.getChildren().add(HilfeLink.aktion(de.studienplaner.service.JahresrueckblickText.LINK, oeffnen));
     }
@@ -83,7 +83,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
         this(studiengaenge, einstellungen, profil, gespeichert, stammdaten, loeschen, geloescht, bereicheGeaendert, null);
     }
 
-    /** Wie oben mit Level und dem Album „Erfolge“ (Phase 2, A2; Runde 15; null = beides nicht). */
+    /** Wie oben mit Level und dem Album „Erfolge“. */
     ProfilSeite(StudiengangService studiengaenge, EinstellungService einstellungen, Studiengang profil, Consumer<Studiengang> gespeichert,
                 Runnable stammdaten, Predicate<Studiengang> loeschen, Runnable geloescht, Consumer<String> bereicheGeaendert,
                 de.studienplaner.service.MotivationService.ProfilDaten motivation) {
@@ -138,7 +138,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
         weg.getStyleClass().add("knopf-loeschen");
         weg.setOnAction(e -> {
             if (loeschen.test(this.profil)) {
-                ausgang = stand(); // P3: das Profil ist weg, es gibt nichts mehr zu speichern (sonst fragt die Profilauswahl erneut)
+                ausgang = stand(); // Das Profil ist weg, es gibt nichts mehr zu speichern (sonst fragt die Profilauswahl erneut)
                 geloescht.run();
             }
         });
@@ -146,11 +146,11 @@ final class ProfilSeite extends VBox implements Verlassbar {
         HBox.setHgrow(luecke, javafx.scene.layout.Priority.ALWAYS);
         HBox knoepfe = new HBox(8, speichern, luecke, weg);
         knoepfe.setAlignment(Pos.CENTER_LEFT);
-        // Runde 17: „Bild entfernen“ rechts neben dem Bild statt darunter, damit die Level-Karte direkt unter dem Bild Platz hat
+        // „Bild entfernen“ rechts neben dem Bild statt darunter, damit die Level-Karte direkt unter dem Bild Platz hat
         javafx.scene.layout.StackPane bildBlock = new javafx.scene.layout.StackPane(bildKnopf, bildEntfernen);
         javafx.scene.layout.StackPane.setAlignment(bildEntfernen, Pos.BOTTOM_RIGHT);
-        // Runde 10 (4.1): links „Dein Profil“, rechts die Bereiche; passt ohne Scrollen in 1280 × 820
-        // Runde 16: das Level steht direkt unter dem Profilbild (kein eigener Abschnitt mehr rechts)
+        // Links „Dein Profil“, rechts die Bereiche; passt ohne Scrollen in 1280 × 820
+        // Das Level steht direkt unter dem Profilbild (kein eigener Abschnitt mehr rechts)
         VBox links = new VBox(8, Formularbausteine.abschnittskopf(Sprache.t("Dein Profil", "Your profile")), bildBlock);
         if (motivation != null) {
             levelLinks = levelBlock(motivation.level());            links.getChildren().add(levelLinks);
@@ -176,7 +176,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
         aktualisieren();
     }
 
-    /** Runde 15d: farbige Kreise (Optik wie die Profilfarben); die Wahl wirkt sofort in der ganzen App und wird je Profil gespeichert. */
+    /** Farbige Kreise (Optik wie die Profilfarben); die Wahl wirkt sofort in der ganzen App und wird je Profil gespeichert. */
     private javafx.scene.layout.FlowPane akzentWahl() {
         de.studienplaner.service.AkzentFarbe gespeichert = de.studienplaner.service.AkzentFarbe.von(
                 einstellungen.datenLesen(profil.getId(), de.studienplaner.service.AkzentFarbe.EINSTELLUNG).orElse(null));
@@ -205,7 +205,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
         return reihe;
     }
 
-    /** Runde 17: Level als kleine Glaskarte unter dem Bild: oben „★ Level n“, darunter der volle Balken, darunter XP links und Rest rechts. */
+    /** Level als kleine Glaskarte unter dem Bild: oben „★ Level n“, darunter der volle Balken, darunter XP links und Rest rechts. */
     static VBox levelBlock(de.studienplaner.service.AccountLevel.Stand s) {
         Label titel = new Label(de.studienplaner.service.MotivationText.level(s.level()));
         titel.getStyleClass().add("level-karte-titel");
@@ -228,7 +228,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
     }
 
     /**
-     * Runde 10 (1.1): Der Dialog öffnet erst nach dem Mausereignis (nicht mitten in mouseReleased des Knopfes) und höchstens einmal
+     * Der Dialog öffnet erst nach dem Mausereignis (nicht mitten in mouseReleased des Knopfes) und höchstens einmal
      * gleichzeitig. Vorher konnte das Loslassen nach „Abbrechen“ den Knopf erneut auslösen, der zweite Dialog stand hinter dem Fenster.
      */
     private void bildWaehlen() {
@@ -245,7 +245,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
         });
     }
 
-    /** Runde 10 (4.2): nach der Dateiwahl das Fenster „Bild anpassen“; erst „Übernehmen“ ändert das Bild. */
+    /** Nach der Dateiwahl das Fenster „Bild anpassen“; erst „Übernehmen“ ändert das Bild. */
     private void anpassen(byte[] datei) {
         try {
             BildZuschnittFenster.zeigen(getScene() == null ? null : getScene().getWindow(), datei, png -> {
@@ -340,7 +340,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
             return false;
         }
         ausgang = stand();
-        Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.ProfilText.GESPEICHERT); // P6: dieselbe Meldung wie im Profilformular
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.ProfilText.GESPEICHERT); // Dieselbe Meldung wie im Profilformular
         gespeichert.accept(profil);
         return true;
     }

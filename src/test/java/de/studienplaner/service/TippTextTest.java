@@ -105,11 +105,11 @@ class TippTextTest {
         }
     }
 
-    /** F1 (Block C2): Jeder Link auf die Optionen nennt einen Reiter, den es gibt (oder keinen: dann Allgemein); "Anstehend" führt zu Anzeige. */
+    /** Jeder Link auf die Optionen nennt einen Reiter, den es gibt (oder keinen: dann Allgemein); "Anstehend" führt zu Anzeige. */
     @Test
     void linksAufDieOptionenNennenNurVorhandeneReiter() {
         List<String> reiter = List.of(OptionenText.REITER_ALLGEMEIN, OptionenText.REITER_ANZEIGE, OptionenText.REITER_LERNPLANER,
-                OptionenText.REITER_STAMMDATEN); // Runde 9: den Reiter Stammdaten gibt es seit Runde 8; Runde 10 (Anforderung geändert, 26.11.): kein Reiter Widget
+                OptionenText.REITER_STAMMDATEN); // Den Reiter Stammdaten gibt es inzwischen; (Anforderung geändert, 26.11.): kein Reiter Widget
         int mitReiter = 0;
         for (Tipp tipp : TippText.ALLE) {
             for (Teil teil : tipp.teile()) {

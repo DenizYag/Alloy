@@ -68,7 +68,7 @@ class ModulPanelHilfeTest {
             assertThat(zeilen.stream().filter(z -> z.erklaerung() != null).map(ModulFeldText.Zeile::name))
                     .containsExactly("Studienleistung", "Präsenz", "Selbststudium laut Handbuch");
             List<Label> fragezeichen = alle.stream().filter(l -> l.getStyleClass().contains("hilfe-symbol")).toList();
-            assertThat(fragezeichen).as("drei ? bei den Angaben plus eines im Block Aufwand (Dein Wert)").hasSize(4);
+            assertThat(fragezeichen).as("drei ? bei den Angaben plus eines ufwand (Dein Wert)").hasSize(4);
             assertThat(fragezeichen).allSatisfy(l -> {
                 assertThat(l.getText()).isEqualTo("?");
                 assertThat(l.lookupAll(".text").stream().map(n -> ((javafx.scene.text.Text) n).getText()).findFirst().orElseThrow())

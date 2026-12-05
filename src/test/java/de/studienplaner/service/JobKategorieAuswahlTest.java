@@ -8,7 +8,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 15: „Job ›“ als ausklappbarer Eintrag mit den Job-Profilen (erfundene Namen). */
+/** „Job ›“ als ausklappbarer Eintrag mit den Job-Profilen (erfundene Namen). */
 class JobKategorieAuswahlTest {
 
     private static final List<JobService.JobName> JOBS = List.of(new JobService.JobName(1L, "Testcafé", Verguetung.LOHN),

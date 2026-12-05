@@ -30,7 +30,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Runde 15: Bereich Ziele und Gewohnheiten. Die Regeln (fällig, Serie, Heatmap, Fortschritt, Verlauf) stehen in {@link ZieleRechnung}; hier
+ * Bereich Ziele und Gewohnheiten. Die Regeln (fällig, Serie, Heatmap, Fortschritt, Verlauf) stehen in {@link ZieleRechnung}; hier
  * nur Laden, Prüfen und Speichern. Die Tagesreflexion ist gesundheitsnah: nur lokal, nie in Logs oder Meldungen mit Werten.
  */
 @Service

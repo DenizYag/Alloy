@@ -8,7 +8,7 @@ public final class ImportText {
     private ImportText() {
     }
 
-    // P7: Kontoauszug (Finanzen), Hinweis im Statusband; ohne Dateinamen und Beträge
+    // Kontoauszug (Finanzen), Hinweis im Statusband; ohne Dateinamen und Beträge
     public static final String KONTOAUSZUG_SEITE_VERLASSEN = Sprache.t("Der Import wurde abgebrochen, weil du die Seite verlassen hast.",
             "The import was cancelled because you left the page.");
 
@@ -241,7 +241,7 @@ public final class ImportText {
     public static final String SEITE_TITEL = Sprache.t("Import aus Stine", "Import from Stine");
     public static final String SEITE_SATZ = Sprache.t("Das wird in ein neues Profil übernommen. Dein bisheriges Profil bleibt unverändert.",
             "This goes into a new profile. Your current profile stays unchanged.");
-    // Runde 10 (Prüfung 26.11.): Der Import aus den Einstellungen geht in das aktuelle Profil; der Satz nennt, was dort passiert.
+    // Der Import aus den Einstellungen geht in das aktuelle Profil; der Satz nennt, was dort passiert.
     public static final String SEITE_SATZ_ERGAENZEN = Sprache.t("Das wird deinem Profil hinzugefügt. Was schon da ist, bleibt unverändert.",
             "This is added to your profile. Anything already there stays unchanged.");
     public static final String SEITE_SATZ_ERSETZEN = Sprache.t("Das ersetzt Bereiche, Module und Versuche in deinem Profil.",
@@ -445,7 +445,7 @@ public final class ImportText {
     public static final String ZIEL_NEU = Sprache.t("Neues Profil anlegen", "Create new profile");
     public static final String ZIEL_BESTEHEND = Sprache.t("In ein bestehendes Profil importieren", "Import into an existing profile");
     public static final String ZIEL_PROFIL = Sprache.t("Profil", "Profile");
-    /** Runde 10 (Prüfung 26.11.): Aus den Einstellungen gibt es kein Ziel zu wählen, nur Ergänzen oder Ersetzen. */
+    /** Aus den Einstellungen gibt es kein Ziel zu wählen, nur Ergänzen oder Ersetzen. */
     public static final String ZIEL_TITEL_AKTUELL = Sprache.t("Wie soll importiert werden?", "How should the import work?");
 
     public static String zielAktuell(String profil) {
@@ -458,7 +458,7 @@ public final class ImportText {
     public static final String ZIEL_ERGAENZEN = Sprache.t("Mit den Daten ergänzen", "Add the data");
     public static final String ZIEL_ERGAENZEN_SATZ = Sprache.t("Behält alles, was schon da ist, und fügt nur Neues hinzu.",
             "Keeps everything that is already there and only adds new things.");
-    /** Runde 12 (R10-4): Profil ohne Bereiche, Module und Versuche: keine Wahl, nur dieser Hinweis. */
+    /** Profil ohne Bereiche, Module und Versuche: keine Wahl, nur dieser Hinweis. */
     public static final String ZIEL_NEU_HINZU = Sprache.t("Neu hinzufügen", "Add as new");
     public static final String ZIEL_NEU_HINZU_SATZ = Sprache.t("Dein Profil hat noch keine Studiumsdaten. Sie kommen neu dazu, "
             + "und die Angaben aus dem Leistungskonto ergänzen die Stammdaten deines Profils.",
@@ -466,7 +466,7 @@ public final class ImportText {
             + "and the details from the transcript complete your profile's personal details.");
     public static final String ZIEL_KEIN_PROFIL = Sprache.t("Es gibt noch kein Profil. Lege ein neues Profil an.", "There is no profile yet. Create a new profile.");
     public static final String PROFIL_NICHT_GEFUNDEN = Sprache.t("Dieses Profil gibt es nicht mehr.", "This profile no longer exists.");
-    /** Runde 10: Bezeichnung, wenn weder Profil noch Stine einen Studiengang nennen. */
+    /** Bezeichnung, wenn weder Profil noch Stine einen Studiengang nennen. */
     public static final String STUDIUM_OHNE_NAME = "Studium"; // bleibt deutsch: wird als Studiengangsname gespeichert
     public static final String FELD_EMPFOHLENES_SEMESTER = Sprache.t("Empfohlenes Semester", "Recommended semester");
 
@@ -573,7 +573,7 @@ public final class ImportText {
     }
 
     public static String bestaetigenErsetzen(ErsetzenFolgen f) {
-        // Runde 13c: Zahlen statt Sätze, je Folge ein Absatz (= ein Punkt der Rückfrage)
+        // Zahlen statt Sätze, je Folge ein Absatz (= ein Punkt der Rückfrage)
         if (Sprache.englisch()) {
             String loeschen = "Deleted: " + f.bereiche() + (f.bereiche() == 1 ? " area, " : " areas, ")
                     + f.module() + (f.module() == 1 ? " module, " : " modules, ") + f.versuche() + (f.versuche() == 1 ? " attempt" : " attempts")

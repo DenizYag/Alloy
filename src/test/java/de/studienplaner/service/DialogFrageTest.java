@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Runde 13c: der Inhalt der einen Rückfrage (Titel = Frage, höchstens drei Punkte). */
+/** Der Inhalt der einen Rückfrage (Titel = Frage, höchstens drei Punkte). */
 class DialogFrageTest {
 
     @Test

@@ -43,7 +43,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * A2-B2: Initialen-Kreis (Formular und Leiste), Farbauswahl speichern, Begrüßung, Wunschnote als Startwert der Zielnote und die
+ * Initialen-Kreis (Formular und Leiste), Farbauswahl speichern, Begrüßung, Wunschnote als Startwert der Zielnote und die
  * Rückfrage im Planer. Erfundene Daten, Speicher-Datenbank, fester Tag 15.10.2026.
  */
 @DataJpaTest
@@ -316,7 +316,7 @@ class ProfilKreisTest {
         });
         assertThat(service.wunschNote(p.getId())).isEqualByComparingTo("2.3");
         assertThat(laden(p.getId()).getWunschNote()).isEqualByComparingTo("2.3");
-        // Runde 14 (B8): Eine neu geöffnete Prognose startet mit der zuletzt gewählten Zielnote (DATEN_ZIELNOTE); die Wunschnote des
+        // Eine neu geöffnete Prognose startet mit der zuletzt gewählten Zielnote (DATEN_ZIELNOTE); die Wunschnote des
         // Profils bleibt unverändert (oben geprüft).
         fx(() -> {
             PrognoseAnsicht neu = new PrognoseAnsicht(prognoseService, modulService, modulbereichService, p.getId());

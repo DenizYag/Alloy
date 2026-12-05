@@ -178,7 +178,7 @@ public class EinstellungService {
             return aus;
         }
         for (AppBereich bereich : AppBereiche.alleSchalter()) {
-            // Runde 10: alte Schlüssel (BEREICH_LERNEN, BEREICH_PRODUKTIVITAET) zählen für Planung, solange es keine eigene Zeile gibt
+            // Alte Schlüssel (BEREICH_LERNEN, BEREICH_PRODUKTIVITAET) zählen für Planung, solange es keine eigene Zeile gibt
             if (AppBereiche.gespeichertAus(bereich.schluessel(), k -> repository.findByStudiengangIdAndSchluessel(studiengangId,
                     AppBereiche.SCHLUESSEL_PRAEFIX + k).map(de.studienplaner.model.Einstellung::getWert))) {
                 aus.add(bereich.schluessel());

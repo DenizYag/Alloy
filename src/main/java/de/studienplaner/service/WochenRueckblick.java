@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Phase 2 (A3): der Wochenrückblick „Deine Woche“ (rein, ohne JavaFX und Spring). Ab Montag zeigt das Menü einmal je Kalenderwoche die
+ * Der Wochenrückblick „Deine Woche“ (rein, ohne JavaFX und Spring). Ab Montag zeigt das Menü einmal je Kalenderwoche die
  * letzte Woche (Montag bis Sonntag) im Vergleich zur Woche davor, bis man ihn schließt. Ohne jede Zahl in beiden Wochen kommt er nicht.
  */
 public final class WochenRueckblick {

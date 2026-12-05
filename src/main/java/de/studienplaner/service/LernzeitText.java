@@ -4,7 +4,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
-/** Runde 15 (10, 11): Texte des Reiters „Lernzeit“ im Lern-Planer (Heatmap und beste Lernzeiten). */
+/** Texte des Reiters „Lernzeit“ im Lern-Planer (Heatmap und beste Lernzeiten). */
 public final class LernzeitText {
 
     public static final String REITER = Sprache.t("Lernzeit", "Study time");

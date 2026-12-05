@@ -23,7 +23,7 @@ public final class LernbilanzText {
     public static final String AUS_PLAN_NEHMEN = Sprache.t("Aus Lern-Plan nehmen", "Remove from study plan");
     public static final String AUS_PLAN_GENOMMEN = Sprache.t("Das Modul ist aus dem Lern-Plan genommen.", "The module was removed from the study plan.");
 
-    // ---------- Runde 14 (B5): Klausur-Bereitschaft
+    // Klausur-Bereitschaft
 
     public static final String BEREITSCHAFT = Sprache.t("Bereit", "Ready");
 
@@ -32,7 +32,7 @@ public final class LernbilanzText {
         return b.stufe().zeichen() + " " + b.prozent() + " %";
     }
 
-    /** Tooltip (Runde 15 kürzer): "Bereit: 13 % – 7,5 von 56 h gelernt. ✓ ab 80 %, ⚠ unter 40 %." */
+    /** Tooltip: "Bereit: 13 % – 7,5 von 56 h gelernt. ✓ ab 80 %, ⚠ unter 40 %." */
     public static String bereitschaftTipp(KlausurBereitschaft b) {
         String erledigt = stunden(b.erledigtMin());
         String zahlen = erledigt.substring(0, erledigt.length() - 2);

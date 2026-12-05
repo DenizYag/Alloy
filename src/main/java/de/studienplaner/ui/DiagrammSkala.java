@@ -55,7 +55,7 @@ final class DiagrammSkala {
     }
 
     /**
-     * Runde 7: die Zeitachse aller Lifestyle-Diagramme. Bis {@link #TAGE_HOECHSTENS} Tage zählt x in Tagen (Striche „14.11.“); darüber in
+     * Die Zeitachse aller Lifestyle-Diagramme. Bis {@link #TAGE_HOECHSTENS} Tage zählt x in Tagen (Striche „14.11.“); darüber in
      * Monaten: x = laufender Monat (Jahr · 12 + Monat − 1) plus Anteil des Tages, die Striche stehen genau am Monatsanfang (alle 1, 2, 3, 6
      * oder 12 Monate, höchstens zwölf Beschriftungen). Vorher standen die Striche an beliebigen Tagen („28.03., 26.09.“).
      */

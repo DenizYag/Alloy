@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.TreeSet;
 
 /**
- * Runde 7: Die Auswahl „Zeitraum“ eines Diagramms bietet nur Zeiträume an, in denen es Einträge gibt: die letzten 3 und 12 Monate (wenn
+ * Die Auswahl „Zeitraum“ eines Diagramms bietet nur Zeiträume an, in denen es Einträge gibt: die letzten 3 und 12 Monate (wenn
  * dort etwas liegt und sie sich unterscheiden), jedes Jahr mit Einträgen und „Alles“.
  */
 public final class Zeitraeume {

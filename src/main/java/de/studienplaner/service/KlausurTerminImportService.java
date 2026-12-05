@@ -121,7 +121,7 @@ public class KlausurTerminImportService {
         Map<Long, KlausurTerminPlan.ModulStand> stand = new LinkedHashMap<>();
         for (Modul m : modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(profilId)) {
             List<KlausurTerminPlan.VersuchStand> imSemester = new ArrayList<>();
-            // P2: die Nummer wie überall (FehlversuchService.versuchNummer, mit Termin) statt einer eigenen Sortierung
+            // Die Nummer wie überall (FehlversuchService.versuchNummer, mit Termin) statt einer eigenen Sortierung
             for (Versuch v : m.getVersuche().stream().sorted(ModulService.VERSUCH_REIHENFOLGE).toList()) {
                 if (v.getSemester() != null && v.getSemester() == aktuell) {
                     imSemester.add(new KlausurTerminPlan.VersuchStand(v.getId(), v.getErgebnis(), v.getTermin(), v.getPruefungsdatum(),

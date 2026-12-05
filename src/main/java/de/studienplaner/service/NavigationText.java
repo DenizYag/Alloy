@@ -22,7 +22,7 @@ public final class NavigationText {
     public static final String UNERWARTET = Sprache.t("Etwas ist schiefgelaufen. Versuch es noch einmal; bleibt es so, starte die App neu.",
             "Something went wrong. Try again; if it persists, restart the app.");
 
-    /** Runde 11 (offen A4): Meldung, wenn der Aufbau einer Seite scheitert (ohne Technik; die steht nur im Log). */
+    /** Meldung, wenn der Aufbau einer Seite scheitert (ohne Technik; die steht nur im Log). */
     public static String seiteNichtGeoeffnet(Navigationsziel ziel) {
         return Sprache.englisch()
                 ? "“" + ziel.getTitel() + "” could not be opened. Try again; if it persists, restart the app."

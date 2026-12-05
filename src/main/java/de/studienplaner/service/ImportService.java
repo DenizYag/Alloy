@@ -65,13 +65,13 @@ public class ImportService {
         }).toList();
     }
 
-    /** Runde 10 (Prüfung 26.11.): wie das Profil heißt – die Person, ohne Namen der Studiengang (wie oben rechts). */
+    /** wie das Profil heißt – die Person, ohne Namen der Studiengang (wie oben rechts). */
     private static String anzeigeName(Studiengang p) {
         return p.getNutzerName() != null && !p.getNutzerName().isBlank() ? p.getNutzerName().strip() : p.getName();
     }
 
     /**
-     * Runde 10 (Prüfung 26.11.): Ein Profil ohne Studium (Onboarding) bekommt Bezeichnung, Abschluss, Gesamt-Punkte und Regelstudienzeit aus
+     * Ein Profil ohne Studium (Onboarding) bekommt Bezeichnung, Abschluss, Gesamt-Punkte und Regelstudienzeit aus
      * dem Paket, bevor die Bereiche geplant werden (sonst rechneten sie mit dem Platzhalter 1 Gesamt-Punkt). Semester, Lage, Versuche und
      * der Name der Person bleiben, wie sie im Profil stehen.
      */

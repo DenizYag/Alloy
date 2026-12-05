@@ -44,7 +44,7 @@ final class LifestyleUebersicht extends BorderPane {
     static final Map<String, String> GRUPPEN = Map.of("Laufen", STRAVA, "Apple Health", APPLE, "Schritte", APPLE, "Kontoauszug", KONTO, "Depot", KONTO);
     private static final int SPALTEN = 4;
     private final GridPane karten = new GridPane();
-    /** Runde 8: Zeilen mit gleich breiten Karten, die Karten füllen jede Zeile (keine leeren Plätze). */
+    /** Zeilen mit gleich breiten Karten, die Karten füllen jede Zeile (keine leeren Plätze). */
     private final VBox hinweise = new VBox(8);
     private final VBox verlauf = new VBox(8);
     private final LebenService leben;
@@ -58,7 +58,7 @@ final class LifestyleUebersicht extends BorderPane {
         this.profilId = profilId;
         this.oeffnen = oeffnen;
         setPadding(new Insets(15));
-        setTop(LebenBausteine.kopf(Sprache.t("Übersicht", "Overview"),LebenBausteine.keineBeratung())); // Runde 9: der Bereich heißt Lifestyle, die Seite Übersicht
+        setTop(LebenBausteine.kopf(Sprache.t("Übersicht", "Overview"),LebenBausteine.keineBeratung())); // Der Bereich heißt Lifestyle, die Seite Übersicht
         karten.setHgap(12);
         karten.setVgap(12);
         for (int i = 0; i < SPALTEN; i++) {
@@ -75,8 +75,8 @@ final class LifestyleUebersicht extends BorderPane {
         verlauf.setMinHeight(0);
         verlauf.setPrefHeight(0);
         HBox unten = new HBox(20, links, verlauf);
-        // Runde 8: rechts im Kopf das Zahnrad: Was ist für dich gut? (Grenzen für Karten und Sätze)
-        // Runde 10 (2.2): ein normaler Knopf mit Text statt eines kleinen Zahnrads
+        // Rechts im Kopf das Zahnrad: Was ist für dich gut? (Grenzen für Karten und Sätze)
+        // Ein normaler Knopf mit Text statt eines kleinen Zahnrads
         javafx.scene.control.Button zahnrad = new javafx.scene.control.Button(Symbole.EINSTELLUNGEN + Sprache.t(" Ziele", " Goals"));
         zahnrad.setTooltip(TooltipFabrik.neu(Sprache.t("Festlegen, was für dich gut ist", "Set what is good for you")));
         zahnrad.setOnAction(e -> grenzenOeffnen());
@@ -96,7 +96,7 @@ final class LifestyleUebersicht extends BorderPane {
     }
 
     /**
-     * Runde 8: höchstens zwei Zeilen zu höchstens {@link #SPALTEN} Karten; die Karten verteilen sich gleichmäßig auf die Zeilen (6 = 3 + 3,
+     * Höchstens zwei Zeilen zu höchstens {@link #SPALTEN} Karten; die Karten verteilen sich gleichmäßig auf die Zeilen (6 = 3 + 3,
      * 5 = 3 + 2) und füllen jede Zeile ganz aus.
      */
     static List<Integer> zeilen(int karten) {
@@ -180,7 +180,7 @@ final class LifestyleUebersicht extends BorderPane {
         List<LifestyleKennzahlen.Hinweis> blick = new java.util.ArrayList<>(LifestyleKennzahlen.blick(daten));
         blick.addAll(0, lifestyle.budgetHinweise(profilId)); // nur bei überschrittenem Budget, sonst nichts
         if (de.studienplaner.service.AppBereiche.sichtbar(Navigationsziel.ARBEIT_EINSAETZE)) {
-            blick.addAll(0, lifestyle.arbeitHinweise(profilId)); // Runde 9 (F2): wichtig, daher zuerst
+            blick.addAll(0, lifestyle.arbeitHinweise(profilId)); // Wichtig, daher zuerst
         }
         if (blick.isEmpty()) {
             hinweise.getChildren().add(Formularbausteine.grauerText(Sprache.t("Noch nichts Besonderes. Je mehr du einträgst, desto mehr sagt die Übersicht.",

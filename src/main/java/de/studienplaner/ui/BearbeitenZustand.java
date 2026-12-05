@@ -80,7 +80,7 @@ final class BearbeitenZustand<K> {
     }
 
     /**
-     * Runde 13c (Master-Detail): einfacher Klick, während ein Eintrag im Formular steht: lädt den angeklickten Eintrag wie ein
+     * Einfacher Klick, während ein Eintrag im Formular steht: lädt den angeklickten Eintrag wie ein
      * Doppelklick (bei ungespeicherten Änderungen erst die Rückfrage). Ohne bearbeiteten Eintrag (Ausgangszustand, Neu) wählt er nur aus.
      */
     Folge einzelklickImFormular(K schluessel, Object vorkommenNeu, boolean ungespeichert) {

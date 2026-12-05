@@ -20,7 +20,7 @@ import java.time.ZoneId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Runde 17: das Vertragsfenster über die Dienst-Methoden, mit den Verträgen des Beispielprofils (alte Form, heute 13.11.2026). */
+/** Das Vertragsfenster über die Dienst-Methoden, mit den Verträgen des Beispielprofils (alte Form, heute 13.11.2026). */
 @DataJpaTest
 @Import({BeispielProfil.class, LebenService.class, LifestyleService.class, MaterialplanService.class, LernplanService.class,
         KalenderService.class, JobService.class, ModulService.class, StudiengangService.class, EinstellungService.class,

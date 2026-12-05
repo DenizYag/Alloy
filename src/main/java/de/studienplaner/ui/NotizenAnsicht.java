@@ -87,7 +87,7 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
         setPadding(new Insets(15));
         Node todo = todoReiter();
         Node notizen = notizReiter();
-        // P6: Der Reiterwechsel fragt nie: beide Reiter bleiben gebaut und behalten ihre Eingaben; nur der Seitenwechsel (geheZu) schützt.
+        // Der Reiterwechsel fragt nie: beide Reiter bleiben gebaut und behalten ihre Eingaben; nur der Seitenwechsel (geheZu) schützt.
         ReiterLeiste reiter = new ReiterLeiste(i -> setCenter(i == 0 ? todo : notizen), ProduktivText.TODO, ProduktivText.NOTIZEN);
         VBox kopf = new VBox(8, Formularbausteine.ueberschrift(ProduktivText.NOTIZEN), reiter);
         kopf.setPadding(new Insets(0, 0, 10, 0));

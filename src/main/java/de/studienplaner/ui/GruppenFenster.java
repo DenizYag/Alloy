@@ -141,7 +141,7 @@ final class GruppenFenster {
         Scene szene = new Scene(new StackPane(inhalt, Sprechblase.installieren()));
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
-        FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
+        FensterRahmen.einrichten(fenster); // Eigene Titelleiste statt der Windows-Leiste
         fenster.setTitle(SemesterplanText.GRUPPEN_FENSTER);
         fenster.setOnCloseRequest(e -> {
             e.consume();

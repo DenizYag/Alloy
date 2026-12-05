@@ -11,7 +11,7 @@ import jakarta.persistence.UniqueConstraint;
 
 import java.time.LocalDate;
 
-/** Runde 15: eine Gewohnheit ist an diesem Tag erledigt (höchstens ein Haken je Gewohnheit und Tag). */
+/** Eine Gewohnheit ist an diesem Tag erledigt (höchstens ein Haken je Gewohnheit und Tag). */
 @Entity
 @Table(name = "gewohnheit_haken", indexes = @Index(name = "ix_gewohnheit_haken_profil", columnList = "studiengang_id"),
         uniqueConstraints = @UniqueConstraint(name = "uk_gewohnheit_haken_tag", columnNames = {"gewohnheit_id", "datum"}))

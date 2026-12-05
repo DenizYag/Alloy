@@ -157,7 +157,7 @@ class IcsKalenderUiTest {
                     .orElseThrow(() -> new AssertionError("Panel fehlt"));
             var texte = panel.lookupAll(".label").stream().map(n -> ((javafx.scene.control.Label) n).getText()).toList();
             assertThat(texte).contains("Programmieren Vorlesung", "Raum 5", IcsText.quelleImTooltip("Stine"));
-            // Block C4: "Anwesenheitspflicht" mit demselben "?" wie die Vorschau, Tooltip je Zustand
+            // "Anwesenheitspflicht" mit demselben "?" wie die Vorschau, Tooltip je Zustand
             assertThat(texte).contains(IcsText.ANWESENHEIT, "?");
             var frage = panel.lookupAll(".hilfe-symbol").stream().map(n -> (javafx.scene.control.Label) n).findFirst().orElseThrow();
             assertThat(frage.getTooltip().getText()).isEqualTo(IcsText.ANWESENHEIT_ERKLAERUNG);
@@ -184,7 +184,7 @@ class IcsKalenderUiTest {
             optionen.klausurImportOeffnerSetzen(() -> { });
             optionen.icsImportOeffnerSetzen(() -> geoeffnet[0] = true);
             SeitenPruefung.pruefe("Optionen mit Kalender-Import", optionen);
-            // F1 (Block C2): drei gleich gebaute Karten nebeneinander (Titel, eine Zeile, Knopf "Öffnen"), Kalender-Import rechts
+            // Drei gleich gebaute Karten nebeneinander (Titel, eine Zeile, Knopf "Öffnen"), Kalender-Import rechts
             Button ics = optionen.importKnopf(IcsText.TITEL);
             Button klausur = optionen.importKnopf(de.studienplaner.service.KlausurTerminText.TITEL);
             Button stine = optionen.importKnopf(de.studienplaner.service.OptionenText.STINE_TITEL);

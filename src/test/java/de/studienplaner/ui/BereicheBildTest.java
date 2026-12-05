@@ -29,13 +29,13 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Render-Tests Block E bei 1280 x 820 mit echtem CSS (Bilder in target/bilder): die Leiste mit den heutigen Bereichen und mit drei
+ * Render-Tests bei 1280 x 820 mit echtem CSS (Bilder in target/bilder): die Leiste mit den heutigen Bereichen und mit drei
  * Zusatzgruppen (nur im Test registriert) ohne „…“, ohne Scroller und mit Kontrast ab 4,5 : 1; das Menü mit 1, 2 und 3 Bereichen ohne
  * Lücke im Kachelraster.
  */
 @org.junit.jupiter.api.Tag("ui")
 class BereicheBildTest {
-    // Block G/H: Diese Prüfungen gelten dem Register von Block E (drei Gruppen); die Gruppen von G und H prüfen AppBereicheTest und
+    // /H: Diese Prüfungen gelten dem Register (drei Gruppen); die Gruppen von G und H prüfen AppBereicheTest und
     // ProduktivLebenUiTest. Gleiche Prüfungen, nur das Register ist festgelegt.
     static final java.util.List<de.studienplaner.service.AppBereich> REGISTER_E = java.util.List.of(de.studienplaner.service.AppBereiche.STUDIUM, de.studienplaner.service.AppBereiche.KALENDER_FEST,
             de.studienplaner.service.AppBereiche.LERNEN, de.studienplaner.service.AppBereiche.ARBEIT);

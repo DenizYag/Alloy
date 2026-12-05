@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Block E: Die Gruppen der Leiste sind Werte (Record). Gemessene Ursache der roten Navigationstests: {@code LeistenListe.von} gab für
+ * Die Gruppen der Leiste sind Werte (Record). Gemessene Ursache der roten Navigationstests: {@code LeistenListe.von} gab für
  * dieselbe Gruppe neue Objekte zurück, verglichen wurde mit ==. Jetzt: dieselbe Gruppe = dasselbe Objekt, und HoverIntent vergleicht
  * mit equals.
  */

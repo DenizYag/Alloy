@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Runde 15: Dienst-Methoden von Gewohnheiten, Zielen und Tagesreflexion (dieselben wie die Oberfläche), Heute Fr 13.11.2026. Die Profil-Nummer
+ * Dienst-Methoden von Gewohnheiten, Zielen und Tagesreflexion (dieselben wie die Oberfläche), Heute Fr 13.11.2026. Die Profil-Nummer
  * ist keine Verknüpfung, die Zeilen sind erfunden.
  */
 @DataJpaTest

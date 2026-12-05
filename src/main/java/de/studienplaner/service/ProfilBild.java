@@ -9,7 +9,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 
 /**
- * Runde 9 (6c): das Profilbild (rein, ohne JavaFX und Spring): mittig quadratisch zugeschnitten, auf höchstens {@link #GROESSE} Pixel
+ * Das Profilbild (rein, ohne JavaFX und Spring): mittig quadratisch zugeschnitten, auf höchstens {@link #GROESSE} Pixel
  * verkleinert, als PNG. Rund zeigt es erst die Oberfläche (Clip). Das Bild bleibt lokal und wird nie geloggt.
  */
 public final class ProfilBild {
@@ -54,7 +54,7 @@ public final class ProfilBild {
     }
 
     /**
-     * Runde 10 (4.2): der Ausschnitt aus dem Fenster „Bild anpassen“ als gespeichertes PNG (gedreht, zugeschnitten, höchstens {@link #GROESSE}).
+     * Der Ausschnitt aus dem Fenster „Bild anpassen“ als gespeichertes PNG (gedreht, zugeschnitten, höchstens {@link #GROESSE}).
      * @throws IllegalArgumentException wenn es kein lesbares Bild ist
      */
     public static byte[] zuschneiden(byte[] datei, BildZuschnitt wahl, double kreis) {
@@ -91,7 +91,7 @@ public final class ProfilBild {
     }
 
     /**
-     * Runde 9 (6e): ein gezeichnetes Bild für das Beispielprofil (abstrakte Formen, kein Foto).
+     * Ein gezeichnetes Bild für das Beispielprofil (abstrakte Formen, kein Foto).
      */
     public static byte[] beispiel() {
         BufferedImage b = new BufferedImage(GROESSE, GROESSE, BufferedImage.TYPE_INT_ARGB);

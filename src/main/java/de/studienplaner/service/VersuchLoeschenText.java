@@ -3,7 +3,7 @@ package de.studienplaner.service;
 /** Die Rückfrage "Versuch löschen" für alle Stellen der App (Klausurübersicht, Planer, Versuchsseite, Lernplan-Fenster). */
 public final class VersuchLoeschenText {
 
-    public static final String TITEL = Sprache.t("Versuch löschen?", "Delete attempt?"); // Runde 13c: die Frage ist der Titel
+    public static final String TITEL = Sprache.t("Versuch löschen?", "Delete attempt?"); // Die Frage ist der Titel
     public static final String KNOPF = Sprache.t("Löschen", "Delete");
 
     private VersuchLoeschenText() {

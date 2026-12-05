@@ -15,7 +15,7 @@ import java.util.List;
  *
  * @param regelsemester Semester laut Studienplan, null wenn keine Angabe
  * @param geplanteSemester alle Semester mit einem GEPLANTEN Versuch, aufsteigend; leer = nicht eingeplant.
- *                         Ein Modul kann in mehreren verschiedenen Semestern eingeplant sein (R1).
+ *                         Ein Modul kann in mehreren verschiedenen Semestern eingeplant sein.
  * @param bereichId     Id des Modulbereichs, null wenn das Modul keinem Bereich zugeordnet ist
  * @param bereichName   Name des Modulbereichs, null wenn kein Bereich
  * @param bereichFarbe  Schlüssel der wirksamen Bereichsfarbe ({@link BereichsFarbe}), null wenn kein Bereich

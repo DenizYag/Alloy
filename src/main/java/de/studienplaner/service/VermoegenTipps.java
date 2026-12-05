@@ -12,7 +12,7 @@ import java.util.Set;
 public final class VermoegenTipps {
 
     /**
-     * Ein Hinweis, Runde 7 einheitlich: ein kurzer Satz, ein Stil; je wichtiger, desto mehr Zeichen. Runde 8: dieselben runden Zeichen wie in
+     * Ein Hinweis, einheitlich: ein kurzer Satz, ein Stil; je wichtiger, desto mehr Zeichen. Dieselben runden Zeichen wie in
      * „Auf einen Blick“ ({@code stufe} 0 = Info „i“ blau, 1 = Achtung „!“, 2 = wichtig „!!“). Die Liste ist nach Wichtigkeit sortiert.
      */
     public record Tipp(String text, int stufe) {
@@ -46,13 +46,13 @@ public final class VermoegenTipps {
         return tipps(schnitt, fix, plaene, kredite, Stammdaten.LEER, java.time.LocalDate.now().getYear());
     }
 
-    /** Runde 8: mit den Stammdaten (Familienstand für den Sparer-Pauschbetrag aus {@link SteuerWerte}). */
+    /** Mit den Stammdaten (Familienstand für den Sparer-Pauschbetrag aus {@link SteuerWerte}). */
     public static List<Tipp> tipps(FinanzMuster.Schnitt schnitt, List<FinanzMuster.Wiederkehrend> fix, List<LebenService.PlanZeile> plaene,
                                    List<FinanzPrognose.Kredit> kredite, Stammdaten s, int jahr) {
         return tipps(schnitt, BigDecimal.ZERO, fix, plaene, kredite, s, jahr);
     }
 
-    /** Runde 9: dazu, was laut Kontoauszug je Monat gespart wird ({@link FinanzMuster#gespart}, Kategorie Sparen). */
+    /** Dazu, was laut Kontoauszug je Monat gespart wird ({@link FinanzMuster#gespart}, Kategorie Sparen). */
     public static List<Tipp> tipps(FinanzMuster.Schnitt schnitt, BigDecimal gespart, List<FinanzMuster.Wiederkehrend> fix,
                                    List<LebenService.PlanZeile> plaene, List<FinanzPrognose.Kredit> kredite, Stammdaten s, int jahr) {
         List<Tipp> liste = new ArrayList<>();
@@ -67,7 +67,7 @@ public final class VermoegenTipps {
                 liste.add(new Tipp(en ? "On average you spend " + FinanzPrognose.euro(-frei) + " more per month than you earn."
                         : "Du gibst im Schnitt " + FinanzPrognose.euro(-frei) + " im Monat mehr aus, als du einnimmst.", 2));
             } else if (sparraten > frei * 1.05) {
-                // Runde 9 (E5): Ergebnis zuerst, die Zahlen erklärt; frei ist VOR dem Sparen (Sparen ist keine Ausgabe, FinanzKategorien.zaehlt)
+                // Ergebnis zuerst, die Zahlen erklärt; frei ist VOR dem Sparen (Sparen ist keine Ausgabe, FinanzKategorien.zaehlt)
                 liste.add(new Tipp(en ? uebrig(frei) + " Your savings plans need " + FinanzPrognose.euro(sparraten) + ", so "
                         + FinanzPrognose.euro(sparraten - frei) + " more than is left."
                         : uebrig(frei) + " Deine Sparpläne brauchen " + FinanzPrognose.euro(sparraten) + ", also "
@@ -83,7 +83,7 @@ public final class VermoegenTipps {
             }
             Double quote = schnitt.sparquote();
             if (quote != null && quote > 0) {
-                // Runde 9: „übrig“, nicht „zurückgelegt“ (das Übrige ist vor dem Sparen); gespart steht im eigenen Satz
+                // „übrig“, nicht „zurückgelegt“ (das Übrige ist vor dem Sparen); gespart steht im eigenen Satz
                 liste.add(new Tipp(en ? LebenRechnung.zahl(quote, 0) + " % of your income is left (" + FinanzPrognose.euro(frei) + " of "
                         + FinanzPrognose.euro(schnitt.einnahmen().doubleValue()) + " per month)."
                         : "Übrig bleiben " + LebenRechnung.zahl(quote, 0) + " % deiner Einnahmen (" + FinanzPrognose.euro(frei) + " von "
@@ -95,7 +95,7 @@ public final class VermoegenTipps {
                         : "Laut Kontoauszug gehen im Schnitt " + LebenRechnung.euro(gespart, false) + " im Monat in dein Depot oder aufs"
                         + " Sparkonto.", 0));
             }
-            int monate = s.mehr().notgroschen(); // Runde 10: aus den Stammdaten (Standard 3)
+            int monate = s.mehr().notgroschen(); // Aus den Stammdaten (Standard 3)
             double notgroschen = schnitt.ausgaben().doubleValue() * monate;
             double sicher = plaene.stream().filter(p -> p.anlageart() != null && SICHER.contains(p.anlageart()))
                     .mapToDouble(LebenService.PlanZeile::startkapital).sum();

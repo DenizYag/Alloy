@@ -97,7 +97,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
 
             @Override
             public boolean oeffnen(String titel, String frage) {
-                return Formularbausteine.bestaetigen(frage, titel, ImportText.OEFFNEN, ImportText.SPAETER); // Runde 13c: die Frage ist der Titel
+                return Formularbausteine.bestaetigen(frage, titel, ImportText.OEFFNEN, ImportText.SPAETER); // Die Frage ist der Titel
             }
 
             @Override
@@ -260,13 +260,13 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
 
     /**
      * Setzt die Dienste für das Ziel und die Standardwahl je Einstieg: Aus den Einstellungen gilt "In ein bestehendes Profil
-     * importieren" mit dem aktuellen Profil, sonst "Neues Profil anlegen". Runde 11 (Befund 10): Die App hat nur noch den Einstieg
+     * importieren" mit dem aktuellen Profil, sonst "Neues Profil anlegen". (Befund 10): Die App hat nur noch den Einstieg
      * aus den Einstellungen; der Weg "neues Profil" bleibt nur für die Tests des Ablaufs (Entscheidung des Besitzers).
      */
     void zielSetzen(Ziele ziele, Long aktuellesProfilId, boolean ausOptionen) {
         this.ziele = ziele;
         this.aktuellesProfilId = aktuellesProfilId;
-        // Runde 10 (Prüfung 26.11.): Aus den Einstellungen geht der Import immer in das offene Profil; zu wählen gibt es kein Ziel.
+        // Aus den Einstellungen geht der Import immer in das offene Profil; zu wählen gibt es kein Ziel.
         this.nurAktuelles = ausOptionen && aktuellesProfilId != null;
         if (nurAktuelles) {
             Leistungseinheit.setzen(einheitVorher); // ins offene Profil: dessen Bezeichnung der Punkte gilt (LP gilt nur fürs neue Profil)
@@ -458,7 +458,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
         // Beim Ergänzen: Hat das Profil schon Bereiche mit nötigen LP, steht ein Satz, was bei Abweichungen zu tun ist.
         zielBereicheHinweis = text(ImportText.zielBereicheHinweis(),"optionen-erklaerung");
         Node profilFeld = KalenderFormular.feld(ImportText.ZIEL_PROFIL, zielProfilWahl);
-        // Runde 12 (R10-4): ein Profil ohne Studiumsdaten bekommt statt der Wahl nur „Neu hinzufügen“ (importiert wird wie beim Ergänzen)
+        // Ein Profil ohne Studiumsdaten bekommt statt der Wahl nur „Neu hinzufügen“ (importiert wird wie beim Ergänzen)
         Label neuHinzuTitel = new Label(ImportText.ZIEL_NEU_HINZU);
         VBox neuHinzuBox = new VBox(2, neuHinzuTitel, text(ImportText.ZIEL_NEU_HINZU_SATZ, "optionen-erklaerung"));
         VBox bestehendInhalt = new VBox(10, profilFeld, ergaenzenBox, ersetzenBox, neuHinzuBox, zielBereicheHinweis);

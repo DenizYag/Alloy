@@ -161,7 +161,7 @@ class NavigationsKlickTest {
         assertThat(leiste.offeneListe()).isEqualTo(LeistenListe.STUDIUM);
     }
 
-    /** Runde 15b: der Klick auf eine Gruppe in der Leiste öffnet ihre Bereichs-Übersicht (die Liste klappt beim Überfahren auf). */
+    /** Der Klick auf eine Gruppe in der Leiste öffnet ihre Bereichs-Übersicht (die Liste klappt beim Überfahren auf). */
     @Test
     void einKlickAufEineGruppeOeffnetIhreUebersicht() throws Exception {
         assumeTrue(TOOLKIT, "Kein JavaFX-Toolkit");

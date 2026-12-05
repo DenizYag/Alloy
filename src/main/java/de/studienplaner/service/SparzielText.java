@@ -3,7 +3,7 @@ package de.studienplaner.service;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
-/** Runde 15 (13): die Texte zu Sparzielen (Texte mit Zahlen als Methoden). */
+/** Die Texte zu Sparzielen (Texte mit Zahlen als Methoden). */
 public final class SparzielText {
 
     public static final String DATUM_FELD = Sprache.t("Bis wann (Datum), leer = ohne Termin", "By when (date), empty = no deadline");

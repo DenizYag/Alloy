@@ -1,7 +1,7 @@
 package de.studienplaner.model;
 
 /**
- * Runde 15 (Karriere): wo eine Bewerbung steht. Die Reihenfolge ist die der Spalten auf der Seite Bewerbungen (Zusage und Absage teilen
+ * Wo eine Bewerbung steht. Die Reihenfolge ist die der Spalten auf der Seite Bewerbungen (Zusage und Absage teilen
  * die letzte Spalte). Gespeichert als Text (VARCHAR), die Anzeige-Namen stehen in {@code KarriereText}.
  */
 public enum BewerbungStatus {

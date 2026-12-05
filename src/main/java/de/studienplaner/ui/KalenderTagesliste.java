@@ -129,7 +129,7 @@ class KalenderTagesliste extends VBox {
                 titel.setGraphic(KalenderSymbole.symbol(t.art(), ListenFarben.TITEL));
                 titel.setGraphicTextGap(4);
                 // Klausuren löscht man nicht hier: ✕ fehlt, ✎ öffnet das Infofeld (siehe KalenderAnsicht).
-                Formularbausteine.sichtbar(loeschenKnopf, !t.istKlausur() && !t.istBewerbung()); // Runde 15: Bewerbungen auf ihrer Seite
+                Formularbausteine.sichtbar(loeschenKnopf, !t.istKlausur() && !t.istBewerbung()); // Bewerbungen auf ihrer Seite
                 // Nur vorhandene Teile: "Vorlesung · Hörsaal 3" (die Art steht immer).
                 info.setText(KalenderText.infoZeile(t.art(), t.modulName(), t.ort()));
                 streifen.setStyle("-fx-background-color: " + KalenderMonatsansicht.streifenFarbe(t.art()) + ";");

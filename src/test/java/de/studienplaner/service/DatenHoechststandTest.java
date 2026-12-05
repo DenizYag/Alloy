@@ -11,7 +11,7 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Höchststand in stand.txt (A4v-4): wird nie gesenkt, Warnung wiederholt sich, Bestätigung, bewusstes Löschen. Nur @TempDir, erfundene Zahlen. */
+/** Höchststand in stand.txt: wird nie gesenkt, Warnung wiederholt sich, Bestätigung, bewusstes Löschen. Nur @TempDir, erfundene Zahlen. */
 class DatenHoechststandTest {
 
     @TempDir

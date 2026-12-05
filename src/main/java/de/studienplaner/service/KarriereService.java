@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Runde 15 (Bereich Karriere): Bewerbungen anlegen, ändern, verschieben und löschen, die Statistik des Seitenkopfs und das Bewerbungsziel.
+ * Bewerbungen anlegen, ändern, verschieben und löschen, die Statistik des Seitenkopfs und das Bewerbungsziel.
  * Die Regeln stehen in {@link KarriereRegeln}.
  */
 @Service

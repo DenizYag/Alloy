@@ -260,7 +260,7 @@ final class OptionenAnsicht extends VBox {
         beispielAnlegen.setOnAction(event -> beispielAnlegen());
         beispielLoeschen.setTooltip(TooltipFabrik.geteilt(BeispielProfilText.LOESCHEN_TIPP));
         beispielLoeschen.setOnAction(event -> beispielLoeschen());
-        // Runde 15: Gibt es das Beispielprofil schon, steht an der Stelle von „anlegen“ „zurücksetzen“ (geht auch im Beispielprofil selbst)
+        // Gibt es das Beispielprofil schon, steht an der Stelle von „anlegen“ „zurücksetzen“ (geht auch im Beispielprofil selbst)
         beispielZuruecksetzen.setTooltip(TooltipFabrik.geteilt(BeispielProfilText.ZURUECKSETZEN_TIPP));
         beispielZuruecksetzen.setOnAction(event -> beispielZuruecksetzen());
         Formularbausteine.sichtbar(beispielZuruecksetzen, false);
@@ -337,11 +337,11 @@ final class OptionenAnsicht extends VBox {
         anzeige.getChildren().add(bereicheAbschnitt);
         anzeigeSeite = anzeige;
         VBox inhalt = new VBox(allgemein);
-        // Runde 8: fünfter Reiter „Stammdaten“ (das Formular setzt StudienplanerFx mit stammdatenSetzen ein)
+        // Fünfter Reiter „Stammdaten“ (das Formular setzt StudienplanerFx mit stammdatenSetzen ein)
         stammdatenSeite.getChildren().add(Formularbausteine.abschnittskopf(OptionenText.REITER_STAMMDATEN));
-        // Runde 10 (Prüfung 22.11.): Stammdaten gleich nach Allgemein
-        List<VBox> seiten = List.of(allgemein, stammdatenSeite, anzeige, lernplaner); // Runde 10 (26.11.): ohne Widget
-        // Runde 10 (4.4): der Fußtext („gilt nur für dieses Profil, sofort gespeichert“) passt nicht zu den Stammdaten; dort steht links
+        // Stammdaten gleich nach Allgemein
+        List<VBox> seiten = List.of(allgemein, stammdatenSeite, anzeige, lernplaner); // (26.11.): ohne Widget
+        // Der Fußtext („gilt nur für dieses Profil, sofort gespeichert“) passt nicht zu den Stammdaten; dort steht links
         // schon „Bleibt nur auf diesem Rechner.“ (nichts doppelt)
         javafx.scene.Node fuss = InfoHinweis.tippZeile(OptionenText.TIPP);
         reiter = new ReiterLeiste(index -> {
@@ -369,7 +369,7 @@ final class OptionenAnsicht extends VBox {
 
         java.util.Optional<String> loeschen();
 
-        /** Runde 15: öffnet das Profil mit dieser Nummer (nach dem Zurücksetzen des gerade benutzten Beispielprofils). */
+        /** Öffnet das Profil mit dieser Nummer (nach dem Zurücksetzen des gerade benutzten Beispielprofils). */
         default void oeffnen(Long profilId) {
         }
     }
@@ -398,7 +398,7 @@ final class OptionenAnsicht extends VBox {
         beispielKnoepfeZeigen();
     }
 
-    /** Runde 15: ohne Beispielprofil „anlegen“, mit „zurücksetzen“. */
+    /** Ohne Beispielprofil „anlegen“, mit „zurücksetzen“. */
     private void beispielKnoepfeZeigen() {
         boolean da = beispiel != null && beispiel.vorhanden().isPresent();
         Formularbausteine.sichtbar(beispielAnlegen, !da);
@@ -449,7 +449,7 @@ final class OptionenAnsicht extends VBox {
     }
 
     /**
-     * Runde 15: löscht nur das Beispielprofil und legt es neu an (derselbe Weg wie „anlegen“, mit Sicherung vorher); andere Profile bleiben.
+     * Löscht nur das Beispielprofil und legt es neu an (derselbe Weg wie „anlegen“, mit Sicherung vorher); andere Profile bleiben.
      * War es das gerade benutzte Profil, öffnet danach das neue.
      */
     private void beispielZuruecksetzen() {
@@ -499,7 +499,7 @@ final class OptionenAnsicht extends VBox {
 
     /** Öffnet einen Reiter über seinen Namen (Kontext eines Links, zum Beispiel "Lern-Planer"); unbekannt oder null = "Allgemein". */
     void reiterOeffnen(Object name) {
-        if (name instanceof de.studienplaner.service.StammdatenFelder.Abschnitt abschnitt) { // Runde 10: direkt ein Abschnitt der Stammdaten
+        if (name instanceof de.studienplaner.service.StammdatenFelder.Abschnitt abschnitt) { // Direkt ein Abschnitt der Stammdaten
             reiter.waehlen(1);
             if (stammdaten != null) {
                 stammdaten.zeigen(abschnitt);
@@ -532,17 +532,17 @@ final class OptionenAnsicht extends VBox {
     private final VBox stammdatenSeite = new VBox(4);
     private StammdatenAnsicht stammdaten;
 
-    /** Runde 8: das Formular „Stammdaten“ (braucht den LebenService). */
+    /** Das Formular „Stammdaten“ (braucht den LebenService). */
     void stammdatenSetzen(de.studienplaner.service.LebenService leben) {
         stammdatenSetzen(leben, null);
     }
 
-    /** Runde 9: mit dem Link zur Seite Arbeit (null = Bereich Arbeit aus). */
+    /** Mit dem Link zur Seite Arbeit (null = Bereich Arbeit aus). */
     void stammdatenSetzen(de.studienplaner.service.LebenService leben, Runnable arbeitOeffnen) {
         stammdatenSetzen(leben, null, arbeitOeffnen);
     }
 
-    /** Runde 9: mit dem StudiengangService (Name und Uni-Angaben stehen im Abschnitt Person bzw. Studium). */
+    /** Mit dem StudiengangService (Name und Uni-Angaben stehen im Abschnitt Person bzw. Studium). */
     void stammdatenSetzen(de.studienplaner.service.LebenService leben, de.studienplaner.service.StudiengangService studiengaenge,
                           Runnable arbeitOeffnen) {
         stammdaten = new StammdatenAnsicht(leben, studiengaenge, profilId);
@@ -550,7 +550,7 @@ final class OptionenAnsicht extends VBox {
         stammdatenSeite.getChildren().setAll(stammdaten);
     }
 
-    /** Runde 10 (Prüfung 26.11.): nach dem Speichern der Stammdaten (z. B. Studium angelegt) übernimmt das Hauptfenster das Profil. */
+    /** nach dem Speichern der Stammdaten (z. B. Studium angelegt) übernimmt das Hauptfenster das Profil. */
     void stammdatenGespeichertSetzen(java.util.function.Consumer<de.studienplaner.model.Studiengang> nachDemSpeichern) {
         if (stammdaten != null) {
             stammdaten.gespeichertSetzen(nachDemSpeichern);
@@ -600,7 +600,7 @@ final class OptionenAnsicht extends VBox {
     }
 
     /**
-     * Runde 17: Sprache der App (Deutsch | English). Keine {@link Option} in der DB: Die Sprache muss vor Spring und vor jeder Text-Klasse
+     * Sprache der App (Deutsch | English). Keine {@link Option} in der DB: Die Sprache muss vor Spring und vor jeder Text-Klasse
      * feststehen, deshalb speichert {@link de.studienplaner.service.Sprache} sie in den Java-Preferences; sie gilt nach dem Neustart.
      */
     private final ComboBox<String> sprachAuswahl = sprachAuswahlBauen();

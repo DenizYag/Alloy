@@ -43,7 +43,7 @@ public final class IcsText {
     public static final String LEER_LISTE = Sprache.t("Noch keine Datei. Füge eine oder mehrere .ics-Dateien hinzu oder ziehe sie hierher.",
             "No file yet. Add one or more .ics files or drag them here.");
     public static final String ANLEITUNG_TITEL = Sprache.t("So exportierst du die Dateien", "How to export the files");
-    /** Beide Wegbeschreibungen sind aus allgemeinem Wissen geschrieben und vom Nutzer an der echten Seite zu prüfen (E14). */
+    /** Beide Wegbeschreibungen sind aus allgemeinem Wissen geschrieben und vom Nutzer an der echten Seite zu prüfen. */
     public static final String ANLEITUNG_STINE = Sprache.t("Stine: Fahre oben über „Termine“ und klicke auf „Terminexport“.\nWähle den Monat und speichere die .ics-Datei.",
             "Stine: Hover over “Termine” at the top and click “Terminexport”.\nChoose the month and save the .ics file.");
     public static final String ANLEITUNG_MOODLE = Sprache.t("Moodle: Öffne den Kalender und klicke auf „Kalender exportieren“.\nWähle den Monat und lade die .ics-Datei herunter.",
@@ -154,7 +154,7 @@ public final class IcsText {
     public static final String KOPF_ART = Sprache.t("Art", "Type");
     public static final String KOPF_TITEL = Sprache.t("Titel", "Title");
     public static final String KOPF_MODUL = Sprache.t("Modul", "Module");
-    /** Die Ausnahme vom Datenschutzhinweis (F6) steht nur hier, wo sie gilt. */
+    /** Die Ausnahme vom Datenschutzhinweis steht nur hier, wo sie gilt. */
     public static final String KOPF_MODUL_TIPP = Sprache.t("Wählst du ein Modul selbst, merkt sich die App für den nächsten Import nur den Kurs (Kurscode aus der Datei) "
             + "oder den Kern des Titels und dieses Modul.",
             "If you choose a module yourself, the app remembers only the course (course code from the file) "
@@ -266,7 +266,7 @@ public final class IcsText {
     public static final String FEHLT_ERKLAERUNG = Sprache.t("Diese Termine stehen im Kalender, aber nicht in den neuen Dateien. Wähle sie nur, wenn sie gelöscht werden sollen.",
             "These events are in the calendar but not in the new files. Select them only if they should be deleted.");
 
-    /** Runde 13c: die Liste als ein Punkt (höchstens drei Zeilen, sonst "und N weitere"), darunter der Hinweis. */
+    /** Die Liste als ein Punkt (höchstens drei Zeilen, sonst "und N weitere"), darunter der Hinweis. */
     public static String loeschenFrage(List<String> zeilen) {
         List<String> liste = zeilen.size() <= 3 ? zeilen
                 : List.of(zeilen.get(0), zeilen.get(1), Sprache.englisch() ? "and " + (zeilen.size() - 2) + " more" : "und " + (zeilen.size() - 2) + " weitere");
@@ -314,7 +314,7 @@ public final class IcsText {
     public static final String PANEL_LOESCHEN = Sprache.t("Löschen", "Delete");
     public static final String PANEL_LOESCHEN_FRAGE = Sprache.t("Diesen Termin löschen?", "Delete this event?");
     public static final String PANEL_MODUL = Sprache.t("Modul", "Module");
-    public static final String ALLE_TITEL = Sprache.t("Für alle übernehmen?", "Apply to all?"); // Runde 13c: die Frage ist der Titel
+    public static final String ALLE_TITEL = Sprache.t("Für alle übernehmen?", "Apply to all?"); // Die Frage ist der Titel
 
     public static String alleFrage(int n) {
         return Sprache.englisch() ? "Applies to all " + n + " events of this type." : "Gilt für alle " + n + " Termine dieses Typs.";

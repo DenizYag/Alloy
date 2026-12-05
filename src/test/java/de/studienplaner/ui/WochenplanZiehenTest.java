@@ -23,7 +23,7 @@ import java.util.TreeMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** B5: Ziehen von Lerneinheiten im Wochenplan mit simulierten Maus- und Tastenereignissen bei 1280 x 820 (erfundene Einheiten, ohne Datenbank). */
+/** Ziehen von Lerneinheiten im Wochenplan mit simulierten Maus- und Tastenereignissen bei 1280 x 820 (erfundene Einheiten, ohne Datenbank). */
 @org.junit.jupiter.api.Tag("ui")
 class WochenplanZiehenTest {
 

@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Runde 13b (rein, ohne JavaFX und Spring): Welche offenen Posten eines Lohn-Jobs bezahlt ein Eingang? Gesucht wird die Teilmenge, deren Summe
+ * Welche offenen Posten eines Lohn-Jobs bezahlt ein Eingang? Gesucht wird die Teilmenge, deren Summe
  * dem Eingang entspricht:
  * <ul>
  *   <li>exakt auf den Cent; sonst die mit der kleinsten Abweichung, höchstens {@link #toleranz} (1 % des Eingangs, mindestens 1 €);</li>

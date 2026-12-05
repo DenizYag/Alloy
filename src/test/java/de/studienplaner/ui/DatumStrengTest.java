@@ -47,5 +47,5 @@ class DatumStrengTest {
         ungueltig("15.13.2027");
         ungueltig("morgen");
     }
-    // Lauf Nachbesserung 8: Die Zell-Bearbeitung der Prüfungstermine entfiel (neueWerte); das Formular nutzt Datumsformat.datumLesen (oben getestet).
+    // Lauf Die Zell-Bearbeitung der Prüfungstermine entfiel (neueWerte); das Formular nutzt Datumsformat.datumLesen (oben getestet).
 }

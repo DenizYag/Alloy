@@ -129,7 +129,7 @@ final class NachholenDialog {
         Scene szene = new Scene(wurzel, 920, 480); // Platz für die Spalte "Neuer Platz" mit dem Grund (330) neben den festen Spalten (500)
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
-        FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
+        FensterRahmen.einrichten(fenster); // Eigene Titelleiste statt der Windows-Leiste
         fenster.setTitle(LernHeuteText.NACHHOLEN_TITEL);
         fenster.initOwner(besitzer);
         fenster.initModality(Modality.WINDOW_MODAL);

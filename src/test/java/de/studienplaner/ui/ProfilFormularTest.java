@@ -55,7 +55,7 @@ import java.util.function.BooleanSupplier;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Profil-Formular (A2-B1): Breite und kein Scrollen bei 1280 x 820 (beide Zustände), Studienbeginn-Liste mit "Ältere anzeigen" (echte Auswahlliste im Fenster),
+ * Profil-Formular: Breite und kein Scrollen bei 1280 x 820 (beide Zustände), Studienbeginn-Liste mit "Ältere anzeigen" (echte Auswahlliste im Fenster),
  * Ein- und Ausblenden der alten Felder, Hinweis, Speichern der neuen Felder, altes Profil unverändert, kein Import-Entwurf.
  * Fester Tag: 15.10.2026 (Wintersemester 2026/27); erfundene Daten, Speicher-Datenbank.
  */

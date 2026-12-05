@@ -27,7 +27,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Rauchtests Block E mit dem Beispielprofil (erfundene Daten) über dieselben Einstiege wie die Oberfläche: EinstellungService speichert,
+ * Rauchtests mit dem Beispielprofil (erfundene Daten) über dieselben Einstiege wie die Oberfläche: EinstellungService speichert,
  * das Fenster setzt das Register, Leiste, Kacheln, Tipps und der Wechselweg fragen es. Daten bleiben bei jedem Umschalten unverändert.
  */
 @DataJpaTest
@@ -35,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         ModulService.class, FehlversuchService.class, StudiengangService.class, KlausurService.class, EinstellungService.class,
         ModulbereichService.class, EntwurfService.class, BereicheRauchTest.Uhr.class})
 class BereicheRauchTest {
-    // Block G/H: Diese Prüfungen gelten dem Register von Block E (drei Gruppen); die Gruppen von G und H prüfen AppBereicheTest und
+    // /H: Diese Prüfungen gelten dem Register (drei Gruppen); die Gruppen von G und H prüfen AppBereicheTest und
     // ProduktivLebenUiTest. Gleiche Prüfungen, nur das Register ist festgelegt.
     static final java.util.List<AppBereich> REGISTER_E = java.util.List.of(AppBereiche.STUDIUM, AppBereiche.KALENDER_FEST,
             AppBereiche.LERNEN, AppBereiche.ARBEIT);

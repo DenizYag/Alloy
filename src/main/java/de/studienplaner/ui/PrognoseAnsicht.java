@@ -363,14 +363,14 @@ final class PrognoseAnsicht extends VBox {
         zielAuswahl.valueProperty().addListener((o, alt, neu) -> {
             zielAnzeigen();
             if (!startwertLaeuft && neu != null && neu.waehlbar()) {
-                service.zielnoteMerken(studiengangId, neu.stufe()); // Runde 14 (B8): für den Notenbedarf im Modul-Panel
+                service.zielnoteMerken(studiengangId, neu.stufe()); // Für den Notenbedarf im Modul-Panel
             }
         });
         zielAntwort.getStyleClass().add("prognose-antwort");
         zielAntwort.setWrapText(true);
         zielAntwort.setMinHeight(Region.USE_PREF_SIZE);
         zielBeispiel.getStyleClass().addAll("prognose-detail", "prognose-grau");
-        Label jeModul = new Label(PrognoseText.ZIEL_JE_MODUL); // Runde 15: wo der Notenbedarf je Modul steht
+        Label jeModul = new Label(PrognoseText.ZIEL_JE_MODUL); // Wo der Notenbedarf je Modul steht
         jeModul.getStyleClass().addAll("prognose-detail", "prognose-grau");
         jeModul.setWrapText(true);
         jeModul.setMinHeight(Region.USE_PREF_SIZE);
@@ -381,11 +381,11 @@ final class PrognoseAnsicht extends VBox {
         return box;
     }
 
-    /** Runde 14 (B8): der Startwert wird nicht gemerkt, nur eine Wahl des Nutzers. */
+    /** Der Startwert wird nicht gemerkt, nur eine Wahl des Nutzers. */
     private boolean startwertLaeuft;
 
     /**
-     * Startwert der Zielnote: die zuletzt hier gewählte (Runde 14, DATEN_ZIELNOTE), sonst die Wunschnote des Profils (nur wenn sie auf einer Stufe
+     * Startwert der Zielnote: die zuletzt hier gewählte, sonst die Wunschnote des Profils (nur wenn sie auf einer Stufe
      * liegt; sonst bleibt der Platzhalter). Eine Wahl hier ändert das Profil nicht.
      */
     private void zielStartwertSetzen() {
@@ -398,7 +398,7 @@ final class PrognoseAnsicht extends VBox {
     }
 
     private void startwertWaehlen() {
-        BigDecimal wunsch = service.zielnote(studiengangId, daten).orElse(null); // Runde 15: dieselbe Regel wie der Notenbedarf je Modul
+        BigDecimal wunsch = service.zielnote(studiengangId, daten).orElse(null); // Dieselbe Regel wie der Notenbedarf je Modul
         zielAuswahl.getItems().stream().filter(e -> e.waehlbar() && wunsch != null && e.stufe().compareTo(wunsch) == 0)
                 .findFirst().ifPresent(zielAuswahl::setValue);
     }

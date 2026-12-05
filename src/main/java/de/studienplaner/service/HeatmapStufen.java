@@ -3,7 +3,7 @@ package de.studienplaner.service;
 import java.util.Collection;
 
 /**
- * Runde 15: Stufen 0 bis 4 für die Felder einer Heatmap (rein, ohne Begriffe einer Funktion). Gilt für jede Zahl je Tag, etwa erledigte
+ * Stufen 0 bis 4 für die Felder einer Heatmap (rein, ohne Begriffe einer Funktion). Gilt für jede Zahl je Tag, etwa erledigte
  * Gewohnheiten oder Lernminuten: 0 = nichts, 4 = Höchstwert erreicht.
  */
 public final class HeatmapStufen {

@@ -59,7 +59,7 @@ public final class FinanzPrognose {
      */
     public record Sparergebnis(Optional<Integer> monate, double eingezahlt, double ertrag, List<Double> verlauf) { }
 
-    /** P6: Summen der Kredite für die Kacheln: Raten im Monat, Zinsen im laufenden Monat, Restschuld heute. */
+    /** Summen der Kredite für die Kacheln: Raten im Monat, Zinsen im laufenden Monat, Restschuld heute. */
     public record KreditSummen(double raten, double zinsenImMonat, double restschuld) { }
 
     private FinanzPrognose() {
@@ -70,12 +70,12 @@ public final class FinanzPrognose {
                 kredite.stream().mapToDouble(Kredit::restschuld).sum());
     }
 
-    /** P6: Sparrate aller Pläne im Monat. */
+    /** Sparrate aller Pläne im Monat. */
     public static double sparrate(List<Sparplan> plaene) {
         return plaene.stream().mapToDouble(Sparplan::rate).sum();
     }
 
-    /** P6: Summe der Ziele; Pläne ohne Ziel zählen nicht. */
+    /** Summe der Ziele; Pläne ohne Ziel zählen nicht. */
     public static double zielSumme(List<Sparplan> plaene) {
         return plaene.stream().map(Sparplan::ziel).filter(java.util.Objects::nonNull).mapToDouble(Double::doubleValue).sum();
     }
@@ -333,9 +333,9 @@ public final class FinanzPrognose {
         return new Sparergebnis(Optional.ofNullable(erreicht), cent(eingezahlt), cent(kapital - eingezahlt), verlauf);
     }
 
-    /** Wie weit das Diagramm im Vermögensaufbau reicht und wie dicht seine Punkte sind (Runde 5). */
+    /** Wie weit das Diagramm im Vermögensaufbau reicht und wie dicht seine Punkte sind. */
     public enum Horizont {
-        /** Runde 7: bis der Zielbetrag erreicht ist (die Monate rechnet {@link #monateBisZiel}); nur mit Ziel wählbar. */
+        /** Bis der Zielbetrag erreicht ist (die Monate rechnet {@link #monateBisZiel}); nur mit Ziel wählbar. */
         ZIEL(0, 0, Sprache.t("Zielbetrag erreicht", "Goal amount reached")),
         EIN_JAHR(1, 1, Sprache.t("1 Jahr, je Monat", "1 year, monthly")), FUENF_JAHRE(5, 3, Sprache.t("5 Jahre, je Quartal", "5 years, quarterly")),
         ZEHN_JAHRE(10, 12, Sprache.t("10 Jahre, je Jahr", "10 years, yearly")),
@@ -377,7 +377,7 @@ public final class FinanzPrognose {
     }
 
     /**
-     * Runde 7: Monate, bis jeder gewählte Sparplan sein Ziel erreicht hat (der späteste zählt); leer, wenn einer kein Ziel hat oder es in
+     * Monate, bis jeder gewählte Sparplan sein Ziel erreicht hat (der späteste zählt); leer, wenn einer kein Ziel hat oder es in
      * 100 Jahren nicht erreicht.
      */
     public static java.util.OptionalInt monateBisZiel(List<Sparplan> plaene) {
@@ -405,7 +405,7 @@ public final class FinanzPrognose {
         return liste;
     }
 
-    /** Runde 9: jeder Monat von heute (0) bis {@code monate}; das Diagramm wählt daraus die Punkte auf den Achsenstrichen. */
+    /** Jeder Monat von heute (0) bis {@code monate}; das Diagramm wählt daraus die Punkte auf den Achsenstrichen. */
     public static List<Stand> verlaufMonatlich(List<Sparplan> plaene, int monate) {
         return verlauf(plaene, monate, 1);
     }
@@ -522,7 +522,7 @@ public final class FinanzPrognose {
             return Sprache.t("Auch mit dem Zusatzbetrag sind die Kredite in 100 Jahren nicht getilgt.", "Even with the extra amount the loans are not repaid within 100 years.");
         }
         int frueher = ohne.monate() - mit.monate();
-        // Runde 7: dazu der Monat, in dem du fertig bist
+        // Dazu der Monat, in dem du fertig bist
         if (Sprache.englisch()) {
             return "With " + euro(extra) + " more a month you are debt-free " + dauerIn(mit.monate()) + " (" + monatText(heute, mit.monate()) + ")"
                     + (frueher > 0 ? ", " + dauer(frueher) + " earlier" : "") + ", and you pay " + euro(Math.max(0, ohne.zinsen() - mit.zinsen()))
@@ -534,7 +534,7 @@ public final class FinanzPrognose {
     }
 
     /**
-     * Runde 9 (E1): das grüne Feld in klaren Zeilen, Ergebnis zuerst. Jede Zeile in Teilen: gerade Stellen normaler Text, ungerade Stellen
+     * Das grüne Feld in klaren Zeilen, Ergebnis zuerst. Jede Zeile in Teilen: gerade Stellen normaler Text, ungerade Stellen
      * hervorgehoben (die Zahlen; in der letzten Zeile rot). Beispiel: „Schuldenfrei im März 2029, 8 Jahre 8 Monate früher.“,
      * „4.468,69 € weniger Zinsen.“, „Ohne die 250,00 € erst im November 2037.“
      */
@@ -552,7 +552,7 @@ public final class FinanzPrognose {
     }
 
     /**
-     * Runde 8: der Satz unter dem grünen Satz, in drei Teilen (der mittlere, Monat und Jahr, steht in der Oberfläche rot):
+     * Der Satz unter dem grünen Satz, in drei Teilen (der mittlere, Monat und Jahr, steht in der Oberfläche rot):
      * „Ohne die 100,00 € wärst du erst im “ + „Juli 2031“ + „ schuldenfrei.“
      */
     public static List<String> ohneZusatzSatz(Gesamt ohne, double extra, java.time.LocalDate heute) {
@@ -560,7 +560,7 @@ public final class FinanzPrognose {
             return List.of(Sprache.t("Ohne die " + euro(extra) + " ", "Without the " + euro(extra) + " "), Sprache.t("nie", "never"),
                     Sprache.t(" schuldenfrei (die Raten decken die Zinsen nicht).", " debt-free (the payments do not cover the interest)."));
         }
-        // Runde 9: kurz, Ergebnis zuerst („Ohne die 250,00 € erst im November 2037.“)
+        // Kurz, Ergebnis zuerst („Ohne die 250,00 € erst im November 2037.“)
         return List.of(Sprache.t("Ohne die " + euro(extra) + " erst im ", "Without the " + euro(extra) + " not until "), monatText(heute, ohne.monate()), ".");
     }
 

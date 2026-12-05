@@ -251,7 +251,7 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
             return;
         }
         if (folge == FormularAuswahl.Folge.LADEN || folge == FormularAuswahl.Folge.FRAGEN_UND_LADEN) {
-            // Runde 13c (Master-Detail): ein einfacher Klick lädt den anderen Versuch ins offene Formular
+            // Ein einfacher Klick lädt den anderen Versuch ins offene Formular
             FormularAuswahl.ladenOderZurueck(rechts::formularVersuchId, () -> versuchBearbeiten(neu), this::auswahlSetzen);
             return;
         }
@@ -606,7 +606,7 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
         Runnable zaehlerAktualisieren = () -> {
             int laenge = kommentar.getText() == null ? 0 : kommentar.getText().length();
             zaehler.setText(laenge + " / " + Versuch.MAX_KOMMENTAR_LAENGE);
-            zaehler.setTextFill(laenge > Versuch.MAX_KOMMENTAR_LAENGE ? Tokenfarbe.von("-token-fehler") : Tokenfarbe.von("-token-text-grau")); // Runde 10: lesbar auf dunkel
+            zaehler.setTextFill(laenge > Versuch.MAX_KOMMENTAR_LAENGE ? Tokenfarbe.von("-token-fehler") : Tokenfarbe.von("-token-text-grau")); // Lesbar auf dunkel
             FehlerZelle.setzen(kommentar, laenge > Versuch.MAX_KOMMENTAR_LAENGE);
         };
         kommentar.textProperty().addListener((o, a, b) -> zaehlerAktualisieren.run());

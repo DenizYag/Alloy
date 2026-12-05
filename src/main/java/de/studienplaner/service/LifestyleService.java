@@ -56,7 +56,7 @@ public class LifestyleService {
     private final org.springframework.beans.factory.ObjectProvider<JobService> jobs;
 
     /**
-     * Runde 9 (F2): Hinweise der Seite Arbeit für „Auf einen Blick“ (Werkstudent nach den tatsächlichen Stunden). Ob der Bereich Arbeit sichtbar
+     * Hinweise der Seite Arbeit für „Auf einen Blick“ (Werkstudent nach den tatsächlichen Stunden). Ob der Bereich Arbeit sichtbar
      * ist, entscheidet die Oberfläche ({@code AppBereiche.sichtbar}); ohne JobService leer.
      */
     public List<LifestyleKennzahlen.Hinweis> arbeitHinweise(Long profilId) {
@@ -358,7 +358,7 @@ public class LifestyleService {
 
     private static final String GRENZEN = "LIFESTYLE_GRENZEN";
 
-    /** Runde 8: Was für den Nutzer gut ist (Zahnrad „Auf einen Blick“); ohne Eintrag {@link LifestyleKennzahlen.Grenzen#STANDARD}. */
+    /** Was für den Nutzer gut ist (Zahnrad „Auf einen Blick“); ohne Eintrag {@link LifestyleKennzahlen.Grenzen#STANDARD}. */
     @Transactional(readOnly = true)
     public LifestyleKennzahlen.Grenzen grenzen(Long profilId) {
         return LifestyleKennzahlen.Grenzen.ausText(einstellungen.datenLesen(profilId, GRENZEN).orElse(null));
@@ -403,7 +403,7 @@ public class LifestyleService {
         return o == null ? "" : o.toString();
     }
 
-    /** Runde 10 (4.9): Ernährungsform und Unverträglichkeiten aus den Stammdaten als eine Zeile (leer ohne Angaben). Nie in Logs. */
+    /** Ernährungsform und Unverträglichkeiten aus den Stammdaten als eine Zeile (leer ohne Angaben). Nie in Logs. */
     @Transactional(readOnly = true)
     public java.util.Optional<String> ernaehrungText(Long profilId) {
         Stammdaten.Mehr m = leben.stammdaten(profilId).mehr();

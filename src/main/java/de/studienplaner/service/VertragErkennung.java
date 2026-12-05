@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Runde 16: mögliche Verträge aus vorhandenen Buchungen (reine Logik, Uhr als Parameter).
+ * Mögliche Verträge aus vorhandenen Buchungen (reine Logik, Uhr als Parameter).
  * (a) monatliche Ausgabe ohne Laufzeit → „Laufzeit fehlt“; (b) einzelne Ausgaben mit gleichem Empfänger, ähnlichem Betrag (±10 %) und
  * etwa monatlichem Abstand (25–35 Tage), mindestens 3 in Folge und noch aktuell → „wiederkehrende Zahlung erkannt“.
  */

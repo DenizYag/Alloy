@@ -12,7 +12,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 15: Regeln von Gewohnheiten (fällig, Serie, Rekord, Heatmap), Ziel-Fortschritt und Stimmungsverlauf (rein, feste Tage). */
+/** Regeln von Gewohnheiten (fällig, Serie, Rekord, Heatmap), Ziel-Fortschritt und Stimmungsverlauf (rein, feste Tage). */
 class ZieleRechnungTest {
 
     /** Ein Mittwoch. */

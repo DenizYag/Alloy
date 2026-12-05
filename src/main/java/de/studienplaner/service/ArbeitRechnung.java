@@ -32,7 +32,7 @@ public final class ArbeitRechnung {
     private static final BigDecimal SECHZIG = BigDecimal.valueOf(60);
     private static final Pattern UHRZEIT = Pattern.compile("^(\\d{1,2})(?::?(\\d{2}))?$");
     private static final java.time.format.DateTimeFormatter UHRZEIT_TEXT = java.time.format.DateTimeFormatter.ofPattern("HH:mm");
-    /** P7: Zusatz am Ende einer Nachtschicht ("22:00–06:00 (+1)"). */
+    /** Zusatz am Ende einer Nachtschicht ("22:00–06:00 (+1)"). */
     public static final String FOLGETAG = " (+1)";
 
     private ArbeitRechnung() {
@@ -41,7 +41,7 @@ public final class ArbeitRechnung {
     // ---------- Stunden und Verdienst ----------
 
     /**
-     * Dauer eines Einsatzes in Minuten, die EINE Regel für Lohn, Gehalt, Stundenkonto, Werkstudent-Stunden und PDF. P7: Liegt das
+     * Dauer eines Einsatzes in Minuten, die EINE Regel für Lohn, Gehalt, Stundenkonto, Werkstudent-Stunden und PDF. Liegt das
      * Ende vor dem Beginn, ist es eine Nachtschicht und endet am Folgetag (22:00–06:00 = 480). Fehlt eine Uhrzeit oder ist das
      * Ende gleich dem Beginn, sind es 0.
      */
@@ -53,14 +53,14 @@ public final class ArbeitRechnung {
         return (int) (m < 0 ? m + 24 * 60 : m);
     }
 
-    /** P7: Das Ende eines Tagesstücks, das bis Mitternacht geht (wie ein ganzer belegter Tag im Lern-Planer). */
+    /** Das Ende eines Tagesstücks, das bis Mitternacht geht (wie ein ganzer belegter Tag im Lern-Planer). */
     public static final LocalTime TAGESENDE = LocalTime.of(23, 59);
 
-    /** P7: Ein Stück eines Einsatzes an einem Tag. */
+    /** Ein Stück eines Einsatzes an einem Tag. */
     public record Tagesstueck(LocalDate tag, LocalTime von, LocalTime bis) { }
 
     /**
-     * P7: Die EINE Stelle, die einen Einsatz über Mitternacht (Nachtschicht) in Tagesstücke teilt, für Lern- und Semester-Planer: am Starttag
+     * Die EINE Stelle, die einen Einsatz über Mitternacht (Nachtschicht) in Tagesstücke teilt, für Lern- und Semester-Planer: am Starttag
      * bis {@link #TAGESENDE}, an Folgetagen ab 0:00. Ein Einsatz an einem Tag bleibt ein Stück; endet er genau um 0:00, gibt es kein leeres
      * Stück am Folgetag.
      */
@@ -76,7 +76,7 @@ public final class ArbeitRechnung {
         return stuecke;
     }
 
-    /** P7: Endet der Einsatz am Folgetag (Ende vor dem Beginn)? Gilt nur für Arbeit. */
+    /** Endet der Einsatz am Folgetag (Ende vor dem Beginn)? Gilt nur für Arbeit. */
     public static boolean endeAmFolgetag(LocalTime von, LocalTime bis) {
         return von != null && bis != null && bis.isBefore(von);
     }
@@ -107,7 +107,7 @@ public final class ArbeitRechnung {
         return betrag.multiply(BigDecimal.valueOf(minuten)).divide(BigDecimal.valueOf(einheit), 2, RoundingMode.HALF_UP);
     }
 
-    /** P6: Lohn je Stunde aus Betrag und Einheit in Minuten (25 € je 45 min = 33,33 €), HALF_UP; null ohne Betrag oder Einheit. */
+    /** Lohn je Stunde aus Betrag und Einheit in Minuten (25 € je 45 min = 33,33 €), HALF_UP; null ohne Betrag oder Einheit. */
     public static BigDecimal lohnJeStunde(BigDecimal betrag, BigDecimal einheitMinuten) {
         return betrag == null || einheitMinuten == null || einheitMinuten.signum() <= 0 ? null
                 : betrag.multiply(SECHZIG).divide(einheitMinuten, 2, RoundingMode.HALF_UP);
@@ -123,7 +123,7 @@ public final class ArbeitRechnung {
     /**
      * Das Gehalt einer Gehalt-Job-Profil für einen Monat: der feste Betrag oder, bei "nach Stunden", die Summe der Minuten
      * aller Einsätze des Monats × Stundenlohn (erst die Minuten summieren, dann einmal HALF_UP auf zwei Stellen).
-     * Ein Monat ohne Einsätze ergibt 0,00 €. P1: Ein fester Betrag (fest oder nach Soll) ist im ersten und letzten Monat der
+     * Ein Monat ohne Einsätze ergibt 0,00 €. Ein fester Betrag (fest oder nach Soll) ist im ersten und letzten Monat der
      * Beschäftigung anteilig wie das Soll ({@link Stundenkonto#anteilig}), nach „Beschäftigt seit/bis“; ein nur aus dem ersten Einsatz
      * abgeleiteter Beginn kürzt nicht (er ist kein Vertragsbeginn). Ohne Monat der volle Betrag.
      */
@@ -263,7 +263,7 @@ public final class ArbeitRechnung {
         if (text == null || text.isBlank()) {
             return null;
         }
-        // Runde 9: auch geschützte Leerzeichen (beim Einfügen) und eine Einheit „h“ oder „%“ hinter der Zahl stören nicht
+        // Auch geschützte Leerzeichen (beim Einfügen) und eine Einheit „h“ oder „%“ hinter der Zahl stören nicht
         String roh = text.replace("€", "").replaceAll("[\\s\\u00A0\\u202F]", "").replaceAll("(?i)(h|%)$", "").replace('\u2212', '-');
         // Mit Komma ist der Punkt ein Tausenderpunkt ("1.234,56"); ohne Komma ist er das Dezimalzeichen ("12.50").
         String zahl = roh.contains(",") ? roh.replace(".", "").replace(',', '.') : roh;
@@ -277,7 +277,7 @@ public final class ArbeitRechnung {
     }
 
     /**
-     * Liest "14:00–16:00", "14:00-16:00", "1400-1600" oder "9-17" als Beginn und Ende. P7: Ein Ende vor dem Beginn ist eine
+     * Liest "14:00–16:00", "14:00-16:00", "1400-1600" oder "9-17" als Beginn und Ende. Ein Ende vor dem Beginn ist eine
      * Nachtschicht ("22-6", auch mit dem Zusatz "(+1)" aus der Anzeige).
      *
      * @return {Beginn, Ende}; bei ungültiger Eingabe oder wenn das Ende gleich dem Beginn ist wirft es

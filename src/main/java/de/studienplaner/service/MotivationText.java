@@ -2,7 +2,7 @@ package de.studienplaner.service;
 
 import java.math.BigDecimal;
 
-/** Phase 2 (Gruppe A): alle Texte von Lern-Serie, Erfolgen, Wochenrückblick und nächstem Schritt. Texte mit Zahlen sind Methoden. */
+/** Alle Texte von Lern-Serie, Erfolgen, Wochenrückblick und nächstem Schritt. Texte mit Zahlen sind Methoden. */
 public final class MotivationText {
 
     private MotivationText() {
@@ -185,7 +185,7 @@ public final class MotivationText {
         return Sprache.t("zuerst am ", "first on ") + datum(tag);
     }
 
-    // ---------- Runde 15: Account-Level
+    // Account-Level
 
     public static String level(int level) {
         return "★ Level " + level;
@@ -195,12 +195,12 @@ public final class MotivationText {
         return levelXp(s) + " · " + levelRest(s);
     }
 
-    /** Runde 17: links unter dem Level-Balken, z. B. „60 / 700 XP“. */
+    /** Links unter dem Level-Balken, z. B. „60 / 700 XP“. */
     public static String levelXp(AccountLevel.Stand s) {
         return zahl(s.xpImLevel()) + " / " + zahl(s.xpFuerNaechstes()) + " XP";
     }
 
-    /** Runde 17: rechts unter dem Level-Balken, z. B. „noch 640 XP bis Level 8“. */
+    /** Rechts unter dem Level-Balken, z. B. „noch 640 XP bis Level 8“. */
     public static String levelRest(AccountLevel.Stand s) {
         int rest = s.xpFuerNaechstes() - s.xpImLevel();
         return Sprache.englisch() ? zahl(rest) + " XP to level " + (s.level() + 1) : "noch " + zahl(rest) + " XP bis Level " + (s.level() + 1);

@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Paket P1 (2): Der Betrag im Finanz-Formular wird wie überall gelesen (ArbeitRechnung.betragLesen); „12.50“ sind 12,50 €, nicht 1.250 €. */
+/** Der Betrag im Finanz-Formular wird wie überall gelesen (ArbeitRechnung.betragLesen); „12.50“ sind 12,50 €, nicht 1.250 €. */
 class FinanzBetragTest {
 
     @Test

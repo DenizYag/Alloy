@@ -19,7 +19,7 @@ import java.util.List;
 
 /**
  * Die Seite Lern-Planer mit Reitern: "Pläne" (die bisherige Seite, {@link LernplanAnsicht}), "Heute" ({@link LernplanHeuteAnsicht}: Fortschritt,
- * Überfälliges, Nachholen) und Runde 15 "Karteikarten" ({@link KarteikartenAnsicht}). Der Reiter "Heute" lädt beim Öffnen neu. Rechts neben den
+ * Überfälliges, Nachholen) und "Karteikarten" ({@link KarteikartenAnsicht}). Der Reiter "Heute" lädt beim Öffnen neu. Rechts neben den
  * Reitern steht ein kleiner Link, solange Karteikarten heute fällig sind. Hier steht nur der Wechsel.
  */
 final class LernplanSeite extends BorderPane implements Verlassbar {

@@ -22,7 +22,7 @@ import static de.studienplaner.ui.ImportAblaufTest.imFx;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Runde 13c: Die farbigen Kategorie-Chips der Finanzen bleiben unter der Maus und mit Fokus lesbar (mindestens 4,5 : 1), in der Tabellenzelle
+ * Die farbigen Kategorie-Chips der Finanzen bleiben unter der Maus und mit Fokus lesbar (mindestens 4,5 : 1), in der Tabellenzelle
  * (bearbeitbare Auswahl „kategorie-wahl“) und im geöffneten Popup der Auswahl. Gerechnet wird mit der gerenderten Textfarbe und der Fläche darunter.
  */
 @org.junit.jupiter.api.Tag("ui")

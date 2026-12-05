@@ -28,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({BeispielProfil.class, LebenService.class, MaterialplanService.class, NachholenService.class, LernplanService.class, KalenderService.class,
         JobService.class, ModulService.class, FehlversuchService.class, StudiengangService.class, KlausurService.class, EinstellungService.class,
-        ModulbereichService.class, WunschService.class, Runde10FinanzTest.Uhr.class})
+        ModulbereichService.class, WunschService.class, UmbuchungAbgleichTest.Uhr.class})
 class WishlistAbrufTest {
 
     private static final String SEITE = "<html><head><title>Beispiel Lampe | Beispielshop</title></head><body>"

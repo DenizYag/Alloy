@@ -91,7 +91,7 @@ class JobServiceArbeitsstundenTest {
 
     @Test
     void einsatzUeberMitternachtZaehltAmStarttag() {
-        // Runde 13 (P7, Nachtschicht freigegeben): Ende vor Beginn = Folgetag; der Einsatz steht einmal am Starttag mit 4 h im PDF.
+        // Ende vor Beginn = Folgetag; der Einsatz steht einmal am Starttag mit 4 h im PDF.
         service.terminAnlegen(profilId, new TerminEingabe(kellner.id(), null,
                 LocalDate.of(2026, 10, 3), LocalTime.of(22, 0), LocalTime.of(2, 0), null, false, null, null, null, null));
         List<ArbeitsstundenEinsatz> liste = service.arbeitsstundenEinsaetze(profilId, LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31),

@@ -35,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Rauchtests Block C2 (P2 a bis h, j, k, m) über dieselben Einstiege wie die Oberfläche: Datei lesen ({@link IcsDatei}), Liste ({@link IcsDateiListe}), Vorschau
+ * Rauchtests über dieselben Einstiege wie die Oberfläche: Datei lesen ({@link IcsDatei}), Liste ({@link IcsDateiListe}), Vorschau
  * und Übernehmen ({@link IcsImportService}). Erfundene Dateien in der Struktur der echten ({@link IcsBeispiele}); festes Heute Sa 14.11.2026. Ohne eigene
  * Test-Transaktion (der Rollback-Test braucht die des Services); jeder Test hat sein eigenes Profil.
  */
@@ -293,7 +293,7 @@ class IcsRauchTest {
         assertThat(dienst.regelnAnzahl(profil)).isZero();
     }
 
-    /** F7: "Zuordnung ändern" im Kalender für alle Termine dieses Typs, die Regel wird gelernt. */
+    /** "Zuordnung ändern" im Kalender für alle Termine dieses Typs, die Regel wird gelernt. */
     @Test
     void zuordnungFuerAlleGleichenTermineImKalender() {
         Long profil = profil("Rauch alle");
@@ -340,7 +340,7 @@ class IcsRauchTest {
         assertThat(liste.teile()).hasSize(7);
     }
 
-    /** F2: Zusammen höchstens 5000 Termine, gezählt von oben nach unten; die Datei, die es überschreitet, steht als Fehler da. */
+    /** Zusammen höchstens 5000 Termine, gezählt von oben nach unten; die Datei, die es überschreitet, steht als Fehler da. */
     @Test
     void zusammenHoechstens5000Termine() throws IOException {
         IcsDateiListe liste = new IcsDateiListe();

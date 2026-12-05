@@ -89,7 +89,7 @@ final class JobFormular extends VBox implements TrackerFormular {
         this.beiAbbrechen = beiAbbrechen;
         this.loeschenAnfrage = loeschenAnfrage;
 
-        // Runde 8: Hinweise aus den Stammdaten (Minijob-Grenze, Mindestlohn, 20 Stunden als Werkstudent)
+        // Hinweise aus den Stammdaten (Minijob-Grenze, Mindestlohn, 20 Stunden als Werkstudent)
         verguetung.grenzenSetzen(service.beschaeftigung(studiengangId).orElse(null), java.time.LocalDate.now().getYear());
         name.setPromptText(Sprache.t("z. B. Kellner", "e.g. Waiter"));
         arbeitgeber.setPromptText(Sprache.t("z. B. Café Sonne", "e.g. Café Sun")); // Pflicht: kein "optional"
@@ -132,7 +132,7 @@ final class JobFormular extends VBox implements TrackerFormular {
         festeZeiten.selectedProperty().addListener((o, alt, neu) -> festeZeitenGeaendert(alt, neu));
         // Von-Bis-Paare (VonBisFelder): Beschäftigt seit/bis und die festen Zeiten von/bis.
         VonBisFelder.datumsPaar(seit, bis, Sprache.t("Beschäftigt seit", "Employed since"), Sprache.t("Beschäftigt bis", "Employed until"), () -> true);
-        VonBisFelder.zeitPaar(von, bisUhr, Sprache.t("Von", "From"), Sprache.t("Bis", "To"), () -> true, true); // P7: Nachtschicht erlaubt
+        VonBisFelder.zeitPaar(von, bisUhr, Sprache.t("Von", "From"), Sprache.t("Bis", "To"), () -> true, true); // Nachtschicht erlaubt
 
         getChildren().addAll(kopf, feld(Sprache.t("Name", "Name"), name), feld(Sprache.t("Arbeitgeber", "Employer"), arbeitgeber),
                 verguetung, feld(Sprache.t("Beschäftigt seit", "Employed since"), seit),

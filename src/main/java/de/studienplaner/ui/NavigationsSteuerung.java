@@ -22,20 +22,20 @@ final class NavigationsSteuerung {
     private final Map<Navigationsziel, Runnable> seiten = new EnumMap<>(Navigationsziel.class);
     private final Map<Navigationsziel, java.util.function.Consumer<Object>> kontextSeiten = new EnumMap<>(Navigationsziel.class);
     private Navigationsziel aktuell;
-    // Runde 9: Profil ohne Studium: Seiten, die ein Studium brauchen, zeigen stattdessen „Studium noch nicht angelegt“
+    // Profil ohne Studium: Seiten, die ein Studium brauchen, zeigen stattdessen „Studium noch nicht angelegt“
     private java.util.function.Predicate<Navigationsziel> brauchtStudium = z -> false;
     private Consumer<Navigationsziel> studiumFehlt;
 
-    /** Runde 9: Welche Ziele ein angelegtes Studium brauchen und was dann statt der Seite kommt. */
+    /** Welche Ziele ein angelegtes Studium brauchen und was dann statt der Seite kommt. */
     void studiumFehltSetzen(java.util.function.Predicate<Navigationsziel> brauchtStudium, Consumer<Navigationsziel> studiumFehlt) {
         this.brauchtStudium = brauchtStudium;
         this.studiumFehlt = studiumFehlt;
     }
 
-    // Runde 11 (offen A4): wer erfährt, dass der Aufbau einer Seite gescheitert ist; ohne Empfänger fliegt die Ausnahme weiter
+    // Wer erfährt, dass der Aufbau einer Seite gescheitert ist; ohne Empfänger fliegt die Ausnahme weiter
     private java.util.function.BiConsumer<Navigationsziel, RuntimeException> aufbauFehler;
 
-    /** Runde 11: Empfänger für eine Ausnahme beim Aufbau einer Seite (Meldung statt stillem Nichts). */
+    /** Empfänger für eine Ausnahme beim Aufbau einer Seite (Meldung statt stillem Nichts). */
     void aufbauFehlerSetzen(java.util.function.BiConsumer<Navigationsziel, RuntimeException> aufbauFehler) {
         this.aufbauFehler = aufbauFehler;
     }

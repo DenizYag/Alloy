@@ -118,11 +118,11 @@ class KoerperErnaehrungSchritteTest {
                 List.of(new Ernaehrung.Tag(T, 2600, 0, 0, 0), new Ernaehrung.Tag(T.minusDays(1), 2500, 0, 0, 0), new Ernaehrung.Tag(T.minusDays(2), 2700, 0, 0, 0)),
                 2000, List.of());
         List<LifestyleKennzahlen.Karte> karten = LifestyleKennzahlen.karten(e);
-        // seit Runde 2 (18.11.2026): acht Karten in vier Spalten
+        // inzwischen (18.11.2026): acht Karten in vier Spalten
         assertThat(karten).extracting(LifestyleKennzahlen.Karte::titel).containsExactly("Sport", "Gewicht", "Ernährung", "Körper", "Schlaf", "Finanzen",
                 "Kredite", "Vermögen");
         assertThat(karten.get(1).wert()).isEqualTo("75,0 kg");
-        assertThat(karten.get(1).erklaerung()).contains("Noch 5,0 kg bis zum Ziel"); // Runde 6: Erklärung nur im Tooltip
+        assertThat(karten.get(1).erklaerung()).contains("Noch 5,0 kg bis zum Ziel"); // Erklärung nur im Tooltip
         assertThat(karten.get(1).aenderung()).isEqualTo("▼ 0,5 kg");
         assertThat(karten.get(1).tendenz()).isEqualTo(LifestyleKennzahlen.Tendenz.GUT);
         assertThat(karten.get(4).erklaerung()).contains("Qualität 3,0 ★");

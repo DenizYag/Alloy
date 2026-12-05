@@ -7,7 +7,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 7: Tabellenspalten mit fertigen Texten sortieren nach Datum, Zeit und Zahl statt nach Buchstaben. Erfundene Werte. */
+/** Tabellenspalten mit fertigen Texten sortieren nach Datum, Zeit und Zahl statt nach Buchstaben. Erfundene Werte. */
 class AnzeigeVergleichTest {
 
     private static List<String> sortiert(String... texte) {

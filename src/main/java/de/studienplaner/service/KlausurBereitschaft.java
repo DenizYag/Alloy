@@ -1,7 +1,7 @@
 package de.studienplaner.service;
 
 /**
- * Runde 14 (B5): Wie bereit bin ich für eine eingeplante Klausur? (rein) Erledigte Lernzeit des Moduls gegen die Ziel-Lernzeit
+ * Wie bereit bin ich für eine eingeplante Klausur? (rein) Erledigte Lernzeit des Moduls gegen die Ziel-Lernzeit
  * ({@link Lernstufenbewertung#zielMinuten}: Stufe des Lernplans, sonst die Standard-Ziel-Stufe des Profils; ein Eigener Lernaufwand ersetzt sie).
  * Stufen mit Zeichen (nie nur Farbe): unter 40 % ⚠, 40 bis 79 % ●, ab 80 % ✓. Gezählt wird wie im Lernfortschritt ({@link MaterialZaehlung}).
  *

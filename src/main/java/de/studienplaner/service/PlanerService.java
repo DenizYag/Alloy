@@ -42,7 +42,7 @@ public class PlanerService {
      *   <li>Anerkannt: Bestanden = Startwert des Profils plus CP der anerkannten Module (bestanden und
      *       nachgetragen oder ohne Semester beim bestandenen Versuch); Eingeplant leer.</li>
      *   <li>Nicht eingeplant: beide Spalten leer.</li>
-     *   <li>Wurzel: Eingeplant = CP jedes eingeplanten Moduls einmal (P2), Bestanden = erreichte CP laut Statistik,
+     *   <li>Wurzel: Eingeplant = CP jedes eingeplanten Moduls einmal, Bestanden = erreichte CP laut Statistik,
      *       Warnungen = alle Warnungen aller Semester.</li>
      * </ul>
      */
@@ -56,7 +56,7 @@ public class PlanerService {
         return daten(studiengangId).knoten();
     }
 
-    /** P5: alles, was der Klausur-Planer beim Laden braucht, aus EINEM Lesen der Module: Baum, Statistik, Modulzeilen und „Nicht eingeplant“. */
+    /** Alles, was der Klausur-Planer beim Laden braucht, aus EINEM Lesen der Module: Baum, Statistik, Modulzeilen und „Nicht eingeplant“. */
     public record Daten(List<PlanerKnoten> knoten, Statistik statistik, List<ModulZeile> module, List<ModulZeile> nichtEingeplant) { }
 
     @Transactional(readOnly = true)
@@ -69,7 +69,7 @@ public class PlanerService {
                 .map(Versuch::getSemester).filter(java.util.Objects::nonNull)
                 .mapToInt(Integer::intValue).max().orElse(0);
         int anzahl = SemesterListeText.letztes(studiengang.getRegelstudienzeit(), studiengang.getAktuellesSemester(), hoechstes);
-        // P2: alle LP-Summen aus EINER Rechnung (StatistikService): je Semester jedes Modul einmal
+        // Alle LP-Summen aus EINER Rechnung (StatistikService): je Semester jedes Modul einmal
         Statistik statistik = statistikService.berechne(studiengang);
 
         List<PlanerKnoten> semesterKnoten = new ArrayList<>();
@@ -96,14 +96,14 @@ public class PlanerService {
             bestandenInSemestern += bestanden;
             alleWarnungen.addAll(warnungen);
         }
-        // P2: die Wurzel zählt jedes eingeplante Modul einmal (auch wenn es in S3 und S4 steht)
+        // Die Wurzel zählt jedes eingeplante Modul einmal (auch wenn es in S3 und S4 steht)
         int eingeplantGesamt = module.stream().filter(m -> !m.getGeplanteVersuche().isEmpty()).mapToInt(Modul::getCreditPoints).sum();
 
         // Ein nachgetragenes Modul hat nie ein Semester (ModulService.modulAendern); die Liste zählt dieselben Module wie die LP.
         List<Modul> anerkannt = module.stream()
                 .filter(m -> m.getStatus() == ModulStatus.BESTANDEN && (m.isNachgetragen() || ohneSemester(m.getBestandenerVersuch())))
                 .toList();
-        // P2: Anerkannt = erreichte LP (Statistik) minus die LP in den Semestern, keine eigene Summe
+        // Anerkannt = erreichte LP (Statistik) minus die LP in den Semestern, keine eigene Summe
         int anerkanntCp = statistik.erreichteCp() - bestandenInSemestern;
 
         List<PlanerKnoten> alle = new ArrayList<>();

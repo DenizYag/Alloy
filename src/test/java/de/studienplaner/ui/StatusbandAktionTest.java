@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** "Stand übernehmen" in der Meldung: Der Link erscheint nur bei einer Meldung mit Aktion und führt sie aus (A4v-4). */
+/** "Stand übernehmen" in der Meldung: Der Link erscheint nur bei einer Meldung mit Aktion und führt sie aus. */
 @Tag("ui")
 class StatusbandAktionTest {
 

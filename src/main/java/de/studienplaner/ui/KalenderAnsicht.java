@@ -175,7 +175,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
                 }, symbole);
         // Wählt man im Raster einen Eintrag, ist er in den Listen markiert (und umgekehrt).
         auswahl.beobachten(tagesliste::markieren);
-        auswahl.beiEinzelklick(this::einzelklickVorkommen); // Runde 13c: Master-Detail
+        auswahl.beiEinzelklick(this::einzelklickVorkommen); // Master-Detail
         monatsansicht = new KalenderMonatsansicht(kalenderService, studiengang.getId(), this::tagGewaehlt,
                 this::eintragBearbeitenPerId, this::tagesansichtOeffnen, auswahl, symbole);
         tagesansicht = new KalenderZeitansicht(1, kalenderService, studiengang.getId(), this::tagGewaehlt,
@@ -294,7 +294,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
             }
             case ANSICHT_MONAT -> {
                 kopf.setzen(KalenderNavigation.Ansicht.MONAT, monat.atDay(1));
-                // P5: Raster, Tagesliste und Anstehend aus einem Lesen der Einträge (früher viermal)
+                // Raster, Tagesliste und Anstehend aus einem Lesen der Einträge (früher viermal)
                 KalenderService.MonatsDaten daten = kalenderService.monatsDaten(studiengang.getId(),
                         de.studienplaner.service.KalenderLayout.rasterStart(monat), de.studienplaner.service.KalenderLayout.rasterEnde(monat), tag, einstellungService.wert(studiengang.getId(), Option.ANSTEHEND_TAGE),
                         einstellungService.wert(studiengang.getId(), Option.ANSTEHEND_ANZAHL));
@@ -474,7 +474,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
                     bearbeiten(zeile.getItem());
                 } else if (event.getClickCount() == 1 && !zeile.isEmpty() && zustand.bearbeiteteId() != null
                         && event.isStillSincePress() && !Formularbausteine.aufKnopf(event.getTarget())) {
-                    einzeln(() -> bearbeiten(zeile.getItem())); // Runde 13c: Master-Detail
+                    einzeln(() -> bearbeiten(zeile.getItem())); // Master-Detail
                 }
             });
             return zeile;
@@ -593,7 +593,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
         return tag;
     }
 
-    /** Runde 13c (für Tests): ein einfacher Klick auf das Vorkommen wie in der Tagesliste; Doppelklick wie dort. */
+    /** Ein einfacher Klick auf das Vorkommen wie in der Tagesliste; Doppelklick wie dort. */
     void einzelklickFuerTest(KalenderTermin termin) {
         auswahl.waehlen(VorkommenAuswahl.schluessel(termin));
         einzelklickVorkommen(VorkommenAuswahl.schluessel(termin));
@@ -717,7 +717,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
         }
     }
 
-    // Runde 13c (Master-Detail): true während eines einfachen Klicks; laden() fragt dann BearbeitenZustand.einzelklickImFormular.
+    // True während eines einfachen Klicks; laden fragt dann BearbeitenZustand.einzelklickImFormular.
     private boolean perEinzelklick;
 
     private void einzeln(Runnable laden) {
@@ -730,7 +730,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
     }
 
     /**
-     * Runde 13c (Master-Detail): Steht ein Eintrag im Formular, lädt ein einfacher Klick auf ein anderes Vorkommen (Raster, Listen)
+     * Steht ein Eintrag im Formular, lädt ein einfacher Klick auf ein anderes Vorkommen (Raster, Listen)
      * dieses, bei ungespeicherten Änderungen erst nach der Rückfrage. Ohne bearbeiteten Eintrag wählt der Klick nur aus.
      */
     private void einzelklickVorkommen(String vorkommen) {
@@ -811,14 +811,14 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
 
     private void eintragBearbeiten(Long id, LocalDate vorkommen) {
         if (id <= KalenderTermin.BEWERBUNG_BASIS) {
-            return; // Runde 15: Frist und Gespräch einer Bewerbung ändert man auf der Seite Bewerbungen
+            return; // Frist und Gespräch einer Bewerbung ändert man auf der Seite Bewerbungen
         }
         if (id < 0) {
             // Klausuren haben eine negative Id (-versuchId): links das Versuch-Formular.
             klausurInfoZeigen(-id);
             return;
         }
-        kalenderService.eintragZeile(id).ifPresent(zeile -> bearbeiten(zeile, vorkommen)); // P5: nur diesen Eintrag laden
+        kalenderService.eintragZeile(id).ifPresent(zeile -> bearbeiten(zeile, vorkommen)); // Nur diesen Eintrag laden
     }
 
     /**

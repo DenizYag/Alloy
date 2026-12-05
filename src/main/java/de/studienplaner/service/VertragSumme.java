@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
-/** Runde 15c: Mini-Statistik der Verträge (rein). Gekündigte Verträge zählen nicht mit. */
+/** Mini-Statistik der Verträge (rein). Gekündigte Verträge zählen nicht mit. */
 public final class VertragSumme {
 
     /** @param naechste Stand mit der nächsten Kündigungsfrist, null wenn kein laufender Vertrag */

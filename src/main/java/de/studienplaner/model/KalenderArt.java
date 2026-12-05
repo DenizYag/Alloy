@@ -11,7 +11,7 @@ public enum KalenderArt {
     UEBUNG(Sprache.t("Übung", "Tutorial"), KalenderTyp.FESTER_TERMIN, true, true),
     ARBEIT(Sprache.t("Arbeit", "Work"), KalenderTyp.FESTER_TERMIN, false, true),
     SONSTIGES_TERMIN(Sprache.t("Sonstiger Termin", "Other event"), KalenderTyp.FESTER_TERMIN, false, true),
-    // Block H: eigener Sporttermin (fester Termin, zählt als Pause zwischen zwei Modulen); importierte Trainings kommen nie in den Kalender.
+    // Eigener Sporttermin (fester Termin, zählt als Pause zwischen zwei Modulen); importierte Trainings kommen nie in den Kalender.
     SPORT(Sprache.t("Sport", "Sports"), KalenderTyp.FESTER_TERMIN, false, true),
     // Eine Lerneinheit ist ein einzelner fester Termin zu einem Modul (Lernplaner, Entscheidung y); sie hat den Erledigt-Haken.
     LERNEINHEIT("Lerneinheit", "Study session", KalenderTyp.FESTER_TERMIN, true, false),

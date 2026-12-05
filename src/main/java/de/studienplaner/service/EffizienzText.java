@@ -5,7 +5,7 @@ import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Phase 2 (Gruppe C): die Texte von Schnellsuche, Schnellerfassung, Monatsabschluss und Erinnerungen. Texte mit Zahlen sind Methoden.
+ * Die Texte von Schnellsuche, Schnellerfassung, Monatsabschluss und Erinnerungen. Texte mit Zahlen sind Methoden.
  * Keine Beträge und keine Gesundheitswerte (Meldungen und Tray).
  */
 public final class EffizienzText {

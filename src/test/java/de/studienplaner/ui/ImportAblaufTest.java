@@ -706,7 +706,7 @@ class ImportAblaufTest {
 
     @Test
     void meineProfileHatZweiKnoepfeImFussMitVollstaendigemText() throws Exception {
-        // Runde 9 (6d, Anforderung geändert): nur noch „Neues Profil erstellen“; der Stine-Import liegt in den Einstellungen
+        // Nur noch „Neues Profil erstellen“; der Stine-Import liegt in den Einstellungen
         imFx(() -> {
             int[] aufrufe = {0, 0};
             javafx.scene.layout.VBox panel = PanelInhalte.profilUebersicht(2, () -> aufrufe[0]++);

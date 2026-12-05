@@ -3,11 +3,11 @@ package de.studienplaner.service;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
-/** Runde 15 (12): die Texte zu Verträgen und Kündigungsfristen (Texte mit Zahlen als Methoden). */
+/** Die Texte zu Verträgen und Kündigungsfristen (Texte mit Zahlen als Methoden). */
 public final class VertragText {
 
     public static final String ERINNERUNG_TITEL = Sprache.t("Kündigungsfrist", "Notice period");
-    /** Runde 17: steht unter „Einnahmen und Ausgaben“ bei monatlichen Einträgen; Vertragsdaten gibt es nur an einem Ort. */
+    /** Steht unter „Einnahmen und Ausgaben“ bei monatlichen Einträgen; Vertragsdaten gibt es nur an einem Ort. */
     public static final String HINWEIS_FINANZEN = Sprache.t("Mindestlaufzeit und Kündigungsfrist bearbeitest du unter „Verträge“.",
             "You edit the minimum term and notice period under “Contracts”.");
     public static final String ABSCHNITT = Sprache.t("Verträge", "Contracts");
@@ -103,7 +103,7 @@ public final class VertragText {
                 : wochen + (wochen == 1 ? " Woche" : " Wochen"));
     }
 
-    // ---------- Runde 17: Vertragsfenster
+    // Vertragsfenster
 
     public static final String NEU = Sprache.t("Neuer Vertrag", "New contract");
     public static final String NEU_HILFE = Sprache.t("Legt einen Vertrag an; er steht danach auch als monatliche Ausgabe unter „Einnahmen und Ausgaben“.",

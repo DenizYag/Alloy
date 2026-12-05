@@ -22,7 +22,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** B5: Verschiebungen im Entwurf, in der Analyse und beim Speichern; Regelprüfung des neuen Platzes; reine Zielrechnung. Feste Uhr 25.01.2027, erfundene Daten. */
+/** Verschiebungen im Entwurf, in der Analyse und beim Speichern; Regelprüfung des neuen Platzes; reine Zielrechnung. Feste Uhr 25.01.2027, erfundene Daten. */
 @DataJpaTest
 @Import({LernplanService.class, KalenderService.class, KlausurService.class, ModulService.class, FehlversuchService.class, StudiengangService.class,
         EinstellungService.class, ModulbereichService.class, LernplanVerschiebungTest.Uhr.class})

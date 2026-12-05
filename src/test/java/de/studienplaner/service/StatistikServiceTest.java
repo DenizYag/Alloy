@@ -129,7 +129,7 @@ class StatistikServiceTest {
     void eingeplanteCpZaehlenInJedemSemesterErreichteCpBleibenUnberuehrt() {
         Studiengang studiengang = new Studiengang("Informatik", 180, 6);
         Modul mehrfach = new Modul("Mathe 1", 6, 1);
-        // Eingeplant in 3 und 4 (R1): zwei GEPLANTE Versuche.
+        // Eingeplant in 3 und 4: zwei GEPLANTE Versuche.
         mehrfach.addVersuch(new Versuch(3));
         mehrfach.addVersuch(new Versuch(4));
         Modul einfach = new Modul("Netze", 5, 1);

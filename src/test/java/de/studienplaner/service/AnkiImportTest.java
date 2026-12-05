@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 15b (9): Anki-Text und CSV werden zu Paaren (erfundene Beispielzeilen). */
+/** Anki-Text und CSV werden zu Paaren (erfundene Beispielzeilen). */
 class AnkiImportTest {
 
     @Test

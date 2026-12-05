@@ -18,7 +18,7 @@ public final class LernHeuteText {
             "Nothing overdue. All sessions before today are done or belong to an exam that is over.");
     /** Der Knopf (Karte "Heute" im Menü und Reiter "Heute" im Lern-Planer) und der Titel des Fensters: überall derselbe Name. */
     public static final String NACHHOLEN = Sprache.t("Überfälliges nachholen", "Catch up on overdue");
-    /** Der frühere Link in der Box "Lernfortschritt" (Runde 13: Überfälliges steht im Menü nur noch in der Karte "Heute"). */
+    /** Der frühere Link in der Box "Lernfortschritt" (Überfälliges steht im Menü nur noch in der Karte "Heute"). */
     public static final String NACHHOLEN_LINK = Sprache.t("Nachholen ›", "Catch up ›");
     public static final String NACHHOLEN_TIPP = Sprache.t("Zeigt einen Vorschlag, wo du die überfälligen Einheiten nachholen kannst. Es wird nichts verschoben, bis du bestätigst.",
             "Shows a suggestion for where to catch up on the overdue sessions. Nothing is moved until you confirm.");

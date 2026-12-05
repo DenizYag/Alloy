@@ -32,7 +32,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Reiter „Steuern“ (Lifestyle › Finanzen). Runde 9 (G2) entschlackt, fünf Blöcke, Ergebnis zuerst:
+ * Reiter „Steuern“ (Lifestyle › Finanzen). Entschlackt, fünf Blöcke, Ergebnis zuerst:
  * <ol>
  *   <li>Kacheln: Erstattung etwa, Mehr als pauschal (Erklärung im Tooltip), Steuerermäßigung nur, wenn es eine gibt.</li>
  *   <li>Rechts: Was du tun kannst (neutral, kein rotes „!“), darunter „Gut zu wissen“ eingeklappt.</li>

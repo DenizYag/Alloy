@@ -22,7 +22,7 @@ class TestsBeruehrenKeineEchteDateiTest {
     // Der Quelltext dieser Datei enthält die Muster selbst; die Teile sind getrennt geschrieben.
     private static final List<String> VERBOTEN = List.of("jdbc:h2:" + "file", "./" + "data", "data/" + "studienplaner",
             "data\\\\" + "studienplaner", "DatenStart." + "starten(",  // starten(Klasse, Uhr) benutzt den echten Pfad
-            // Runde 7: SpringApplicationBuilder.properties(...) sind nur Standardwerte, application.properties gewinnt (also ./data)
+            // SpringApplicationBuilder.properties(...) sind nur Standardwerte, application.properties gewinnt (also ./data)
             ".properties(\"spring." + "datasource");
     // DatenPfad.bestimme(Klasse.class) ohne Schalter gäbe den echten Pfad
     private static final Pattern OHNE_SCHALTER = Pattern.compile("DatenPfad\\.bestimme\\(\\s*[A-Za-z_.]+\\.class\\s*\\)");

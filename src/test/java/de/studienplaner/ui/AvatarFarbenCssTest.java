@@ -58,7 +58,7 @@ class AvatarFarbenCssTest {
 
     @Test
     void weisseInitialenLesenSichJeFarbeMitMindestens4Komma5() throws IOException {
-        // Runde 10 (Anforderung geändert): -token-flaeche ist jetzt dunkel; Weiß auf satten Farben heißt -token-auf-farbe
+        // -token-flaeche ist jetzt dunkel; Weiß auf satten Farben heißt -token-auf-farbe
         assertThat(Tokenfarbe.hex("-token-auf-farbe")).isEqualToIgnoringCase(WEISS);
         for (String farbe : farben()) {
             assertThat(KontrastHilfe.kontrast(WEISS, farbe)).as("Kontrast Weiß auf " + farbe).isGreaterThanOrEqualTo(4.5);
@@ -112,7 +112,7 @@ class AvatarFarbenCssTest {
         while (m.find()) {
             treffer++;
             for (String waehler : m.group(1).split(",")) {
-                // Runde 10 (Anforderung geändert): der Ring um das Profilbild (.avatar-mit-bild) gehört zum Kreis
+                // Der Ring um das Profilbild (.avatar-mit-bild) gehört zum Kreis
                 assertThat(waehler.trim()).matches("(\\.avatar-punkt(:selected(:hover)?)?|\\.avatar|\\.avatar-mit-bild)");
             }
         }

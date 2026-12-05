@@ -6,7 +6,7 @@ import java.util.Optional;
 
 /**
  * Gelernte Kategorien (rein, ohne JavaFX und Spring): Gibt man einer Buchung eine Kategorie, merkt sich die App eine Regel mit dieser Kategorie.
- * Seit Runde 6 gibt es Regeln in vier Stufen; die genauere schlägt immer die allgemeinere:
+ * Inzwischen gibt es Regeln in vier Stufen; die genauere schlägt immer die allgemeinere:
  * <ol>
  *   <li>ähnlicher Empfänger: gleiches erstes Wort mit mindestens vier Buchstaben („rewe city“ zu „rewe markt“) oder ein gemerkter Empfänger
  *   steht als ganze Wörter im Text („… paypal netflix international …“ zu „netflix international“),</li>
@@ -29,13 +29,13 @@ public final class FinanzKategorien {
     public static final int MIT_ZWECK = 3;
     public static final int GENAU = 4;
 
-    /** Runde 9: Geld zwischen eigenen Konten (Girokonto, gemeinsames Konto, Konto einer Person aus dem Haushalt in der App). */
+    /** Geld zwischen eigenen Konten (Girokonto, gemeinsames Konto, Konto einer Person aus dem Haushalt in der App). */
     public static final String UMBUCHUNG = "Umbuchung";
-    /** Runde 9: Sparplan-Raten und Überweisungen ins eigene Depot oder Tagesgeld; im Vermögensaufbau „gespart“. */
+    /** Sparplan-Raten und Überweisungen ins eigene Depot oder Tagesgeld; im Vermögensaufbau „gespart“. */
     public static final String SPAREN = "Sparen";
 
     /**
-     * Runde 9, die eine Regel „zählt diese Buchung?“: Umbuchungen und Sparen sind kein Einkommen und keine Ausgabe. Sie bleiben in der Liste
+     * Die eine Regel „zählt diese Buchung?“: Umbuchungen und Sparen sind kein Einkommen und keine Ausgabe. Sie bleiben in der Liste
      * sichtbar, zählen aber nirgends mit (Einnahmen, Ausgaben, Saldo, Sparquote, Auswertung, Diagramme, Fixkosten, größte Ausgaben, Steuern,
      * Vermögens-Hinweise). Jede Rechnung ruft diese Methode auf.
      */
@@ -136,11 +136,11 @@ public final class FinanzKategorien {
                 "The category name is too long (at most 60 characters).")) : Optional.empty();
     }
 
-    /** Runde 7: so viele verschiedene ruhige Farben gibt es (CSS {@code kategorie-farbe-0} bis {@code -29}). */
+    /** So viele verschiedene ruhige Farben gibt es (CSS {@code kategorie-farbe-0} bis {@code -29}). */
     public static final int FARBEN = 30;
 
     /**
-     * Runde 7: Jede Kategorie bekommt eine eigene Farbe, keine zwei dieselbe (bis {@link #FARBEN} Kategorien; vorher acht Farben nach dem Namen,
+     * Jede Kategorie bekommt eine eigene Farbe, keine zwei dieselbe (bis {@link #FARBEN} Kategorien; vorher acht Farben nach dem Namen,
      * da teilten sich Kategorien eine Farbe). Reihenfolge: erst die Standard-Kategorien, dann die eigenen in der Reihenfolge ihrer ersten
      * Benutzung. Eine neue Kategorie nimmt die nächste freie Farbe; die der anderen bleibt. Schlüssel: Name klein geschrieben.
      */

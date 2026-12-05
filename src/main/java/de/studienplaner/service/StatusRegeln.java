@@ -227,7 +227,7 @@ public final class StatusRegeln {
     }
 
     /**
-     * Runde 13c: Wartet ein Lohn-Einsatz auf Geld? Offen ({@link #offen}) und schon gearbeitet: Fertig oder Abgeschickt. Ein vergangener, nie
+     * Wartet ein Lohn-Einsatz auf Geld? Offen ({@link #offen}) und schon gearbeitet: Fertig oder Abgeschickt. Ein vergangener, nie
      * bestätigter Geplant-Einsatz ist eine Erinnerung, aber kein offener Posten für den Lohneingang.
      */
     public static boolean wartetAufGeld(ArbeitStatus status, LocalDate datum, LocalDate heute) {

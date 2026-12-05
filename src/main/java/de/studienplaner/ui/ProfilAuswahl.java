@@ -101,7 +101,7 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
                         : PanelInhalte.profilUebersicht(tabelle.getItems().size(), this::neuesProfil));
         formular = new ProfilFormular(service, statistikService, this::profilGespeichert, steuerung::beenden,
                 this::profilLoeschenMitRueckfrage, steuerung::beenden);
-        steuerung.beiAuswahlBearbeiten(this::profilBearbeiten); // Runde 13c: Master-Detail
+        steuerung.beiAuswahlBearbeiten(this::profilBearbeiten); // Master-Detail
 
         VBox.setVgrow(tabelle, Priority.ALWAYS);
         VBox links = new VBox(10, tabelle, new HBox(10, oeffnen, abstand, loeschen));
@@ -177,7 +177,7 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
         steuerung.zeigeFormular(panelFormular, profil.getId());
     }
 
-    // Runde 9 (6a): „Neues Profil erstellen“ öffnet das Onboarding-Fenster (null = altes Formular rechts, nur in schmalen Tests)
+    // „Neues Profil erstellen“ öffnet das Onboarding-Fenster (null = altes Formular rechts, nur in schmalen Tests)
     private Runnable onboarding;
 
     void onboardingSetzen(Runnable oeffnen) {
@@ -189,7 +189,7 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
         tabelleAktualisieren();
     }
 
-    /** "Profil erstellen" im rechten Feld: das Onboarding (Runde 9), ohne es das leere Formular. */
+    /** "Profil erstellen" im rechten Feld: das Onboarding, ohne es das leere Formular. */
     private void neuesProfil() {
         if (onboarding != null) {
             onboarding.run();
@@ -251,7 +251,7 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
     /** Legt die Spalten der Tabelle und den Doppelklick fest. */
     private void tabelleEinrichten() {
         // Nur einfache Felder des Studiengangs, keine Module (LAZY, würde hier einen Fehler auslösen).
-        // Runde 9: der Name der Person (alte Profile: der Studiengang); gleicher Name zweimal: grau die Hochschule bzw. der Studiengang darunter
+        // Der Name der Person (alte Profile: der Studiengang); gleicher Name zweimal: grau die Hochschule bzw. der Studiengang darunter
         TableColumn<Studiengang, String> profilSpalte = spalte(Sprache.t("Profil", "Profile"), de.studienplaner.service.ProfilName::kopf);
         profilSpalte.setCellFactory(s -> new javafx.scene.control.TableCell<>() {
             @Override

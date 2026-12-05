@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Phase 2 (9): die Suche der Schnellsuche (Strg + K), rein (ohne Spring und JavaFX). Normalisiert Anfrage und Text gleich (klein,
+ * Die Suche der Schnellsuche (Strg + K), rein (ohne Spring und JavaFX). Normalisiert Anfrage und Text gleich (klein,
  * Umlaute als ae/oe/ue, ß als ss, Akzente weg, Leerraum zusammengefasst) und ordnet: Text beginnt mit der Anfrage vor Wortanfang vor
  * irgendwo in der Mitte; bei Gleichstand die Art (Reihenfolge von {@link Art}) und der kürzere Titel. Höchstens {@link #HOECHSTENS}
  * Treffer, danach nach Art gruppiert (die beste Gruppe zuerst).

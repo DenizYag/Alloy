@@ -199,7 +199,7 @@ class RegelnAnzeigenTest {
         assertThat(blattEintraege()).as("alte Gesamtzahl gilt unverändert").isEqualTo(11);
         assertThat(material.fortschritt(duplikat).orElseThrow().text()).isEqualTo("Blätter 0 von 11");
         Materialtermine.Eingabe imFormular = material.laden(duplikat).orElseThrow().alsJeRunde();
-        assertThat(imFormular.zeile(Materialtermine.Art.BLAETTER).orElseThrow().anzahl()).as("11 von 14 Runden: je Runde 1").isEqualTo(1);
+        assertThat(imFormular.zeile(Materialtermine.Art.BLAETTER).orElseThrow().anzahl()).as("11 von 14 Runden: je ").isEqualTo(1);
         assertThat(material.laden(duplikat).orElseThrow().jeRunde()).as("erst Speichern im Formular stellt um").isFalse();
     }
 

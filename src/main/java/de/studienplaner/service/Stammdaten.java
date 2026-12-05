@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Runde 8: Was der Nutzer als Person angibt (Einstellungen › Stammdaten), an einer Stelle für Jobs, Finanzen, Steuern und Lifestyle (rein,
+ * Was der Nutzer als Person angibt (Einstellungen › Stammdaten), an einer Stelle für Jobs, Finanzen, Steuern und Lifestyle (rein,
  * ohne JavaFX und Spring). Größe und Geschlecht stehen weiter bei den Körperdaten (eine Quelle, {@link LebenService#koerper}); das Alter kommt aus
  * dem Geburtsdatum. Keine Steuer-ID, keine IBAN, keine Sozialversicherungsnummer. Die Werte bleiben lokal und kommen nie in Logs.
  * Gespeichert je Feld unter DATEN_STAMM_… ({@link #alsTexte}, {@link #ausTexten}); leere Felder sind null.
@@ -18,12 +18,12 @@ public record Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, In
                          Double kmArbeit, Verkehrsmittel verkehrsmittel, Integer uniTage, Integer arbeitsTage, Integer homeofficeTage,
                          Double semesterbeitrag, Boolean bafoeg, Double lohnsteuerEinbehalten, Boolean bruttoVonHand, Mehr mehr) {
 
-    /** Runde 10: nie null (ohne Angaben {@link Mehr#LEER}). */
+    /** Nie null (ohne Angaben {@link Mehr#LEER}). */
     public Stammdaten {
         mehr = mehr == null ? Mehr.LEER : mehr;
     }
 
-    /** Ohne die Angaben aus Runde 10 ({@link Mehr}). */
+    /** Ohne die Angaben ({@link Mehr}). */
     public Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, Integer kinder, Bundesland bundesland, Boolean kirchensteuer,
                       Integer steuerklasse, Krankenversicherung kv, String kasse, Double zusatzbeitrag, Double pkvBeitrag, Boolean rentenpflicht,
                       Studium studium, Studienart studienart, Beschaeftigung beschaeftigung, Double bruttoJahr, String wohnort, Double kmUni,
@@ -35,7 +35,7 @@ public record Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, In
     }
 
     /**
-     * Runde 10: Angaben, die etwas speisen (nichts doppelt): Wohnsituation (BAföG-Wohnpauschale, Tipps), BAföG mit Betrag, Ende der
+     * Angaben, die etwas speisen (nichts doppelt): Wohnsituation (BAföG-Wohnpauschale, Tipps), BAföG mit Betrag, Ende der
      * Bewilligung, Darlehensanteil und Förderungshöchstdauer (Einnahme, Warnungen, Kredite), Notgroschen in Monaten (Vermögensaufbau),
      * Kindergeld und Unterhalt (Einnahmen, wenn nicht im Kontoauszug), Ernährungsform und Unverträglichkeiten (Anzeige bei Ernährung),
      * Schlafziel (Schlafschuld). Gesundheitsangaben bleiben lokal und kommen nie in Logs.
@@ -124,7 +124,7 @@ public record Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, In
         @Override public String toString() { return text; }
     }
 
-    /** Runde 10: dieselben Angaben mit anderen {@link Mehr}-Angaben. */
+    /** Dieselben Angaben mit anderen {@link Mehr}-Angaben. */
     public Stammdaten mitMehr(Mehr neu) {
         return new Stammdaten(geburtsdatum, familienstand, kinder, bundesland, kirchensteuer, steuerklasse, kv, kasse, zusatzbeitrag, pkvBeitrag,
                 rentenpflicht, studium, studienart, beschaeftigung, bruttoJahr, wohnort, kmUni, kmArbeit, verkehrsmittel, uniTage, arbeitsTage,
@@ -132,7 +132,7 @@ public record Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, In
     }
 
     /**
-     * Ohne die Felder aus Runde 9 ({@code lohnsteuerEinbehalten}: aus der Lohnsteuerbescheinigung, dann ist die Erstattung genauer;
+     * Ohne die Felder ({@code lohnsteuerEinbehalten}: aus der Lohnsteuerbescheinigung, dann ist die Erstattung genauer;
      * {@code bruttoVonHand}: das Brutto ist überschrieben, sonst kommt es aus den Job-Profilen).
      */
     public Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, Integer kinder, Bundesland bundesland, Boolean kirchensteuer,
@@ -145,7 +145,7 @@ public record Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, In
                 bafoeg, null, null, Mehr.LEER);
     }
 
-    /** Runde 9: dieselben Angaben mit einem anderen Brutto im Jahr (aus den Job-Profilen berechnet). */
+    /** Dieselben Angaben mit einem anderen Brutto im Jahr (aus den Job-Profilen berechnet). */
     public Stammdaten mitBrutto(Double brutto) {
         return new Stammdaten(geburtsdatum, familienstand, kinder, bundesland, kirchensteuer, steuerklasse, kv, kasse, zusatzbeitrag, pkvBeitrag,
                 rentenpflicht, studium, studienart, beschaeftigung, brutto, wohnort, kmUni, kmArbeit, verkehrsmittel, uniTage, arbeitsTage,

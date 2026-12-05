@@ -22,7 +22,7 @@ public final class LernplanWochenplan {
     }
 
     public static LocalDate montag(LocalDate tag) {
-        return KalenderNavigation.wochenStart(tag); // P6: ein Helfer für den Wochenstart
+        return KalenderNavigation.wochenStart(tag); // Ein Helfer für den Wochenstart
     }
 
     /** "KW 46, 09.–15.11." bzw. über einen Monatswechsel "KW 49, 30.11.–06.12.". */
@@ -36,7 +36,7 @@ public final class LernplanWochenplan {
         return einheiten.stream().filter(e -> e.datum().equals(tag)).sorted(Comparator.comparingInt(Einheit::startMinute)).toList();
     }
 
-    /** P6: Balken rechts: geplante und erledigte Minuten im Verhältnis zum Ziel, 0 bis 100 (ohne Ziel 0). */
+    /** Balken rechts: geplante und erledigte Minuten im Verhältnis zum Ziel, 0 bis 100 (ohne Ziel 0). */
     public static int prozent(ModulErgebnis m) {
         return m.zielMin() <= 0 ? 0 : (int) Math.min(100, Math.round(m.gesamtMin() * 100.0 / m.zielMin()));
     }

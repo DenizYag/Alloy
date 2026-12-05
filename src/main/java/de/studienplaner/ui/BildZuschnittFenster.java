@@ -28,7 +28,7 @@ import java.io.ByteArrayInputStream;
 import java.util.function.Consumer;
 
 /**
- * Runde 10 (4.2): „Bild anpassen“ (modal): großes Vorschaufeld mit runder Maske, Bild per Ziehen verschieben, Zoom per Regler und Mausrad,
+ * „Bild anpassen“ (modal): großes Vorschaufeld mit runder Maske, Bild per Ziehen verschieben, Zoom per Regler und Mausrad,
  * 90° drehen, Zurücksetzen, Abbrechen, Übernehmen. Gerechnet wird nur in {@link BildZuschnitt}, geschnitten in {@link ProfilBild}.
  */
 final class BildZuschnittFenster {
@@ -140,7 +140,7 @@ final class BildZuschnittFenster {
         Scene szene = new Scene(new StackPane(inhalt, Sprechblase.installieren()));
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
-        FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
+        FensterRahmen.einrichten(fenster); // Eigene Titelleiste statt der Windows-Leiste
         fenster.setTitle(Sprache.t("Bild anpassen", "Adjust image"));
         fenster.setResizable(false);
         if (besitzer != null) {

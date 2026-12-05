@@ -123,7 +123,7 @@ final class EntwurfDialoge {
     /** Hauptknopf ist der erste; der Text bricht um und wird nie abgeschnitten (Höhe nach Inhalt). */
     private static Alert dialog(String titel, String text, ButtonType haupt, ButtonType mitte, ButtonType abbrechen) {
         Alert dialog = new Alert(Alert.AlertType.CONFIRMATION, text, haupt, mitte, abbrechen);
-        Formularbausteine.frageAufbauen(dialog, de.studienplaner.service.DialogFrage.kurz(titel, text)); // Runde 13c: der eine Aufbau
+        Formularbausteine.frageAufbauen(dialog, de.studienplaner.service.DialogFrage.kurz(titel, text)); // Der eine Aufbau
         ((Button) dialog.getDialogPane().lookupButton(haupt)).setDefaultButton(true);
         ((Button) dialog.getDialogPane().lookupButton(mitte)).setDefaultButton(false);
         ((Button) dialog.getDialogPane().lookupButton(abbrechen)).setDefaultButton(false);

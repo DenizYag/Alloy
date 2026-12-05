@@ -53,7 +53,7 @@ class EinstellungBereicheTest {
 
     @Test
     void gesperrteSchalterWerdenAbgelehnt() {
-        // Runde 10 (Anforderung geändert): Lernen gibt es nicht mehr als Schalter (aufgegangen in Planung, das nichts braucht)
+        // Lernen gibt es nicht mehr als Schalter (aufgegangen in Planung, das nichts braucht)
         service.bereichSetzen(profilA, "STUDIUM", false);
         assertThatThrownBy(() -> service.bereichSetzen(profilA, "LERNEN", true)).hasMessage("Diesen Bereich gibt es nicht.");
         assertThatThrownBy(() -> service.bereichSetzen(profilA, "KALENDER", false)).isInstanceOf(IllegalArgumentException.class);
@@ -64,11 +64,11 @@ class EinstellungBereicheTest {
 
     @Test
     void derLetzteBereichBleibtAn() {
-        // Runde 10 (Anforderung geändert): Planung ersetzt Lernen und Produktivität
+        // Planung ersetzt Lernen und Produktivität
         service.bereichSetzen(profilA, "PLANUNG", false);
         service.bereichSetzen(profilA, "LEBEN", false);
         service.bereichSetzen(profilA, "ARBEIT", false);
-        service.bereichSetzen(profilA, "KARRIERE", false); // Runde 15: neue Bereiche
+        service.bereichSetzen(profilA, "KARRIERE", false); // Neue Bereiche
         service.bereichSetzen(profilA, "ZIELE", false);
         assertThatThrownBy(() -> service.bereichSetzen(profilA, "STUDIUM", false)).hasMessage(BereichText.LETZTER);
         assertThat(service.bereicheAus(profilA)).containsExactlyInAnyOrder("ARBEIT", "PLANUNG", "LEBEN", "KARRIERE", "ZIELE");

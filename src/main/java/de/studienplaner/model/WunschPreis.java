@@ -11,9 +11,9 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-/** Runde 9 (6W): ein Preis eines Wunsches an einem Tag; Quelle HAND (eingetragen) oder ABRUF (von der Shop-Seite gelesen). */
+/** Ein Preis eines Wunsches an einem Tag; Quelle HAND (eingetragen) oder ABRUF (von der Shop-Seite gelesen). */
 @Entity
-@Table(name = "wunsch_preis", indexes = @Index(name = "ix_wunsch_preis_profil", columnList = "studiengang_id")) // P5: jede Seite liest nach Profil
+@Table(name = "wunsch_preis", indexes = @Index(name = "ix_wunsch_preis_profil", columnList = "studiengang_id")) // Jede Seite liest nach Profil
 public class WunschPreis {
 
     public static final String HAND = "HAND";

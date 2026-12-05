@@ -25,7 +25,7 @@ import java.util.Set;
  *   dran (das ist meist der Lohn des Vormonats); sonst der nächste Betrag zuerst (mehrere Jobs), bei gleichem Betrag die Buchung näher am
  *   Monatsende. Jede Buchung und jeder Job-Monat höchstens einmal. Grenze: wer den Lohn Mitte des laufenden Monats bekommt, landet einen
  *   Monat früher.</li>
- *   <li>Runde 13b: Ist eine Buchung einem Job-Profil zugeordnet ({@code jobJeBuchung}), gehört sie nur diesem Job und nur dem Monat des Eingangs
+ *   <li> Ist eine Buchung einem Job-Profil zugeordnet ({@code jobJeBuchung}), gehört sie nur diesem Job und nur dem Monat des Eingangs
  *   ({@link #monatDesEingangs}); sie zählt ohne Toleranz und vor allen geratenen Paaren.</li>
  * </ul>
  */
@@ -67,7 +67,7 @@ public final class LohnAbgleich {
         return soll.abs().multiply(TOLERANZ_ANTEIL).max(TOLERANZ_MIN);
     }
 
-    /** Runde 13b: Zu welchem Job-Monat gehört ein Eingang? Bis zum 15. zum Vormonat, danach zum eigenen Monat. */
+    /** Zu welchem Job-Monat gehört ein Eingang? Bis zum 15. zum Vormonat, danach zum eigenen Monat. */
     public static YearMonth monatDesEingangs(LocalDate datum) {
         YearMonth m = YearMonth.from(datum);
         return datum.getDayOfMonth() <= FOLGEMONAT_BIS ? m.minusMonths(1) : m;
@@ -77,7 +77,7 @@ public final class LohnAbgleich {
         return zuordnen(erwartungen, buchungen, Map.of());
     }
 
-    /** @param jobJeBuchung Runde 13b: Buchungsnummer → zugeordnetes Job-Profil (fehlt = geraten wie bisher) */
+    /** @param jobJeBuchung Buchungsnummer → zugeordnetes Job-Profil (fehlt = geraten wie bisher) */
     public static List<Treffer> zuordnen(List<Erwartung> erwartungen, List<LebenRechnung.Buchung> buchungen, Map<Long, Long> jobJeBuchung) {
         List<Treffer> paare = new ArrayList<>();
         for (Erwartung e : erwartungen) {

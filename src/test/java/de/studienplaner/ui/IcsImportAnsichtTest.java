@@ -230,7 +230,7 @@ class IcsImportAnsichtTest {
                 StringBuilder b = new StringBuilder("Tabelle " + ansicht[0].tabelle().getWidth() + " px" + System.lineSeparator());
                 ansicht[0].tabelle().getColumns().forEach(c -> b.append(c.getText().isBlank() ? "(Haken/Warnung)" : c.getText()).append(' ').append(c.getWidth())
                         .append(System.lineSeparator()));
-                // Block C4: was der Kopf "Anwesenheitspflicht" wirklich braucht (Text, "?", ganzer Kopf)
+                // Was der Kopf "Anwesenheitspflicht" wirklich braucht (Text, "?", ganzer Kopf)
                 for (var c : ansicht[0].tabelle().getColumns()) {
                     if (c.getGraphic() instanceof javafx.scene.layout.HBox h && h.getChildren().get(0) instanceof Label l) {
                         b.append("Kopf ").append(l.getText()).append(": Text ").append(l.getWidth()).append(" (pref ").append(l.prefWidth(-1)).append("), ? ")
@@ -250,7 +250,7 @@ class IcsImportAnsichtTest {
                 }
             }
             assertThat(mitPunkten).as("kein …").isEmpty();
-            // still abgeschnitten nach zwei Zeilen (voller Text im Tooltip): der überlange Titel und, seit Block C4b, lange Orte
+            // still abgeschnitten nach zwei Zeilen (voller Text im Tooltip): der überlange Titel und, inzwischenb, lange Orte
             List<String> orte = ansicht[0].plan().zeilen().stream().map(z -> z.ort).filter(java.util.Objects::nonNull).toList();
             assertThat(mass.gekuerzt().stream().filter(g -> !g.contains("Sehr langer Titel") && orte.stream().noneMatch(o -> g.startsWith(o + " -> "))))
                     .as("kein …").isEmpty();
@@ -260,7 +260,7 @@ class IcsImportAnsichtTest {
             assertThat(tabelle.getColumns()).extracting(c -> c.getText().isBlank() && c.getGraphic() instanceof javafx.scene.layout.HBox h
                             && h.getChildren().get(0) instanceof Label l ? l.getText() : c.getText()).filteredOn(t -> !t.isBlank())
                     .containsExactly("Art", "Titel", "Modul", "Datum", "Zeit", "Ort", "Termine", "Anwesenheitspflicht", "Status");
-            // Block C4: Kopf "Anwesenheitspflicht" vollständig mit sichtbarem "?", Zellen: Haken bei Lehrveranstaltungen, "–" bei Fristen
+            // Kopf "Anwesenheitspflicht" vollständig mit sichtbarem "?", Zellen: Haken bei Lehrveranstaltungen, "–" bei Fristen
             var pflicht = tabelle.getColumns().stream().filter(c -> c.getGraphic() instanceof javafx.scene.layout.HBox h
                     && h.getChildren().get(0) instanceof Label l && IcsText.ANWESENHEIT.equals(l.getText())).findFirst().orElseThrow();
             var kopf = (javafx.scene.layout.HBox) pflicht.getGraphic();
@@ -282,7 +282,7 @@ class IcsImportAnsichtTest {
             // Breiten: nur "Titel" wächst, alles zusammen füllt die Tabelle genau (kein waagerechter Scroller)
             double summe = tabelle.getColumns().stream().mapToDouble(c -> c.getWidth()).sum();
             var titel = tabelle.getColumns().stream().filter(c -> "Titel".equals(c.getText())).findFirst().orElseThrow();
-            // Block C4b: wieder mindestens 160 (die Breite für "Anwesenheitspflicht" kommt seitdem von der Spalte Ort)
+            // B: wieder mindestens 160 (die Breite für "Anwesenheitspflicht" kommt seitdem von der Spalte Ort)
             assertThat(titel.getWidth()).as("Titel hat Platz für zwei Zeilen").isGreaterThanOrEqualTo(160);
             // Ort bricht in zwei Zeilen um (nie "…"), der volle Ort steht im Tooltip
             var ort = tabelle.getColumns().stream().filter(c -> "Ort".equals(c.getText())).findFirst().orElseThrow();
@@ -335,7 +335,7 @@ class IcsImportAnsichtTest {
         });
     }
 
-    /** Block C3 (P2): die echte Stine-Datei (UTF-16 LE ohne BOM) und die echte Moodle-Datei; nur Zustände und Zahlen, kein Bild; ohne Dateien übersprungen. */
+    /** Die echte Stine-Datei (UTF-16 LE ohne BOM) und die echte Moodle-Datei; nur Zustände und Zahlen, kein Bild; ohne Dateien übersprungen. */
     @Test
     void dieEchtenDateienAusStineUndMoodleSindBeideOk() throws Exception {
         Path stine = Path.of(System.getProperty("user.home"), "Downloads", "487707455860478.ics");

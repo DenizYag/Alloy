@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Import;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Runde 9 (6.0): Ein Profil ohne Studium (Onboarding) geht; die Einstiege von Statistik und Menü stürzen nicht ab; „Studium anlegen“ setzt den Zustand. */
+/** Ein Profil ohne Studium (Onboarding) geht; die Einstiege von Statistik und Menü stürzen nicht ab; „Studium anlegen“ setzt den Zustand. */
 @DataJpaTest
 @Import({StudiengangService.class, StatistikService.class, ModulService.class, FehlversuchService.class, KlausurService.class,
         ModulbereichService.class, KalenderService.class, EinstellungService.class})

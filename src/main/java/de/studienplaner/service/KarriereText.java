@@ -2,7 +2,7 @@ package de.studienplaner.service;
 
 import de.studienplaner.model.BewerbungStatus;
 
-/** Runde 15: alle Texte des Bereichs Karriere (Bewerbungen, Statistik, Lebenslauf) an einer Stelle; Texte mit Zahlen sind Methoden. */
+/** Alle Texte des Bereichs Karriere (Bewerbungen, Statistik, Lebenslauf) an einer Stelle; Texte mit Zahlen sind Methoden. */
 public final class KarriereText {
 
     public static final String BEREICH = Sprache.t("Bewerbungen, Fristen und dein Bewerbungsziel.", "Applications, deadlines and your application goal.");

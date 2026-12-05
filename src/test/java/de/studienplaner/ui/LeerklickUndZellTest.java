@@ -55,7 +55,7 @@ class LeerklickUndZellTest {
     }
 
     // ---------- Ort ----------
-    // Lauf Nachbesserung 8: Die Zell-Bearbeitung der Prüfungstermine entfiel (neueWerte); ortLesen bleibt für die Arbeits-Termine.
+    // Lauf Die Zell-Bearbeitung der Prüfungstermine entfiel (neueWerte); ortLesen bleibt für die Arbeits-Termine.
 
     @Test
     void ortLeerNormalUndZuLang() {

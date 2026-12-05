@@ -27,7 +27,7 @@ final class TimerSteuerung {
     private Integer gestoppt;
     private LocalDateTime stoppZeit;
     private int sekunden;
-    /** Runde 14 (B6): Pomodoro an (null = aus), Runden, nach denen schon Pause war, und das Ende der laufenden Pause (null = keine). */
+    /** Pomodoro an (null = aus), Runden, nach denen schon Pause war, und das Ende der laufenden Pause (null = keine). */
     private de.studienplaner.service.Pomodoro pomodoro;
     private int pausenGemacht;
     private Long pauseBis;
@@ -35,11 +35,11 @@ final class TimerSteuerung {
     TimerSteuerung(LernTimerService dienst) {
         this.dienst = dienst;
         takt.setCycleCount(Timeline.INDEFINITE);
-        this.timer = dienst.nachStart().orElse(null); // P3: nach einem Absturz nur bis zum letzten Sichern
+        this.timer = dienst.nachStart().orElse(null); // Nach einem Absturz nur bis zum letzten Sichern
         taktAnpassen();
     }
 
-    /** Jede Sekunde die Anzeige, jede Minute den Stand sichern (P3: nach einem Absturz zählt höchstens die letzte Minute nicht). */
+    /** Jede Sekunde die Anzeige, jede Minute den Stand sichern (nach einem Absturz zählt höchstens die letzte Minute nicht). */
     private void ticken() {
         if (++sekunden % 60 == 0 && timer != null && timer.laeuft()) {
             try {
@@ -75,7 +75,7 @@ final class TimerSteuerung {
     }
 
     /**
-     * Runde 14 (B6): Ist eine Fokusrunde fertig, pausiert der Timer (die Pause zählt nicht, der Stand ist gesichert) und die Pause beginnt;
+     * Ist eine Fokusrunde fertig, pausiert der Timer (die Pause zählt nicht, der Stand ist gesichert) und die Pause beginnt;
      * ist die Pause vorbei, läuft er von selbst weiter. Beide Wechsel mit Meldung.
      */
     private void pomodoroWechsel() {
@@ -203,7 +203,7 @@ final class TimerSteuerung {
     }
 
     /**
-     * Antwort „Speichern“ auf die Frage nach einem Absturz. P3: Scheitert es (Profil oder Modul gelöscht), wird der Stand verworfen,
+     * Antwort „Speichern“ auf die Frage nach einem Absturz. Scheitert es (Profil oder Modul gelöscht), wird der Stand verworfen,
      * sonst fragt jeder Start erneut.
      *
      * @return false, wenn nicht gespeichert werden konnte

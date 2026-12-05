@@ -37,7 +37,7 @@ class TippAuswahlTest {
         }
     }
 
-    /** Runde 15: Strg + K und Strg + N kommen dreimal je Durchgang, die anderen einmal; nie derselbe Tipp direkt hintereinander. */
+    /** Strg + K und Strg + N kommen dreimal je Durchgang, die anderen einmal; nie derselbe Tipp direkt hintereinander. */
     @Test
     void tippsZuStrgKUndStrgNKommenDreimalSoOftOhneDirekteWiederholung() {
         Tipp k = TippText.nachId("ALLE_STRG_K").orElseThrow();

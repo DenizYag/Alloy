@@ -13,7 +13,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** P6: Rauchtest der Steuer-Liste als PDF: wird erzeugt, lässt sich lesen und enthält die Kernwerte; nur erfundene Daten. */
+/** Rauchtest der Steuer-Liste als PDF: wird erzeugt, lässt sich lesen und enthält die Kernwerte; nur erfundene Daten. */
 class SteuerPdfTest {
 
     private static SteuerRechnung.Ergebnis ergebnis(List<SteuerRechnung.Uebertrag> liste) {

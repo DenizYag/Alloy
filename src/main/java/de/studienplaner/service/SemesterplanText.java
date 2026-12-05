@@ -22,9 +22,9 @@ public final class SemesterplanText {
             "Modules from compulsory areas that are due in this or an earlier semester according to the study plan.");
     public static final String NEU_WUERFELN = Sprache.t("Neu würfeln", "Reshuffle");
     public static final String NEU_WUERFELN_TIPP = Sprache.t("Wählt andere Module und Gruppen; Fixiertes bleibt.", "Picks other modules and groups; pinned items stay.");
-    /** P5: „Neu würfeln“ rechnet im Hintergrund; scheitert es unerwartet, steht das am Knopf. */
+    /** „Neu würfeln“ rechnet im Hintergrund; scheitert es unerwartet, steht das am Knopf. */
     public static final String NEU_WUERFELN_FEHLER = Sprache.t("Neu würfeln hat nicht geklappt. Versuche es noch einmal.", "Reshuffle failed. Try again.");
-    /** P7: Das Ergebnis kam an, nachdem der Entwurf geändert oder die Seite verlassen wurde. */
+    /** Das Ergebnis kam an, nachdem der Entwurf geändert oder die Seite verlassen wurde. */
     public static final String NEU_WUERFELN_VERWORFEN = Sprache.t("Neu würfeln wurde abgebrochen, weil du inzwischen etwas geändert oder die Seite verlassen hast.",
             "Reshuffle was cancelled because you changed something or left the page in the meantime.");
     public static final String KEIN_ANDERER = Sprache.t("Es gibt keinen anderen gültigen Plan. Der bisher beste bleibt.", "There is no other valid plan. The best so far stays.");

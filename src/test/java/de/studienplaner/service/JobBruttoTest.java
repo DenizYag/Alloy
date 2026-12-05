@@ -11,7 +11,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 9: Brutto aus den Job-Profilen (F1) und Werkstudent-Hinweise nach den tatsächlichen Stunden (F2), erfundene Zahlen. */
+/** Brutto aus den Job-Profilen und Werkstudent-Hinweise nach den tatsächlichen Stunden, erfundene Zahlen. */
 class JobBruttoTest {
 
     @Test

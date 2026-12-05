@@ -13,7 +13,7 @@ import static de.studienplaner.ui.ImportAnsichtTest.imFxThread;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Runde 13b (Handprüfung): Eine Nachtschicht im Einsatzformular. Beginn „22:00“ tippen, dann Ende „6:00“ oder „06:00“: Es muss
+ * Eine Nachtschicht im Einsatzformular. Beginn „22:00“ tippen, dann Ende „6:00“ oder „06:00“: Es muss
  * 22:00–06:00 (+1) entstehen, nie 05:00–06:00. Die Felder sind wie im {@link EinsatzFormular} eingerichtet (Uhrzeitfeld, dann
  * {@link VonBisFelder#zeitPaar} mit Nachtschicht); der Fokus wird wie beim Tabben gesetzt und genommen.
  */

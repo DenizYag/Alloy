@@ -11,7 +11,7 @@ import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 
 /**
- * Runde 15: die eine Stelle für den Fensterrahmen. Jedes Nebenfenster und jeder Dialog öffnet ohne Windows-Leiste und bekommt oben
+ * Die eine Stelle für den Fensterrahmen. Jedes Nebenfenster und jeder Dialog öffnet ohne Windows-Leiste und bekommt oben
  * dieselbe {@link FensterLeiste} wie das Hauptfenster (Titel, „−“, „✕“, ziehbar).
  */
 final class FensterRahmen {

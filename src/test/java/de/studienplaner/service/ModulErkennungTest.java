@@ -9,7 +9,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * F7 (Block C2): Modul-Zuordnung beim Kalender-Import. Gemessen zuerst über den Rechen-Einstieg der Vorschau (IcsVorschau.bauen): "SE1 Moodle-Aufgabe 4.1
+ * Modul-Zuordnung beim Kalender-Import. Gemessen zuerst über den Rechen-Einstieg der Vorschau (IcsVorschau.bauen): "SE1 Moodle-Aufgabe 4.1
  * closes" bekam kein Modul, wenn das Modul "SE1" heißt (Name = Kürzel, kein eigenes Kürzel) oder das Stine-Kürzel "InfB-SE1" trägt.
  */
 class ModulErkennungTest {
@@ -55,7 +55,7 @@ class ModulErkennungTest {
         assertThat(ModulErkennung.kategorieSchluessel("")).isNull();
     }
 
-    /** P2 (g): alle Muster aus den echten Dateien werden zugeordnet (erfundene Namen). */
+    /** Alle Muster aus den echten Dateien werden zugeordnet (erfundene Namen). */
     @Test
     void alleMusterDerEchtenDateienWerdenZugeordnet() {
         List<ModulWahl> module = List.of(new ModulWahl(1L, "Beispieltheorie", "BT", null), new ModulWahl(2L, "Datenkunde", "InfB-DK", null),
@@ -99,7 +99,7 @@ class ModulErkennungTest {
         assertThat(ModulErkennung.erkennen("MOODLE", "Etwas", "ProSem CV 26/27", module, List.of(geloescht)).modulId()).isNull();
     }
 
-    /** P2 (h): Wählen in der Vorschau verteilt das Modul sofort auf alle gleichen Zeilen; "Keinem Modul" wird nie verteilt und nie gelernt. */
+    /** Wählen in der Vorschau verteilt das Modul sofort auf alle gleichen Zeilen; "Keinem Modul" wird nie verteilt und nie gelernt. */
     @Test
     void waehlenVerteiltSofortUndNurDieWahlWirdGelernt() {
         IcsVorschau.Plan p = IcsVorschau.bauen(Quelle.MOODLE, IcsParser.lesen(IcsBeispiele.moodleNovember(), IcsBeispiele.HEUTE), List.of(),

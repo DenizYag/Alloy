@@ -52,7 +52,7 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
     private final Label zusammenfassung = new Label();
     private final Label satz = new Label();
 
-    /** Runde 10 (Prüfung 26.11.): Der Satz unter dem Titel nennt das Ziel (neues Profil, ergänzen oder ersetzen). */
+    /** Der Satz unter dem Titel nennt das Ziel (neues Profil, ergänzen oder ersetzen). */
     void satzSetzen(String text) {
         satz.setText(text);
     }

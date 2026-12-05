@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Runde 9 (6b): welches Stammdaten-Feld für welche Bereiche zählt, an EINER Stelle (rein). Onboarding (Schritt 2) und der Reiter
+ * Welches Stammdaten-Feld für welche Bereiche zählt, an EINER Stelle (rein). Onboarding (Schritt 2) und der Reiter
  * „Stammdaten“ lesen beide hier. Ist kein passender Bereich an, ist das Feld ausgeblendet; sein Wert bleibt gespeichert.
  * Die Abschnitte sind zugleich die Seiten des Reiters (je eine ohne Scrollen).
  */
@@ -15,7 +15,7 @@ public final class StammdatenFelder {
         PERSON("Person", Set.of()),
         STUDIUM("Studium", Set.of("STUDIUM")),
         ARBEIT("Arbeit", Set.of("ARBEIT")),
-        FINANZEN("Finanzen", Set.of("LEBEN")), // Runde 10: Lifestyle ist ein Schalter (alles oder nichts)
+        FINANZEN("Finanzen", Set.of("LEBEN")), // Lifestyle ist ein Schalter (alles oder nichts)
         KOERPER("Körper", Set.of("LEBEN"));
 
         private final String titel;
@@ -44,7 +44,7 @@ public final class StammdatenFelder {
 
     /** Die Felder je Abschnitt (Schlüssel wie in {@link Stammdaten#alsTexte}, dazu die Studien-Angaben des Studiengangs). */
     public enum Feld {
-        // Runde 10: Wohnort und Bundesland stehen bei der Person (Feiertage, Kirchensteuer, Steuern); die Daten bleiben, wo sie gespeichert sind
+        // Wohnort und Bundesland stehen bei der Person (Feiertage, Kirchensteuer, Steuern); die Daten bleiben, wo sie gespeichert sind
         NAME(Abschnitt.PERSON), GEBURTSDATUM(Abschnitt.PERSON), WOHNORT(Abschnitt.PERSON), BUNDESLAND(Abschnitt.PERSON), WOHNSITUATION(Abschnitt.PERSON),
         STUDIENGANG(Abschnitt.STUDIUM), ABSCHLUSS(Abschnitt.STUDIUM), HOCHSCHULE(Abschnitt.STUDIUM), STUDIENBEGINN(Abschnitt.STUDIUM),
         ANGERECHNETE_FACHSEMESTER(Abschnitt.STUDIUM), GESAMT_LP(Abschnitt.STUDIUM), REGELSTUDIENZEIT(Abschnitt.STUDIUM),

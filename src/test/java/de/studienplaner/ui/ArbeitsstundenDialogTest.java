@@ -121,7 +121,7 @@ class ArbeitsstundenDialogTest {
         }
     }
 
-    /** Runde 10 (Prüfung 26.11.): Ein Profil ohne Studium hat keine Semester; der Dialog bietet „Semester“ nicht an (kein Platzhalter-Semester). */
+    /** Ein Profil ohne Studium hat keine Semester; der Dialog bietet „Semester“ nicht an (kein Platzhalter-Semester). */
     @Test
     void ohneStudiumGibtEsKeinenZeitraumSemester() throws Exception {
         Studiengang p = studiengangService.profilOhneStudium("Max Muster", null);

@@ -19,7 +19,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /**
- * Runde 15 (10, 11): Reiter „Lernzeit“ im Lern-Planer. Oben vier Kennzahlen, dann die Heatmap über das Semester, darunter die besten
+ * Reiter „Lernzeit“ im Lern-Planer. Oben vier Kennzahlen, dann die Heatmap über das Semester, darunter die besten
  * Lernzeiten nach Tageszeit und Wochentag und der Vorschlag für den Wochenplan. Die Rechnung steht in {@link Lernzeitauswertung}.
  */
 final class LernzeitAnsicht extends ScrollPane {

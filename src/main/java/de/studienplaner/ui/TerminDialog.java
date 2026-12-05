@@ -31,7 +31,7 @@ import java.util.Locale;
 import java.util.stream.IntStream;
 
 /**
- * Das kleine Fenster "Termin eintragen" aus dem Modul-Panel des Lern-Planers (Nachbesserung 6): Datum, Uhrzeit und Ort für den geplanten Versuch des Moduls,
+ * Das kleine Fenster "Termin eintragen" aus dem Modul-Panel des Lern-Planers: Datum, Uhrzeit und Ort für den geplanten Versuch des Moduls,
  * ohne geplanten Versuch zusätzlich das Semester (vorbelegt). Es speichert über dieselben Dienste wie Klausur-Planer und Klausurübersicht
  * ({@link KlausurService#terminSetzen}, ohne Versuch {@link ModulService#einplanen}); keine eigene Regel. Fehlerkonzept: Rand nach Berührung oder Klick,
  * Blase nach Klick, "Speichern" grau und klickbar, solange das Datum fehlt.
@@ -113,7 +113,7 @@ final class TerminDialog {
         Scene szene = new Scene(new StackPane(inhalt, Sprechblase.installieren()));
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
-        FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
+        FensterRahmen.einrichten(fenster); // Eigene Titelleiste statt der Windows-Leiste
         fenster.setTitle(LernplanText.TERMIN_EINTRAGEN);
         if (besitzer != null) {
             fenster.initOwner(besitzer);

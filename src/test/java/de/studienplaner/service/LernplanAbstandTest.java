@@ -107,7 +107,7 @@ class LernplanAbstandTest {
     @Test
     void dieArtenSetzenDasPausenFlagJetztNoch() {
         for (de.studienplaner.model.KalenderArt art : de.studienplaner.model.KalenderArt.values()) {
-            // Block H: Sport ist die erste Art, die als Pause zählt
+            // Sport ist die erste Art, die als Pause zählt
             assertThat(art.zaehltAlsPause()).as(art.name()).isEqualTo(art == de.studienplaner.model.KalenderArt.SPORT);
         }
     }

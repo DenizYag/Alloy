@@ -20,7 +20,7 @@ public final class BeispielProfilText {
             "Deletes only the profile “Erika Beispiel”, never another one. The app backs up your data first.");
     public static final String KEIN_BEISPIEL = Sprache.t("Es gibt kein Beispielprofil.", "There is no sample profile.");
 
-    public static final String ANLEGEN_TITEL = Sprache.t("Beispielprofil anlegen?", "Create sample profile?"); // Runde 13c: die Frage ist der Titel
+    public static final String ANLEGEN_TITEL = Sprache.t("Beispielprofil anlegen?", "Create sample profile?"); // Die Frage ist der Titel
     public static final String ANLEGEN_FRAGE = Sprache.t("Neues Profil „Erika Beispiel“ mit erfundenen Daten.\n\nVorher sichert die App deine Daten.",
             "New profile “Erika Beispiel” with made-up data.\n\nThe app backs up your data first.");
     public static final String ANLEGEN_JA = Sprache.t("Anlegen", "Create");
@@ -36,7 +36,6 @@ public final class BeispielProfilText {
             "“Erika Beispiel” with all its data; other profiles stay untouched.\n\n"
             + "The app backs up your data first.");
     public static final String LOESCHEN_JA = Sprache.t("Löschen", "Delete");
-    // Runde 15
     public static final String ZURUECKSETZEN = Sprache.t("Beispielprofil zurücksetzen", "Reset sample profile");
     public static final String ZURUECKSETZEN_TIPP = Sprache.t("Löscht nur das Profil „Erika Beispiel“ und legt es mit frischen erfundenen Daten neu an. "
             + "Vorher sichert die App deine Daten.",
@@ -58,8 +57,8 @@ public final class BeispielProfilText {
             "The sample profile “Erika Beispiel” has been created. You will find it under Switch profile.");
     public static final String GELOESCHT = Sprache.t("Das Beispielprofil ist gelöscht.", "The sample profile has been deleted.");
 
-    // Ab hier bleibt alles deutsch: erfundene Beispieldaten, die als Daten in die DB geschrieben werden (Runde 17: kein Übersetzen)
-    // Runde 15: erfundene Beispieldaten (Karriere, Ziele, Lernen, Notizen, Sparziel); alle Firmen und Inhalte sind frei erfunden
+    // Ab hier bleibt alles deutsch: erfundene Beispieldaten, die als Daten in die DB geschrieben werden (kein Übersetzen)
+    // Erfundene Beispieldaten (Karriere, Ziele, Lernen, Notizen, Sparziel); alle Firmen und Inhalte sind frei erfunden
     // bleibt deutsch: wird als Datensatz in die DB geschrieben (gilt für alle Konstanten bis zum Dateiende)
     public static final String FIRMA_MERKLISTE = "Nordlicht Software GmbH";
     public static final String FIRMA_MERKLISTE_SPAETER = "Beispielwerke AG";

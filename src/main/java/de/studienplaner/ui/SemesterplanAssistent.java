@@ -707,7 +707,7 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
     }
 
     /**
-     * P5: „Neu würfeln“ per Knopf: Der Verteiler sucht bis {@link SemesterplanVerteiler#ZEITLIMIT_MS} ms, darum im Hintergrund (auf einer Kopie der Daten);
+     * „Neu würfeln“ per Knopf: Der Verteiler sucht bis {@link SemesterplanVerteiler#ZEITLIMIT_MS} ms, darum im Hintergrund (auf einer Kopie der Daten);
      * die Knöpfe sind solange gesperrt, das Ergebnis kommt auf dem Oberflächen-Thread an.
      */
     private void neuWuerfelnImHintergrund(Button knopf, List<Button> sperren) {
@@ -716,14 +716,14 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
         SemesterplanDaten kopie = d.kopie();
         Set<String> vermeiden = Set.copyOf(gesehen);
         long startwert = d.startwert;
-        String stand = d.alsText(); // P6: ändert sich der Entwurf in der Zwischenzeit, gilt das Ergebnis nicht mehr
+        String stand = d.alsText(); // Ändert sich der Entwurf in der Zwischenzeit, gilt das Ergebnis nicht mehr
         sperren.forEach(k -> k.setDisable(true));
         HintergrundArbeit.starten(HintergrundArbeit.THREAD, () -> service.planen(profilId, kopie, startwert, vermeiden), neu -> {
             sperren.forEach(k -> k.setDisable(false));
             if (HintergrundArbeit.nochAktuell(this, stand, d.alsText())) {
                 gewuerfelt(neu);
             } else {
-                Statusband.zeigen(MeldungBox.Typ.HINWEIS, SemesterplanText.NEU_WUERFELN_VERWORFEN); // P7: nicht stumm
+                Statusband.zeigen(MeldungBox.Typ.HINWEIS, SemesterplanText.NEU_WUERFELN_VERWORFEN); // Nicht stumm
             }
         }, fehler -> {
             sperren.forEach(k -> k.setDisable(false));
@@ -849,7 +849,7 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
 
         static Boolean fragen(String semester) {
             javafx.scene.control.Dialog<javafx.scene.control.ButtonType> dialog = new javafx.scene.control.Dialog<>();
-            Formularbausteine.stylen(dialog.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
+            Formularbausteine.stylen(dialog.getDialogPane()); // Dunkles Design auch im Dialog
             dialog.setTitle(SemesterplanText.AKTIVIEREN);
             SchalterZelle versuche = new SchalterZelle(SemesterplanText.VERSUCHE_SCHALTER);
             versuche.setSelected(true);

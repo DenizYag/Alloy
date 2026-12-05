@@ -21,7 +21,7 @@ import javafx.scene.layout.VBox;
 import java.util.Locale;
 
 /**
- * Runde 15d: die Seite „Dein Jahr“. Oben gleich breite Kennzahl-Kacheln, darunter links die Achievements des Jahres als Badges,
+ * Die Seite „Dein Jahr“. Oben gleich breite Kennzahl-Kacheln, darunter links die Achievements des Jahres als Badges,
  * rechts die Höhepunkte. Kacheln von Bereichen, die aus sind, fehlen. Die Ansicht rechnet nichts: alles kommt aus {@link JahresrueckblickService}.
  */
 final class JahresrueckblickAnsicht extends VBox {

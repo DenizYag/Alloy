@@ -104,7 +104,7 @@ class KalenderFormular extends VBox {
     private VBox verfuegbarTagBox;
     private VBox fristTagBox;
     private VBox faelligDatumBox;
-    // P6: die Beschriftungen, deren Wort an der Art hängt, als Referenzen (kein Zugriff über Kinder-Indizes)
+    // Die Beschriftungen, deren Wort an der Art hängt, als Referenzen (kein Zugriff über Kinder-Indizes)
     private final Label fristTagName = Formularbausteine.beschriftung(Sprache.t("Abgabe bis (Wochentag)", "Due by (weekday)"));
     private final Label faelligDatumName = Formularbausteine.beschriftung(Sprache.t("Abgabe bis (Datum)", "Due by (date)"));
     private final Label ausnahmeFristName = Formularbausteine.beschriftung(Sprache.t("Abgabe bis (Datum)", "Due by (date)"));

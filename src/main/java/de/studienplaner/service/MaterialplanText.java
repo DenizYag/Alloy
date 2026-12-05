@@ -73,7 +73,7 @@ public final class MaterialplanText {
     public static final String SPEICHERN = Sprache.t("Speichern", "Save");
     public static final String LOESCHEN = Sprache.t("Plan löschen", "Delete plan");
     public static final String SCHLIESSEN = Sprache.t("Schließen", "Close");
-    public static final String LOESCHEN_FRAGE = Sprache.t("Materialplan löschen?", "Delete material plan?"); // Runde 13c: die Frage ist der Titel
+    public static final String LOESCHEN_FRAGE = Sprache.t("Materialplan löschen?", "Delete material plan?"); // Die Frage ist der Titel
     public static final String LOESCHEN_FOLGE = Sprache.t("Offene Folien, Blätter und Lerneinheiten verlassen den Kalender. Abgehakte bleiben.",
             "Open slides, sheets and study sessions leave the calendar. Checked ones stay.");
     public static final String NICHTS = Sprache.t("Gib bei mindestens einer Zeile eine Anzahl an.", "Enter a count in at least one row.");

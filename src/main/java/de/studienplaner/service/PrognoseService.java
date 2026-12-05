@@ -21,9 +21,9 @@ import java.util.Optional;
 public class PrognoseService {
 
     private final StudiengangRepository studiengangRepository;
-    // P2: "Heute" aus der Clock (Tests setzen eine feste); ohne Bean gilt die Systemuhr.
+    // "Heute" aus der Clock (Tests setzen eine feste); ohne Bean gilt die Systemuhr.
     private final java.time.Clock uhr;
-    /** Runde 14 (B8): merkt die gewählte Zielnote (DATEN_ZIELNOTE); null in reinen Tests. */
+    /** Merkt die gewählte Zielnote (DATEN_ZIELNOTE); null in reinen Tests. */
     private final EinstellungService einstellungen;
     static final String ZIELNOTE = "ZIELNOTE";
 
@@ -106,7 +106,7 @@ public class PrognoseService {
         return Notenrechnung.ziel(daten.bestanden(), daten.offeneEintraege(), zielStufe);
     }
 
-    // ---------- Runde 14 (B8): gemerkte Zielnote und Notenbedarf je Modul
+    // gemerkte Zielnote und Notenbedarf je Modul
 
     /** Die in der Prognose gewählte Zielnote (eine Notenstufe); leer, wenn nie gewählt oder unlesbar. */
     @Transactional(readOnly = true)
@@ -122,7 +122,7 @@ public class PrognoseService {
     }
 
     /**
-     * Runde 15 (eine Regel für Prognose › Zielnote und den Notenbedarf je Modul): die zuletzt gewählte Zielnote, sonst die Wunschnote des Profils
+     * (eine Regel für Prognose › Zielnote und den Notenbedarf je Modul): die zuletzt gewählte Zielnote, sonst die Wunschnote des Profils
      * (nur auf einer Notenstufe). Vorher galt die Wunschnote nur als Startwert der Prognose, der Notenbedarf blieb dann leer.
      */
     public Optional<BigDecimal> zielnote(Long studiengangId, PrognoseDaten daten) {
@@ -232,7 +232,7 @@ public class PrognoseService {
                 continue;
             }
             if (modul.isVersucheAufgebraucht()) {
-                continue; // P2: endgültig nicht bestanden: zählt weder zum Rest noch als angelegt
+                continue; // Endgültig nicht bestanden: zählt weder zum Rest noch als angelegt
             }
             offenAngelegt += cp;
             if (wertung.getFaktor() > 0) {
@@ -245,7 +245,7 @@ public class PrognoseService {
                 .thenComparing(PrognoseDaten.OffenesModul::name));
 
         List<String> hinweise = new ArrayList<>();
-        // P2: offene LP aus der einen Rechnung (OffeneLp, erreichte LP wie in der Statistik); "noch nicht angelegt" ist der Teil davon,
+        // Offene LP aus der einen Rechnung (OffeneLp, erreichte LP wie in der Statistik); "noch nicht angelegt" ist der Teil davon,
         // den kein offenes Modul abdeckt (endgültig nicht bestandene decken nichts ab)
         Integer offeneLp = OffeneLp.profil(studiengang.getGesamtCp(), StatistikService.erreichteLp(studiengang));
         int fehlend = (offeneLp == null ? 0 : offeneLp) - offenAngelegt;

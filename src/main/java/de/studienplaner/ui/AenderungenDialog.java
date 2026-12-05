@@ -16,7 +16,7 @@ import java.util.Optional;
 final class AenderungenDialog {
 
     static final String TITEL = Sprache.t("Änderungen speichern?", "Save changes?");
-    static final String TEXT = ""; // Runde 13c: der Titel sagt alles
+    static final String TEXT = ""; // Der Titel sagt alles
 
     static final String VERWERFEN_TITEL = Sprache.t("Änderungen verwerfen?", "Discard changes?");
     static final String VERWERFEN_TEXT = Sprache.t("Pflichtfelder fehlen, speichern geht noch nicht.", "Required fields are missing, saving is not possible yet.");

@@ -10,7 +10,7 @@ import java.util.List;
 public final class KartenRechnung {
 
     public static final int KACHEL = 256;
-    /** Höchstens so nah (Runde 6: 16 statt 17), damit auch eine sehr kleine Runde noch Straßen und Umgebung zeigt. */
+    /** Höchstens so nah (16 statt 17), damit auch eine sehr kleine Runde noch Straßen und Umgebung zeigt. */
     public static final int ZOOM_MAX = 16;
     /** Kleiner als so viele Meter in jede Richtung ist keine Strecke (Laufband, GPS ohne Empfang): alle Punkte liegen an einem Ort. */
     public static final double MIN_METER = 25;

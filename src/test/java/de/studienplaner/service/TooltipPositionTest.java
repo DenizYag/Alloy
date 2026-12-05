@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 15: Tooltips bleiben im Fenster und stehen nie unter dem Zeiger. Fenster: x 100, y 50, 1280 × 850. */
+/** Tooltips bleiben im Fenster und stehen nie unter dem Zeiger. Fenster: x 100, y 50, 1280 × 850. */
 class TooltipPositionTest {
 
     @Test

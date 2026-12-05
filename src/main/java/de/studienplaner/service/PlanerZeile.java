@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * Ein Versuch in einem bestimmten Semester, so wie die Semestertabelle im Planer ihn braucht:
- * eingeplant, nicht bestanden oder bestanden. Pro Modul und Semester gibt es höchstens eine Zeile (R1).
+ * eingeplant, nicht bestanden oder bestanden. Pro Modul und Semester gibt es höchstens eine Zeile.
  *
  * @param bereichName  Name des Modulbereichs, null wenn kein Bereich
  * @param bereichFarbe Schlüssel der wirksamen Bereichsfarbe, null wenn kein Bereich

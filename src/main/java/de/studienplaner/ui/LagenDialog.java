@@ -47,7 +47,7 @@ final class LagenDialog {
         ButtonType weiter = new ButtonType(LagenText.WEITER, ButtonBar.ButtonData.OK_DONE);
         ButtonType abbrechen = new ButtonType(LagenText.ABBRECHEN, ButtonBar.ButtonData.CANCEL_CLOSE);
         Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, "", weiter, abbrechen);
-        Formularbausteine.stylen(abfrage.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
+        Formularbausteine.stylen(abfrage.getDialogPane()); // Dunkles Design auch im Dialog
         abfrage.setTitle(LagenText.TITEL);
         abfrage.setHeaderText(null);
         abfrage.getDialogPane().getStylesheets().add(LagenDialog.class.getResource("/studienplaner.css").toExternalForm());

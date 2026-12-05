@@ -41,7 +41,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Reiter „Stammdaten“ der Einstellungen: alles, was der Nutzer als Person angibt. Runde 9 (6b): nach Bereichen geordnet
+ * Reiter „Stammdaten“ der Einstellungen: alles, was der Nutzer als Person angibt. (6b): nach Bereichen geordnet
  * ({@link StammdatenFelder}, eine Stelle), links die Abschnitte (Person, Studium, Arbeit, Finanzen, Körper; nur die sichtbaren Bereiche),
  * rechts genau EIN Abschnitt, ohne Scrollen. Die Uni-Angaben (Bezeichnung, Abschluss, Hochschule, Studienbeginn, angerechnete
  * Fachsemester) und der Name stehen weiter im Datensatz des Studiengangs. Ausgeblendete Felder behalten ihre Werte. Wie alle Einstellungen
@@ -62,7 +62,7 @@ final class StammdatenAnsicht extends HBox {
     final TextField hochschule = textFeld(Sprache.t("z. B. Universität Hamburg", "e.g. University of Hamburg"));
     final ComboBox<Studienverlauf.Eintrag> studienbeginn = new ComboBox<>();
     final TextField angerechnet = zahlFeld("0");
-    // Runde 10 (Prüfung 22.11.): die Zahlen des Studiums (vorher Seite „Studiengang“); mit Gesamt-Punkten und Regelstudienzeit ist es angelegt
+    // die Zahlen des Studiums (vorher Seite „Studiengang“); mit Gesamt-Punkten und Regelstudienzeit ist es angelegt
     final TextField gesamtLp = zahlFeld(Sprache.t("z. B. 180", "e.g. 180"));
     final TextField regelstudienzeit = zahlFeld(Sprache.t("z. B. 6", "e.g. 6"));
     final TextField startLp = zahlFeld("0");
@@ -77,7 +77,7 @@ final class StammdatenAnsicht extends HBox {
     final ComboBox<String> kirchensteuer = auswahl(new String[] {JA, NEIN});
     final ComboBox<Stammdaten.Bundesland> bundesland = auswahl(Stammdaten.Bundesland.values());
     final ComboBox<Stammdaten.Krankenversicherung> kv = auswahl(Stammdaten.Krankenversicherung.values());
-    /** Runde 10 (4.7): gängige Kassen zur Auswahl ({@code KassenWerte}), fehlt eine, tippt man den Namen ein. */
+    /** Gängige Kassen zur Auswahl ({@code KassenWerte}), fehlt eine, tippt man den Namen ein. */
     final ComboBox<String> kasse = new ComboBox<>();
     final TextField zusatzbeitrag = zahlFeld(Sprache.t("z. B. 2,9", "e.g. 2.9"));
     final TextField pkvBeitrag = zahlFeld(Sprache.t("nur privat", "private only"));
@@ -86,7 +86,7 @@ final class StammdatenAnsicht extends HBox {
     final ComboBox<Stammdaten.Studienart> studienart = auswahl(Stammdaten.Studienart.values());
     final ComboBox<Stammdaten.Beschaeftigung> beschaeftigung = auswahl(Stammdaten.Beschaeftigung.values());
     final TextField brutto = zahlFeld(Sprache.t("z. B. 12.000,00", "e.g. 12,000.00"));
-    // Runde 10 (4.5, 4.6, 4.8, 4.9): Felder, die etwas speisen
+    // Felder, die etwas speisen
     final TextField bafoeg = zahlFeld(Sprache.t("€ im Monat", "€ per month"));
     final DatePicker bafoegBis = new DatePicker();
     final TextField bafoegDarlehen = zahlFeld("50");
@@ -108,7 +108,7 @@ final class StammdatenAnsicht extends HBox {
     final TextField homeoffice = zahlFeld(Sprache.t("0 bis 7", "0 to 7"));
     final ComboBox<Stammdaten.Verkehrsmittel> verkehrsmittel = auswahl(Stammdaten.Verkehrsmittel.values());
     final TextField semesterbeitrag = zahlFeld(Sprache.t("z. B. 330,00", "e.g. 330.00"));
-    // Runde 9 (F1): Brutto aus den Job-Profilen oder von Hand; einbehaltene Lohnsteuer (Lohnsteuerbescheinigung)
+    // Brutto aus den Job-Profilen oder von Hand; einbehaltene Lohnsteuer (Lohnsteuerbescheinigung)
     final TextField lohnsteuer = zahlFeld(Sprache.t("aus der Lohnsteuerbescheinigung", "from the annual tax statement"));
     private final Label bruttoHerkunft = Formularbausteine.grauerText("");
     final javafx.scene.control.Hyperlink zurArbeit = new javafx.scene.control.Hyperlink(AnsichtText.ZUR_SEITE_ARBEIT);
@@ -118,7 +118,7 @@ final class StammdatenAnsicht extends HBox {
     private boolean bruttoVonHand;
     private Double bruttoBerechnet;
     private Runnable arbeitOeffnen;
-    // Runde 10 (Prüfung 26.11.): nach dem Speichern bekommt das Hauptfenster das Profil (Studium angelegt öffnet die Seiten von Studium)
+    // nach dem Speichern bekommt das Hauptfenster das Profil (Studium angelegt öffnet die Seiten von Studium)
     private java.util.function.Consumer<Studiengang> gespeichert = p -> { };
 
     private final Formularbausteine.GrundKnopf speichern;
@@ -280,7 +280,7 @@ final class StammdatenAnsicht extends HBox {
             titel.setMinWidth(170);
             titel.setPrefWidth(170);
             ColumnConstraints feld = new ColumnConstraints();
-            feld.setMinWidth(180); // Runde 10 (4.4): die Feldspalte wächst nicht, jedes Feld hat seine Breite (feld-kurz/-mittel/-lang)
+            feld.setMinWidth(180); // (4.4): die Feldspalte wächst nicht, jedes Feld hat seine Breite (feld-kurz/-mittel/-lang)
             g.getColumnConstraints().addAll(titel, feld);
         }
         for (int i = 0; i < zeilen.size(); i++) {
@@ -405,7 +405,7 @@ final class StammdatenAnsicht extends HBox {
         return c;
     }
 
-    /** Runde 10 (4.7): privat versichert: nur der eigene Beitrag zählt; Kasse und Zusatzbeitrag sind gesperrt (gespeicherte Werte bleiben). */
+    /** Privat versichert: nur der eigene Beitrag zählt; Kasse und Zusatzbeitrag sind gesperrt (gespeicherte Werte bleiben). */
     private void versicherungZeigen() {
         boolean privat = kv.getValue() == Stammdaten.Krankenversicherung.PRIVAT;
         pkvBeitrag.setDisable(!privat);
@@ -422,13 +422,13 @@ final class StammdatenAnsicht extends HBox {
         Formularbausteine.sichtbar(herkunft, bruttoVonHand || jobs);
     }
 
-    /** Runde 9: der Link zur Seite Arbeit; null = keiner (der Bereich Arbeit ist aus, {@code AppBereiche.sichtbar}). */
+    /** Der Link zur Seite Arbeit; null = keiner (der Bereich Arbeit ist aus, {@code AppBereiche.sichtbar}). */
     void gespeichertSetzen(java.util.function.Consumer<Studiengang> nachDemSpeichern) {
         gespeichert = nachDemSpeichern == null ? p -> { } : nachDemSpeichern;
     }
 
     /**
-     * Runde 10 (Prüfung 26.11.): Pflichtfelder mit Blase am Feld. Immer der Name; ist der Bereich Studium an, auch Bezeichnung, Gesamt-Punkte
+     * Pflichtfelder mit Blase am Feld. Immer der Name; ist der Bereich Studium an, auch Bezeichnung, Gesamt-Punkte
      * und Regelstudienzeit (ohne sie gibt es kein Studium, und Module bleiben gesperrt).
      */
     private List<Sprechblase.Ziel> pflichtFehler() {
@@ -648,7 +648,7 @@ final class StammdatenAnsicht extends HBox {
             }
         }
         if (fehler == null) {
-            // P6: die Grenzen stehen nur in LebenRechnung (der Dienst prüft dort auch)
+            // Die Grenzen stehen nur in LebenRechnung (der Dienst prüft dort auch)
             Integer g = Formularbausteine.optionaleZahlSicher(groesse.getText());
             if (!groesse.getText().isBlank()) {
                 fehler = g == null ? LebenRechnung.GROESSE_FEHLER : LebenRechnung.groesseFehler(g).orElse(null);
@@ -659,9 +659,9 @@ final class StammdatenAnsicht extends HBox {
             fehler = z == null ? LebenRechnung.GEWICHT_FEHLER : LebenRechnung.gewichtFehler(z).orElse(null);
         }
         speichern.setFehler(fehler);
-        // Runde 10 (Prüfung 26.11.): roter Rand an fehlenden Pflichtfeldern (nach Berührung bzw. nach dem Klick auf Speichern)
+        // roter Rand an fehlenden Pflichtfeldern (nach Berührung bzw. nach dem Klick auf Speichern)
         FehlerKonzept.anwenden(List.of(nutzerName, bezeichnung, gesamtLp, regelstudienzeit), pflicht, null);
-        // Runde 10 (4.7): Warnungen blockieren nie (⚠ unter „Speichern“)
+        // Warnungen blockieren nie (⚠ unter „Speichern“)
         warnungen.getChildren().clear();
         s.ifPresent(st -> de.studienplaner.service.StammdatenPlausibilitaet.warnungen(st, leben.heute(), fachsemester(), regelstudienzeit())
                 .forEach(w -> {

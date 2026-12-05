@@ -7,7 +7,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Runde 10 (Teil 9): Kontrast aller Text-/Flächen-Paare des dunklen Design-Systems nach WCAG, gelesen aus dem einen {@code .root}-Block
+ * Kontrast aller Text-/Flächen-Paare des dunklen Design-Systems nach WCAG, gelesen aus dem einen {@code .root}-Block
  * von studienplaner.css (ohne JavaFX-Start). Normaler Text mindestens 4,5 : 1.
  */
 class DesignKontrastTest {
@@ -40,20 +40,20 @@ class DesignKontrastTest {
             new String[] {"-token-text-auf-hell", "-kal-vorlesung"},
             new String[] {"-token-text-auf-hell", "-kal-klausur"},
             new String[] {"-token-text-auf-hell", "-kal-sport"},
-            // Runde 13c: Termin-Badge im Menü (Dieses Semester)
+            // Termin-Badge im Menü (Dieses Semester)
             new String[] {"-token-text", "-token-hover"},
             new String[] {"-token-text-grau", "-token-hover"},
             new String[] {"-token-akzent", "-token-hover"},
-            // Runde 13c: Rückfragen
+            // Rückfragen
             new String[] {"-token-text", "-dialog-grund"},
             new String[] {"-token-text-grau", "-dialog-grund"},
             new String[] {"-token-text", "-dialog-badge-grund"},
             new String[] {"-gefahr-text", "-gefahr-grund"},
-            // Phase 2 (Gruppe A): Abzeichen und Wochenrückblick
+            // Abzeichen und Wochenrückblick
             new String[] {"-token-text", "-token-aktiv-grund"},
             new String[] {"-konto-plus", "-dialog-grund"},
             new String[] {"-konto-minus", "-dialog-grund"},
-            // Runde 15: Stufen der Erfolge (Schrift auf der Fläche, Zahl im Pokal) und Aussehen des Levels
+            // Stufen der Erfolge (Schrift auf der Fläche, Zahl im Pokal) und Aussehen des Levels
             new String[] {"-stufe-bronze", "-token-flaeche"},
             new String[] {"-stufe-silber", "-token-flaeche"},
             new String[] {"-stufe-gold", "-token-flaeche"},
@@ -73,7 +73,7 @@ class DesignKontrastTest {
         }
     }
 
-    /** Runde 15d: jede Akzentfarbe (.root.akzent-&lt;name&gt;) bleibt lesbar: Text in Akzent auf Fläche, Hover und Aktiv-Grund, dunkle Schrift auf Akzent. */
+    /** Jede Akzentfarbe (.root.akzent-&lt;name&gt;) bleibt lesbar: Text in Akzent auf Fläche, Hover und Aktiv-Grund, dunkle Schrift auf Akzent. */
     @Test
     void jedeAkzentfarbeIstLesbar() throws java.io.IOException {
         String css = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/studienplaner.css"));

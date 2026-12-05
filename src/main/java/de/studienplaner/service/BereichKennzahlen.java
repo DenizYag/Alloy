@@ -11,7 +11,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
-/** Runde 15d/16: die Rechnung der Arbeit-Übersicht („Auf einen Blick“, „Deine Werte“, Verlauf); stellt nur vorhandene Rechnungen zusammen. */
+/** Die Rechnung der Arbeit-Übersicht („Auf einen Blick“, „Deine Werte“, Verlauf); stellt nur vorhandene Rechnungen zusammen. */
 public final class BereichKennzahlen {
 
     static final int FRIST_TAGE = 7;
@@ -31,7 +31,7 @@ public final class BereichKennzahlen {
                                 List<BewerbungZeile> bewerbungen, Optional<KarriereRegeln.Fortschritt> ziel, List<String> werkstudent,
                                 Zusatz zusatz) {
 
-        /** Ohne Zusatz: nur die Werte der Runde 15d. */
+        /** Ohne Zusatz: nur die Werte. */
         public ArbeitEingabe(LocalDate heute, int minutenMonat, int minutenVormonat, Integer saldoMinuten, int jobs,
                              List<BewerbungZeile> bewerbungen, Optional<KarriereRegeln.Fortschritt> ziel, List<String> werkstudent) {
             this(heute, minutenMonat, minutenVormonat, saldoMinuten, jobs, bewerbungen, ziel, werkstudent, null);
@@ -42,7 +42,7 @@ public final class BereichKennzahlen {
     public record Monat(YearMonth monat, int minuten, double brutto) { }
 
     /**
-     * Runde 16: Verdienst, Wochenstunden, offene Lohnzahlungen, nächster Einsatz und Verlauf. Brutto ist eine Rechnung aus den Einsätzen
+     * Verdienst, Wochenstunden, offene Lohnzahlungen, nächster Einsatz und Verlauf. Brutto ist eine Rechnung aus den Einsätzen
      * (auch geplante); {@code minutenProWoche} ist der Schnitt der letzten 4 Wochen, {@code minijobMonat} die Monatsgrenze aus {@link SteuerWerte}.
      */
     public record Zusatz(Stammdaten.Beschaeftigung art, double bruttoMonat, double bruttoVormonat, Double bruttoJahr, double minijobMonat,
@@ -119,7 +119,7 @@ public final class BereichKennzahlen {
         } else if (saldo != null && saldo >= SALDO_GRENZE) {
             sonst.add(new LifestyleKennzahlen.Hinweis(LifestyleKennzahlen.Art.INFO, ArbeitUebersichtText.STUNDENKONTO, ArbeitUebersichtText.imPlus(saldo), Navigationsziel.ARBEIT_STUNDENKONTO));
         }
-        // Runde 17: Monatsvergleich und offene Auszahlung stehen nur in „Deine Werte“ (nichts doppelt)
+        // Monatsvergleich und offene Auszahlung stehen nur in „Deine Werte“ (nichts doppelt)
         e.ziel().ifPresent(f -> sonst.add(new LifestyleKennzahlen.Hinweis(f.erreicht() ? LifestyleKennzahlen.Art.GUT : LifestyleKennzahlen.Art.INFO,
                 ArbeitUebersichtText.BEWERBUNGSZIEL, ArbeitUebersichtText.ziel(f.gezaehlt(), f.ziel().anzahl()), Navigationsziel.BEWERBUNGEN)));
         liste.addAll(sonst);

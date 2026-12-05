@@ -3,7 +3,7 @@ package de.studienplaner.service;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
-/** Runde 15 (9): Texte des Reiters „Karteikarten“ im Lern-Planer. */
+/** Texte des Reiters „Karteikarten“ im Lern-Planer. */
 public final class KarteikartenText {
 
     public static final String REITER = Sprache.t("Karteikarten", "Flashcards");

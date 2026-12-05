@@ -42,7 +42,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * Runde 9 (6a): „Neues Profil erstellen“ als eigenes Fenster (modal, feste Größe) in drei Schritten, mit Entwurf ({@link EntwurfAblauf},
+ * „Neues Profil erstellen“ als eigenes Fenster (modal, feste Größe) in drei Schritten, mit Entwurf ({@link EntwurfAblauf},
  * {@link EntwurfSteuerung}): 1. Wofür willst du die App nutzen? ({@link BereichKarten}), 2. die Stammdaten, die zu den gewählten Bereichen
  * passen (Pflicht nur der Name; der Rest jederzeit unter Einstellungen › Stammdaten), 3. Zusammenfassung und „Profil erstellen“. Das Profil
  * hat danach noch kein Studium ({@link StudiengangService#profilOhneStudium}); Studium-Details und Stine kommen nicht hier vor. Der Entwurf
@@ -73,7 +73,7 @@ final class OnboardingFenster implements EntwurfAblauf {
     final TextField studiengang = new TextField();
     final ComboBox<Abschluss> abschluss = new ComboBox<>(FXCollections.observableArrayList(Abschluss.values()));
     final TextField hochschule = new TextField();
-    // Runde 10 (Prüfung 26.11.): ohne diese beiden gibt es kein Studium (Module blieben gesperrt); bei Bereich Studium Pflicht
+    // ohne diese beiden gibt es kein Studium (Module blieben gesperrt); bei Bereich Studium Pflicht
     final TextField gesamtLp = new TextField();
     final TextField regelstudienzeit = new TextField();
     final ComboBox<Stammdaten.Beschaeftigung> job = new ComboBox<>(FXCollections.observableArrayList(Stammdaten.Beschaeftigung.values()));
@@ -145,7 +145,7 @@ final class OnboardingFenster implements EntwurfAblauf {
         Scene szene = new Scene(new StackPane(wurzel, Sprechblase.installieren()), 760, 620);
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
-        FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
+        FensterRahmen.einrichten(fenster); // Eigene Titelleiste statt der Windows-Leiste
         fenster.setTitle(Sprache.t("Neues Profil", "New profile"));
         fenster.setResizable(false);
         fenster.setOnCloseRequest(e -> {
@@ -203,7 +203,7 @@ final class OnboardingFenster implements EntwurfAblauf {
         }
     }
 
-    /** Runde 10 (Prüfung 26.11.): Pflichtfelder mit Blase am Feld: der Name; mit Bereich Studium auch Studiengang, Gesamt-Punkte, Regelstudienzeit. */
+    /** Pflichtfelder mit Blase am Feld: der Name; mit Bereich Studium auch Studiengang, Gesamt-Punkte, Regelstudienzeit. */
     private List<Sprechblase.Ziel> pflichtFehler() {
         List<Sprechblase.Ziel> ziele = new java.util.ArrayList<>();
         if (name.getText() == null || name.getText().isBlank()) {
@@ -328,7 +328,7 @@ final class OnboardingFenster implements EntwurfAblauf {
                 studiengaenge.studienangabenSetzen(p.getId(), name.getText(), studiengang.getText(), abschluss.getValue(),
                         hochschule.getText().isBlank() ? null : hochschule.getText().strip(), null, null);
             }
-            if (Abschnitt.STUDIUM.sichtbarBei(gewaehlt)) { // Runde 10: mit den Pflichtangaben ist das Studium gleich angelegt
+            if (Abschnitt.STUDIUM.sichtbarBei(gewaehlt)) { // Mit den Pflichtangaben ist das Studium gleich angelegt
                 studiengaenge.studienzahlenSetzen(p.getId(), Formularbausteine.optionaleZahlSicher(gesamtLp.getText()),
                         Formularbausteine.optionaleZahlSicher(regelstudienzeit.getText()), null, null);
             }

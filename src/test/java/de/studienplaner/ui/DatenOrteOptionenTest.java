@@ -95,7 +95,7 @@ class DatenOrteOptionenTest {
         });
     }
 
-    /** F1 (Block C2): Im Reiter Allgemein stehen die Import-Karten nebeneinander, darunter EINE Zeile Datenschutz, darunter die Ordner. */
+    /** Im Reiter Allgemein stehen die Import-Karten nebeneinander, darunter EINE Zeile Datenschutz, darunter die Ordner. */
     @Test
     void dieDatenschutzzeileStehtZwischenDenKartenUndDenOrdnern() throws Exception {
         Path standard = temp.resolve("standard");

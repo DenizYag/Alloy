@@ -6,7 +6,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 10 (Teil 9): der Weltraum-Hintergrund bleibt gleich, driftet ruhig und bleibt im Bild. */
+/** Der Weltraum-Hintergrund bleibt gleich, driftet ruhig und bleibt im Bild. */
 class SternenfeldTest {
 
     @Test

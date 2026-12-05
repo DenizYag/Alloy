@@ -29,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Lauf „Wiederkehr“: die gemeldeten Fehler A bis E mit dem Beispielprofil (erfundene Daten), Uhr Do 12.11.2026 17:00, über die Dienst-Methoden, die die
+ * Lauf „ “: die gemeldeten Fehler A bis E mit dem Beispielprofil (erfundene Daten), Uhr Do 12.11.2026 17:00, über die Dienst-Methoden, die die
  * Oberfläche aufruft (Materialplan speichern, Wochenplan-Sperre, Kalender-Formular, Nachholen). Jeder Test war vor dem Fix rot.
  */
 @DataJpaTest

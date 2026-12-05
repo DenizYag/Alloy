@@ -95,7 +95,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
     private final VBox schritt1 = new VBox(14);
     private final VBox lernfreiZeilen = new VBox(6);
     private VBox platzhalterOhneModule;
-    /** P6: die Erklärung im Platzhalter als Referenz (ausgetauscht ohne Kinder-Index). */
+    /** Die Erklärung im Platzhalter als Referenz (ausgetauscht ohne Kinder-Index). */
     private Node ohneModuleText;
     private final List<LernfreiZeile> lernfrei = new ArrayList<>();
     private final VBox inhalt = new VBox();
@@ -161,7 +161,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
                 javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE);
         javafx.scene.control.Alert dialog = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.CONFIRMATION,
                 LernplanText.konfliktText(semester), bearbeiten, neu, abbrechen);
-        Formularbausteine.stylen(dialog.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
+        Formularbausteine.stylen(dialog.getDialogPane()); // Dunkles Design auch im Dialog
         dialog.setTitle(LernplanText.KONFLIKT_TITEL);
         dialog.setHeaderText(null);
         dialog.getDialogPane().lookupButton(abbrechen).requestFocus();

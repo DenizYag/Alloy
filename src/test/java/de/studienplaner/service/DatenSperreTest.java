@@ -11,7 +11,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** B1 B: Sperre gegen einen zweiten Start, auch zwischen zwei echten Prozessen. Nur @TempDir. */
+/** Sperre gegen einen zweiten Start, auch zwischen zwei echten Prozessen. Nur @TempDir. */
 class DatenSperreTest {
 
     @TempDir

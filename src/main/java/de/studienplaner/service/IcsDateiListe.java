@@ -14,7 +14,7 @@ import java.util.Objects;
 import java.util.TreeSet;
 
 /**
- * Die Dateiliste des Kalender-Imports (rein, ohne JavaFX und Spring; Block C2, F2/F3): bis 12 Dateien, je Datei Zustand, Quelle (erkannt oder gewählt),
+ * Die Dateiliste des Kalender-Imports: bis 12 Dateien, je Datei Zustand, Quelle (erkannt oder gewählt),
  * Zeitraum und Termine; dieselbe Datei (gleicher Pfad oder gleicher Inhalt) kommt nur einmal hinein; zusammen höchstens 5000 Termine (in der Reihenfolge der
  * Liste). Eine fehlerhafte Datei blockiert die anderen nie. Der Inhalt bleibt nur als gelesenes Ergebnis im Speicher, der Hash nur zum Vergleich.
  */

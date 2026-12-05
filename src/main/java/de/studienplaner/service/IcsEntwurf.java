@@ -6,7 +6,7 @@ import java.util.List;
  * Der Zwischenstand des Kalender-Imports (Vorschau): die Dateien (Pfad mit Größe und Zeitstempel, um eine Änderung zu merken, und eine selbst gewählte Quelle),
  * die Optionen, die Auswahl und Zuordnungen je Zeile und die Auswahl der fehlenden Termine. NIE der Inhalt einer Datei: Eine Zeile steht nur als Hash ihres
  * Schlüssels (kein Titel, keine UID). Beim Fortsetzen wird jede Datei neu gelesen. Die Felder {@code pfad}, {@code groesse}, {@code geaendert} und {@code quelle}
- * stammen aus Entwürfen mit nur einer Datei (Block C) und werden noch gelesen.
+ * stammen aus Entwürfen mit nur einer Datei und werden noch gelesen.
  */
 public record IcsEntwurf(String pfad, long groesse, long geaendert, String quelle, boolean mitVergangenen, List<ZeileDaten> zeilen, List<Long> loeschen,
                          List<DateiDaten> dateien) {

@@ -188,7 +188,7 @@ final class JobsAnsicht extends HBox {
         FormularAuswahl.Folge folge = FormularAuswahl.folgeMitLaden(formular != null, bearbeiteteId,
                 neu == null ? null : neu.id(), formular != null && formular.hatAenderungen());
         switch (folge) {
-            // Runde 13c (Master-Detail): ein einfacher Klick lädt die andere Zeile ins offene Formular
+            // Ein einfacher Klick lädt die andere Zeile ins offene Formular
             case LADEN, FRAGEN_UND_LADEN -> FormularAuswahl.ladenOderZurueck(() -> bearbeiteteId, () -> formularOeffnen(neu), this::auswahlSetzen);
             case NICHTS -> {
                 if (formular == null) {

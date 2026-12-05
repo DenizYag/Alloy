@@ -270,7 +270,7 @@ public final class KlausurTerminParser {
     private static String datenSemester(List<Pruefung> zeilen) {
         java.util.Map<String, Integer> anzahl = new java.util.LinkedHashMap<>();
         zeilen.stream().map(Pruefung::datum).filter(java.util.Objects::nonNull).sorted().forEach(d -> {
-            SemesterDatum.Halbjahr h = SemesterDatum.halbjahr(1, 1, d); // P2: das Halbjahr des Tages, nur aus SemesterDatum
+            SemesterDatum.Halbjahr h = SemesterDatum.halbjahr(1, 1, d); // Das Halbjahr des Tages, nur aus SemesterDatum
             anzahl.merge(halbjahrText(h.jahr(), h.winter()), 1, Integer::sum);
         });
         return anzahl.entrySet().stream().max(java.util.Map.Entry.comparingByValue()).map(java.util.Map.Entry::getKey).orElse(null);

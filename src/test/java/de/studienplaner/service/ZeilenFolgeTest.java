@@ -46,7 +46,7 @@ class ZeilenFolgeTest {
 
         List<TerminZeile> zeilen = ZeilenFolge.bauen(List.of(inhalt), OKTOBER);
 
-        // Runde 13b: im Block neueste zuerst (E12 am 9., dann E11 am 5.)
+        // Im Block neueste zuerst (E12 am 9., dann E11 am 5.)
         assertThat(beschreibung(zeilen)).containsExactly("K:Oktober 2026 · aktuell", "M:Anna", "E12", "E11", "T", "M:Bert",
                 "E21");
     }
@@ -62,7 +62,7 @@ class ZeilenFolgeTest {
         List<TerminZeile> zeilen = ZeilenFolge.bauen(List.of(august, september, oktober), OKTOBER);
 
         // ein früherer Monat nur mit Monatszeile (Gehalt) ist erlaubt; Trennzeilen gibt es nur zwischen Blöcken in einem Monat
-        // Runde 13b: neueste zuerst (vorher August oben, Oktober unten)
+        // Neueste zuerst (vorher August oben, Oktober unten)
         assertThat(beschreibung(zeilen)).containsExactly("K:Oktober 2026 · aktuell", "M:Anna", "E3",
                 "K:September 2026 · noch offen", "M:Anna", "K:August 2026 · noch offen", "M:Anna", "E1");
     }
@@ -101,7 +101,7 @@ class ZeilenFolgeTest {
         var leer = new ZeilenFolge.MonatsInhalt(OKTOBER, false, List.of(), List.of());
         assertThat(ZeilenFolge.bauen(List.of(leer), OKTOBER)).isEmpty();
         var september = new ZeilenFolge.MonatsInhalt(SEPTEMBER, true, List.of(monat(SEPTEMBER, 1L, "Anna")), List.of());
-        // Runde 13b: der gewählte Monat steht oben
+        // Der gewählte Monat steht oben
         assertThat(beschreibung(ZeilenFolge.bauen(List.of(september, leer), OKTOBER))).containsExactly(
                 "K:Oktober 2026 · aktuell", "K:September 2026 · noch offen", "M:Anna");
     }

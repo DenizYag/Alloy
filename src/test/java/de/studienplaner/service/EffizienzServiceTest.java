@@ -19,7 +19,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Phase 2 (Gruppe C): Schnellsuche, Vorbelegung der Schnellerfassung, Monatsabschluss und Erinnerungen über die Dienst-Methoden, die die
+ * Schnellsuche, Vorbelegung der Schnellerfassung, Monatsabschluss und Erinnerungen über die Dienst-Methoden, die die
  * Oberfläche ruft, mit dem Beispielprofil (heute 2.11.2026: die Checkliste gilt für Oktober).
  */
 @DataJpaTest
@@ -100,7 +100,7 @@ class EffizienzServiceTest {
 
     @Test
     void erinnerungenKommenHoechstensEinmalUndNieMitAusgeschalteterOption() {
-        // Runde 14: Standard aus (kein Tray-Symbol ohne aktives Einschalten)
+        // Standard aus (kein Tray-Symbol ohne aktives Einschalten)
         assertThat(dienst.erinnerungenAn(profil)).as("Standard aus").isFalse();
         assertThat(dienst.erinnerungenMelden(profil)).isEmpty();
         einstellungen.setzen(profil, Option.ERINNERUNGEN, 1);
@@ -111,7 +111,7 @@ class EffizienzServiceTest {
         assertThat(dienst.erinnerungenMelden(profil)).isEmpty();
     }
 
-    /** Runde 15 (12): das Streaming-Abo des Beispielprofils ist ein Vertrag, kündbar in drei Wochen: einmal im Tray, ohne Betrag. */
+    /** Das Streaming-Abo des Beispielprofils ist ein Vertrag, kündbar in drei Wochen: einmal im Tray, ohne Betrag. */
     @Test
     void kuendigungsfristKommtEinmalAlsErinnerung() {
         einstellungen.setzen(profil, Option.ERINNERUNGEN, 1);

@@ -91,7 +91,7 @@ final class Formularbausteine {
         return bestaetigen(DialogFrage.kurz(titel, text), bestaetigenText, ablehnenText, false);
     }
 
-    /** Runde 13c: Löschen mit Rückfrage: Knöpfe "Löschen" (Gefahr-Stil) und "Abbrechen" (Standard). */
+    /** Löschen mit Rückfrage: Knöpfe "Löschen" (Gefahr-Stil) und "Abbrechen" (Standard). */
     static boolean loeschen(DialogFrage frage) {
         return bestaetigen(frage, Sprache.t("Löschen", "Delete"), Sprache.t("Abbrechen", "Cancel"), true);
     }
@@ -102,7 +102,7 @@ final class Formularbausteine {
     }
 
     /**
-     * Runde 13c: die eine Sicherheitsabfrage. Titel = die Frage, darunter höchstens drei Punkte; der ablehnende Knopf ist der
+     * Die eine Sicherheitsabfrage. Titel = die Frage, darunter höchstens drei Punkte; der ablehnende Knopf ist der
      * Standard (Enter löst nichts aus). {@code gefahr}: der bestätigende Knopf bekommt den Gefahr-Stil (Löschen, Verwerfen).
      *
      * @return true nur, wenn der Benutzer ausdrücklich bestätigt hat
@@ -132,12 +132,12 @@ final class Formularbausteine {
     }
 
     /**
-     * Runde 13c: der eine Aufbau jeder Rückfrage (auch in AenderungenDialog, EinsatzLoeschen, EntwurfDialoge): dunkles Design, die
+     * Der eine Aufbau jeder Rückfrage (auch in AenderungenDialog, EinsatzLoeschen, EntwurfDialoge): dunkles Design, die
      * Frage als Titel (auch im Fensterkopf), darunter die Punkte; kein Kopfbereich, kein Symbol. Stile: dialog-titel, dialog-punkt,
      * dialog-badge, dialog-leise.
      */
     static void frageAufbauen(Dialog<?> dialog, DialogFrage frage) {
-        stylen(dialog.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
+        stylen(dialog.getDialogPane()); // Dunkles Design auch im Dialog
         dialog.setTitle(frage.titel());
         dialog.setHeaderText(null);
         dialog.setGraphic(null);
@@ -167,7 +167,7 @@ final class Formularbausteine {
     }
 
     /**
-     * Runde 14 (B7): eine Mitteilung im Stil der Rückfragen (Titel, Punkte mit dialog-badge) mit einer Aktion und „Schließen“ (der Standard), z. B. der
+     * Eine Mitteilung im Stil der Rückfragen (Titel, Punkte mit dialog-badge) mit einer Aktion und „Schließen“ (der Standard), z. B. der
      * Semester-Rückblick mit „Neues Semester planen“.
      *
      * @return true, wenn der Nutzer die Aktion gewählt hat
@@ -180,7 +180,7 @@ final class Formularbausteine {
         return dialog.showAndWait().filter(aktion::equals).isPresent();
     }
 
-    /** Runde 13c (Master-Detail): Liegt das Ziel eines Klicks in einem Knopf (✎, ✕ in der Zeile)? Dann lädt der einfache Klick nichts. */
+    /** Liegt das Ziel eines Klicks in einem Knopf (✎, ✕ in der Zeile)? Dann lädt der einfache Klick nichts. */
     static boolean aufKnopf(Object ziel) {
         for (Node n = ziel instanceof Node k ? k : null; n != null; n = n.getParent()) {
             if (n instanceof javafx.scene.control.ButtonBase) {
@@ -190,7 +190,7 @@ final class Formularbausteine {
         return false;
     }
 
-    /** Runde 13c: Gefahr-Stil (rot, dazu das Verb im Knopf; nie nur Farbe) für den Knopf einer gefährlichen Aktion. */
+    /** Gefahr-Stil (rot, dazu das Verb im Knopf; nie nur Farbe) für den Knopf einer gefährlichen Aktion. */
     static void gefahr(Dialog<?> dialog, ButtonType knopf) {
         dialog.getDialogPane().lookupButton(knopf).getStyleClass().add("knopf-gefahr");
     }
@@ -453,7 +453,7 @@ final class Formularbausteine {
         knopf.setAccessibleText(hinweis);
         // Schrift, Farbe und Hover stehen in der CSS-Datei (.symbol-knopf + .aktion-*): in jeder Zeile und jedem Zustand gleich.
         knopf.getStyleClass().addAll("symbol-knopf", stilklasse);
-        // Runde 14: ein Symbol schrumpft nie zu „...“ (auch nicht in einer noch nicht ausgelegten Tabellenzeile)
+        // Ein Symbol schrumpft nie zu „...“ (auch nicht in einer noch nicht ausgelegten Tabellenzeile)
         knopf.setMinWidth(Region.USE_PREF_SIZE);
         // Klicks hier "verbrauchen" (consume): Sonst wandern sie weiter zur Tabellenzeile,
         // und ein schneller Doppelklick auf ✎ würde zusätzlich den Doppelklick der Zeile auslösen.
@@ -900,7 +900,7 @@ final class Formularbausteine {
     static final String GRAUER_TEXT = "-fx-font-size: 11px; -fx-text-fill: -token-text-grau;";
 
     /** Kleiner grauer Hilfetext, der umbricht. */
-    /** Runde 10 (4.4): Feldbreiten, nie über die ganze Breite (Zahl/Prozent, Datum/Auswahl, Name/Ort/Kasse); die Pixel stehen in der CSS. */
+    /** Feldbreiten, nie über die ganze Breite (Zahl/Prozent, Datum/Auswahl, Name/Ort/Kasse); die Pixel stehen in der CSS. */
     enum Feldbreite {
         KURZ("feld-kurz"), MITTEL("feld-mittel"), LANG("feld-lang");
         final String klasse;
@@ -916,13 +916,13 @@ final class Formularbausteine {
         return feld;
     }
 
-    /** Runde 10 (Teil 9): jeder Dialog bekommt das Stylesheet (sonst bliebe er hell); einmal je Dialog. */
+    /** Jeder Dialog bekommt das Stylesheet (sonst bliebe er hell); einmal je Dialog. */
     static void stylen(javafx.scene.control.DialogPane pane) {
         String css = Formularbausteine.class.getResource("/studienplaner.css").toExternalForm();
         if (!pane.getStylesheets().contains(css)) {
             pane.getStylesheets().add(css);
         }
-        FensterRahmen.einrichten(pane); // Runde 15: eigene Titelleiste statt der Windows-Leiste
+        FensterRahmen.einrichten(pane); // Eigene Titelleiste statt der Windows-Leiste
     }
 
     static Label grauerText(String text) {
@@ -1163,7 +1163,7 @@ final class Formularbausteine {
     static final javafx.css.PseudoClass WARNFELD = javafx.css.PseudoClass.getPseudoClass("warnfeld");
 
     /**
-     * Runde 8: ein Geldfeld zeigt beim Verlassen (und bei Enter) den Betrag mit Tausenderpunkt und zwei Stellen: „10000“ wird „10.000,00“.
+     * Ein Geldfeld zeigt beim Verlassen (und bei Enter) den Betrag mit Tausenderpunkt und zwei Stellen: „10000“ wird „10.000,00“.
      * Unlesbares bleibt stehen (das Formular meldet den Fehler). Für alle Geldfelder der App.
      */
     static void geldFeld(javafx.scene.control.TextField feld) {
@@ -1418,7 +1418,7 @@ final class Formularbausteine {
     }
 
     /** Liest ein optionales Zahlenfeld: leer ergibt null, sonst die Zahl. */
-    /** Runde 8: eine ganze Zahl aus einem Text; leer oder unlesbar = null (ohne TextFormatter). */
+    /** Eine ganze Zahl aus einem Text; leer oder unlesbar = null (ohne TextFormatter). */
     static Integer optionaleZahlSicher(String text) {
         try {
             return text == null || text.isBlank() ? null : Integer.valueOf(text.strip());
@@ -1445,7 +1445,7 @@ final class Formularbausteine {
         // Für jede Zeile ruft JavaFX diese Lambda-Funktion auf: zeile.getValue() ist das Zeilenobjekt.
         // ReadOnlyObjectWrapper verpackt den Wert so, wie die Tabelle ihn erwartet.
         spalte.setCellValueFactory(zeile -> new ReadOnlyObjectWrapper<>(wert.apply(zeile.getValue())));
-        // Texte wie „14.11.2026“ oder „5,02 km“ sortieren nach Datum und Zahl, nicht nach Buchstaben (Runde 7)
+        // Texte wie „14.11.2026“ oder „5,02 km“ sortieren nach Datum und Zahl, nicht nach Buchstaben
         spalte.setComparator((a, b) -> a instanceof String x && b instanceof String y ? de.studienplaner.service.AnzeigeVergleich.vergleichen(x, y)
                 : TableColumn.DEFAULT_COMPARATOR.compare(a, b));
         return spalte;
@@ -1577,7 +1577,7 @@ final class Formularbausteine {
                 case "Termin" -> 80;
                 case "Prüfungsdatum" -> 110;
                 case "Semester" -> 120;
-                case "Angeboten" -> 120; // "Beide Semester" (Messung A2-B3: bei 90 px gekürzt)
+                case "Angeboten" -> 120; // "Beide Semester" (Messung bei 90 px gekürzt)
                 case "Note" -> 50;
                 case "Datum" -> 105;
                 case "Uhrzeit" -> 70;

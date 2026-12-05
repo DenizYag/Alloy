@@ -39,7 +39,7 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * B4: Die Spalte "Bilanz" der Klausurübersicht bei 1280 x 820: erledigte/Soll-Einheiten, orange mit ⚠ nur bei Rückstand und offener Prüfung,
+ * Die Spalte "Bilanz" der Klausurübersicht bei 1280 x 820: erledigte/Soll-Einheiten, orange mit ⚠ nur bei Rückstand und offener Prüfung,
  * "–" ohne Lernplan, Tooltip mit der Rechnung, nichts gekürzt und keine Seite, die scrollt. Fester Tag 10.02.2027, erfundene Daten.
  */
 @DataJpaTest

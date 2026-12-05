@@ -29,7 +29,7 @@ class NavigationsSteuerungTest {
         assertThat(nav.aktuell()).isEqualTo(Navigationsziel.MODULE);
     }
 
-    /** Runde 11 (offen A4): Scheitert der Aufbau einer Seite, wird das gemeldet; der Nutzer bleibt, wo er war. */
+    /** Scheitert der Aufbau einer Seite, wird das gemeldet; der Nutzer bleibt, wo er war. */
     @Test
     void einFehlerBeimAufbauDerSeiteWirdGemeldetUndDerOrtBleibt() {
         seite(Navigationsziel.MENUE);
@@ -76,7 +76,7 @@ class NavigationsSteuerungTest {
 
     @Test
     void ungebauteSeitenUndFehlendeZieleTunNichts() {
-        // Block F: Der Semester-Planer war die letzte ungebaute Seite; es bleibt die Prüfung der fehlenden Ziele.
+        // Der Semester-Planer war die letzte ungebaute Seite; es bleibt die Prüfung der fehlenden Ziele.
         seite(Navigationsziel.SEMESTERPLANER);
 
         assertThat(nav.geheZu(Navigationsziel.PLANER)).isFalse(); // nicht registriert

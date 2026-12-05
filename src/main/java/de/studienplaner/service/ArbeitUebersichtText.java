@@ -3,7 +3,7 @@ package de.studienplaner.service;
 import java.time.Month;
 import java.time.format.TextStyle;
 
-/** Runde 15d: Texte der Arbeit-Übersicht „Auf einen Blick“ und „Deine Werte“ (Texte mit Zahlen sind Methoden). */
+/** Texte der Arbeit-Übersicht „Auf einen Blick“ und „Deine Werte“ (Texte mit Zahlen sind Methoden). */
 public final class ArbeitUebersichtText {
 
     public static final String BLICK = Sprache.t("Auf einen Blick", "At a glance");

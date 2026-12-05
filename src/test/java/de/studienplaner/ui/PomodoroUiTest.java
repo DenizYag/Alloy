@@ -33,7 +33,7 @@ import java.time.Instant;
 import static de.studienplaner.ui.ImportAblaufTest.imFx;
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 14 (B6): Pomodoro im Lern-Timer (Beispielprofil, Uhr zum Stellen): Pause von selbst, Pause zählt nicht, Weiter von selbst, Tagesziel. */
+/** Pomodoro im Lern-Timer (Beispielprofil, Uhr zum Stellen): Pause von selbst, Pause zählt nicht, Weiter von selbst, Tagesziel. */
 @DataJpaTest
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({BeispielProfil.class, LernTimerService.class, MaterialplanService.class, NachholenService.class, LernplanService.class, EntwurfService.class,
@@ -56,7 +56,7 @@ class PomodoroUiTest {
         @Bean
         @Primary
         Clock bewegliche() {
-            return new P3UiTest.BeweglicheUhr();
+            return new AbsturzUndLoeschenUiTest.BeweglicheUhr();
         }
     }
 
@@ -67,7 +67,7 @@ class PomodoroUiTest {
 
     @Test
     void nachDerFokusrundeKommtDiePauseSieZaehltNichtUndDanachGehtEsVonSelbstWeiter() throws Exception {
-        P3UiTest.BeweglicheUhr.jetzt = Instant.parse("2026-11-20T10:00:00Z");
+        AbsturzUndLoeschenUiTest.BeweglicheUhr.jetzt = Instant.parse("2026-11-20T10:00:00Z");
         Long p = beispiel.anlegen().profilId();
         Long modul = timerDienst.lernModule(p).get(0).id();
         imFx(() -> {
@@ -75,19 +75,19 @@ class PomodoroUiTest {
             t.starten(p, modul, null);
             t.pomodoroSetzen(new Pomodoro(25, 5, 15));
 
-            P3UiTest.BeweglicheUhr.jetzt = Instant.parse("2026-11-20T10:25:00Z");
+            AbsturzUndLoeschenUiTest.BeweglicheUhr.jetzt = Instant.parse("2026-11-20T10:25:00Z");
             t.tickenFuerTest();
             assertThat(t.timer().orElseThrow().laeuft()).as("Pause: der Timer steht").isFalse();
             assertThat(t.pauseRestMillis()).isEqualTo(5 * 60_000L);
             assertThat(Statusband.letzterText()).startsWith("Pause: 5 min");
             assertThat(timerDienst.timer().orElseThrow().laeuft()).as("gesichert: nach einem Absturz zählt die Pause nicht").isFalse();
 
-            P3UiTest.BeweglicheUhr.jetzt = Instant.parse("2026-11-20T10:30:00Z");
+            AbsturzUndLoeschenUiTest.BeweglicheUhr.jetzt = Instant.parse("2026-11-20T10:30:00Z");
             t.tickenFuerTest();
             assertThat(t.timer().orElseThrow().laeuft()).as("nach der Pause von selbst weiter").isTrue();
             assertThat(t.pauseRestMillis()).isNull();
 
-            P3UiTest.BeweglicheUhr.jetzt = Instant.parse("2026-11-20T10:40:00Z");
+            AbsturzUndLoeschenUiTest.BeweglicheUhr.jetzt = Instant.parse("2026-11-20T10:40:00Z");
             t.stoppen();
             assertThat(t.gestopptMinuten()).as("25 + 10 Minuten Fokus, die 5 Minuten Pause zählen nicht").isEqualTo(35);
             int vorher = timerDienst.heuteGelerntMinuten(p);
@@ -96,10 +96,10 @@ class PomodoroUiTest {
         });
     }
 
-    /** Runde 15: Zahnrad neben dem Schalter stellt Fokus, Pausen, Runden und Tagesziel ein; Aufgabe und freie Lernzeit starten ohne Modulwahl. */
+    /** Zahnrad neben dem Schalter stellt Fokus, Pausen, Runden und Tagesziel ein; Aufgabe und freie Lernzeit starten ohne Modulwahl. */
     @Test
     void zahnradStelltDieZeitenEinUndOhneModulwahlStartetDerTimer() throws Exception {
-        P3UiTest.BeweglicheUhr.jetzt = Instant.parse("2026-11-20T09:00:00Z");
+        AbsturzUndLoeschenUiTest.BeweglicheUhr.jetzt = Instant.parse("2026-11-20T09:00:00Z");
         Long p = beispiel.anlegen().profilId();
         imFx(() -> {
             TimerSteuerung t = new TimerSteuerung(timerDienst);
@@ -129,7 +129,7 @@ class PomodoroUiTest {
 
     @Test
     void dieKarteZeigtPhaseUndTagesziel() throws Exception {
-        P3UiTest.BeweglicheUhr.jetzt = Instant.parse("2026-11-20T09:00:00Z");
+        AbsturzUndLoeschenUiTest.BeweglicheUhr.jetzt = Instant.parse("2026-11-20T09:00:00Z");
         Long p = beispiel.anlegen().profilId();
         Long modul = timerDienst.lernModule(p).get(0).id();
         imFx(() -> {
@@ -138,7 +138,7 @@ class PomodoroUiTest {
             karte.pomodoroFuerTest().fire();
             assertThat(t.pomodoro()).as("der Schalter schaltet Pomodoro ein").isPresent();
             t.starten(p, modul, null);
-            P3UiTest.BeweglicheUhr.jetzt = Instant.parse("2026-11-20T09:10:00Z");
+            AbsturzUndLoeschenUiTest.BeweglicheUhr.jetzt = Instant.parse("2026-11-20T09:10:00Z");
             t.tickenFuerTest();
             assertThat(karte.phaseFuerTest().getText()).isEqualTo("Fokus · Runde 1 von 4 · noch 15:00");
             assertThat(karte.tageszielFuerTest().getText()).endsWith("von 120 min heute");

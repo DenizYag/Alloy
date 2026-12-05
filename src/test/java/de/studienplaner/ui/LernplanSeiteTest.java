@@ -92,7 +92,7 @@ class LernplanSeiteTest {
 
     // ---------------------------------------------------------------- Seite Lernplaner
 
-    /** Runde 15: beim Öffnen (jeder Weg führt über diese Seite) ist der aktive Plan gewählt und rechts steht gleich seine Statistik. */
+    /** Beim Öffnen (jeder Weg führt über diese Seite) ist der aktive Plan gewählt und rechts steht gleich seine Statistik. */
     @Test
     void beimOeffnenIstDerAktivePlanGewaehltMitStatistik() throws Exception {
         ImportAnsichtTest.imFxThread(() -> {
@@ -140,7 +140,7 @@ class LernplanSeiteTest {
             boolean[] antwort = {false};
             LernplanAnsicht seite = new LernplanAnsicht(LernplanSeiteTest::plaene, () -> { }, bearbeitet::add, aktiv::add,
                     geloescht::add, (titel, text, ja) -> {
-                        assertThat(titel).isEqualTo("Lernplan „Alter Plan“ löschen?"); // Runde 13c: die Frage ist der Titel
+                        assertThat(titel).isEqualTo("Lernplan „Alter Plan“ löschen?"); // Die Frage ist der Titel
                         assertThat(text).doesNotContain("…");
                         assertThat(ja).isEqualTo("Löschen");
                         return antwort[0];
@@ -508,7 +508,7 @@ class LernplanSeiteTest {
     @Test
     void einDoppelklickAufEineZeileOeffnetDenVersuchUndDerKnopfDasselbe() throws Exception {
         ImportAnsichtTest.imFxThread(() -> {
-            // Nachbesserung 4: Doppelklick und Knopf öffnen den Klausur-Planer mit diesem Versuch im Formular (kein eigenes Fenster mehr)
+            // Doppelklick und Knopf öffnen den Klausur-Planer mit diesem Versuch im Formular (kein eigenes Fenster mehr)
             List<Long> geoeffnet = new ArrayList<>();
             LernplanAssistent a = new LernplanAssistent(dienst(List.of(new Spez(1, "Mathe", 6, FERN, 60))), 1L, null, () -> { }, z -> { },
                     (versuch, danach) -> { });
@@ -1088,7 +1088,7 @@ class LernplanSeiteTest {
         ImportAnsichtTest.imFxThread(() -> {
             javafx.scene.control.Alert zwischen = EntwurfDialoge.zwischenspeichernDialog();
             assertThat(zwischen.getTitle()).isEqualTo("Zwischenspeichern?");
-            assertThat(zwischen.getContentText()).isEqualTo("Dann machst du später hier weiter."); // Runde 13c: kürzerer Dialogtext
+            assertThat(zwischen.getContentText()).isEqualTo("Dann machst du später hier weiter."); // Kürzerer Dialogtext
             assertThat(zwischen.getDialogPane().getButtonTypes()).extracting(javafx.scene.control.ButtonType::getText)
                     .containsExactly("Zwischenspeichern", "Nicht speichern", "Zurück");
             assertThat(knopf(zwischen, javafx.scene.control.ButtonBar.ButtonData.YES).isDefaultButton()).isTrue();
@@ -1381,7 +1381,7 @@ class LernplanSeiteTest {
             assertThat(bearbeitet).hasSize(3).allMatch(LernplanPlan::istEntwurf);
 
             seite.loeschenFuerTest().knopf().fire();
-            assertThat(frage[0]).startsWith("Entwurf „Mein Entwurf“ löschen?|"); // Runde 13c: die Frage ist der Titel
+            assertThat(frage[0]).startsWith("Entwurf „Mein Entwurf“ löschen?|"); // Die Frage ist der Titel
             assertThat(geloescht).extracting(LernplanPlan::name).containsExactly("Mein Entwurf");
         });
     }
@@ -1807,7 +1807,7 @@ class LernplanSeiteTest {
                 leiste.tasteDruecken(de.studienplaner.service.NavigationsTastatur.Taste.RUNTER,
                         new de.studienplaner.service.NavigationsTastatur.Zustand(ort, 1, 0, false));
                 leiste.tasteDruecken(de.studienplaner.service.NavigationsTastatur.Taste.ENTER,
-                        new de.studienplaner.service.NavigationsTastatur.Zustand(de.studienplaner.service.NavigationsTastatur.Ort.LISTE, 1, 1, true)); // Runde 15b: Kalender nach der Übersicht
+                        new de.studienplaner.service.NavigationsTastatur.Zustand(de.studienplaner.service.NavigationsTastatur.Ort.LISTE, 1, 1, true)); // Kalender nach der Übersicht
                 assertThat(h.gefragt()[0]).as("die Tastatur kommt an der Frage nicht vorbei").isEqualTo(1);
                 assertThat(h.gezeigt()).doesNotContain("Kalender");
             } finally {
@@ -2087,7 +2087,7 @@ class LernplanSeiteTest {
         });
     }
 
-    // ---------------------------------------------------------------- Runde 3: Module ohne Prüfungstermin
+    // Module ohne Prüfungstermin
 
     @Test
     void einModulOhneTerminIstGrauOhneHakenUndDasZielIstGesperrt() throws Exception {

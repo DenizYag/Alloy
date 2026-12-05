@@ -188,7 +188,7 @@ class KlausurStatistikFeld extends VBox {
             pfeilPlatz.setMaxHeight(10);
             if (eigene) {
                 Polygon pfeil = new Polygon(0.0, 0.0, 8.0, 0.0, 4.0, 7.0);
-                pfeil.setFill(Tokenfarbe.von("-token-aktiv-text")); // Runde 10: Akzent auf dunkel
+                pfeil.setFill(Tokenfarbe.von("-token-aktiv-text")); // Akzent auf dunkel
                 pfeilPlatz.getChildren().add(pfeil);
             }
             Label name = new Label(stufe);

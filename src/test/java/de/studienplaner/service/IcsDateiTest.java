@@ -40,7 +40,7 @@ class IcsDateiTest {
         assertThatThrownBy(() -> IcsDatei.lesen(Files.writeString(ordner.resolve("c.ics"), "Hallo Welt"))).hasMessage(IcsText.KEIN_KALENDER);
     }
 
-    /** F5 (Block C2) ersetzt die alte Regel "ungültiges UTF-8 = Meldung": Die Datei gilt dann als Windows-1252 und wird gelesen. */
+    /** Ersetzt die alte Regel "ungültiges UTF-8 = Meldung": Die Datei gilt dann als Windows-1252 und wird gelesen. */
     @Test
     void ungueltigesUtf8WirdAlsWindows1252Gelesen() throws IOException {
         byte[] kaputt = (KALENDER + "SUMMARY:").getBytes(StandardCharsets.UTF_8);

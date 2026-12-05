@@ -15,7 +15,7 @@ import org.hibernate.type.SqlTypes;
 import java.time.LocalDate;
 
 /**
- * Runde 15: ein Ziel mit Zieldatum, optional einem Modul (bestanden = erreicht) und Teilschritten ({@link ZielSchritt}). „Erreicht“ setzt
+ * Ein Ziel mit Zieldatum, optional einem Modul (bestanden = erreicht) und Teilschritten ({@link ZielSchritt}). „Erreicht“ setzt
  * der Nutzer von Hand. Die Profil-Nummer ist keine Verknüpfung; die Zeilen gehen mit dem Profil (ProfilDaten).
  */
 @Entity

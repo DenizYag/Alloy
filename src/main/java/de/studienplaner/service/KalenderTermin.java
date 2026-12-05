@@ -121,10 +121,10 @@ public record KalenderTermin(
         return klausur != null;
     }
 
-    /** Runde 15: Termine aus Bewerbungen (Frist, Gespräch) haben Nummern unter dieser Grenze; Klausuren (-versuchId) liegen weit darüber. */
+    /** Termine aus Bewerbungen (Frist, Gespräch) haben Nummern unter dieser Grenze; Klausuren (-versuchId) liegen weit darüber. */
     public static final long BEWERBUNG_BASIS = -1_000_000_000_000L;
 
-    /** Runde 15: aus einer Bewerbung abgeleitet (bearbeitet und gelöscht auf der Seite Bewerbungen, nicht im Kalender). */
+    /** Aus einer Bewerbung abgeleitet (bearbeitet und gelöscht auf der Seite Bewerbungen, nicht im Kalender). */
     public boolean istBewerbung() {
         return eintragId != null && eintragId <= BEWERBUNG_BASIS;
     }

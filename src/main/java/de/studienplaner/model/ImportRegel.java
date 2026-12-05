@@ -9,7 +9,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
 /**
- * Eine gelernte Modul-Zuordnung des Kalender-Imports (Block C2): Termine dieser Quelle mit diesem Schlüssel gehören zu diesem Modul. Schlüsselart
+ * Eine gelernte Modul-Zuordnung des Kalender-Imports: Termine dieser Quelle mit diesem Schlüssel gehören zu diesem Modul. Schlüsselart
  * KATEGORIE (Kurscode aus CATEGORIES, höchstens 40 Zeichen) oder TITELKERN (der normalisierte Titel). Entsteht nur, wenn der Nutzer selbst ein Modul wählt.
  * Profil und Modul sind bewusst keine Verknüpfung (wie bei {@link Einstellung}): Ein gelöschtes Modul lässt die Regel liegen, sie wird beim nächsten Lesen
  * ignoriert und gelöscht; der StudiengangService löscht die Zeilen mit dem Profil. Art und Quelle sind Text, damit es keine Enum-Spalte und keine CHECK-Regel gibt.

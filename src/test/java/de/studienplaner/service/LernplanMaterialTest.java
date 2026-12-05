@@ -252,7 +252,7 @@ class LernplanMaterialTest {
 
     @Test
     void ziehenVorDieFreigabeSperrtUeberDieEineFensterregel() {
-        // Lauf Wiederkehr: Das Fenster prüft nur noch die Sperre (Nachbesserung 4: harte Sperre); die zweite Regel als Warnung nach Datum ist entfallen.
+        // Lauf Das Fenster prüft nur noch die Sperre (harte Sperre); die zweite Regel als Warnung nach Datum ist entfallen.
         vierBlaetter();
         LernplanEntwurf e = entwurf(true);
         LernplanService.AnalyseDetail an = lernplan.analyseDetail(profil, e);

@@ -15,7 +15,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
- * Phase 2 (12): Erinnerungen als Windows-Benachrichtigung am Symbol im Infobereich (Tray). Das Symbol gibt es nur, solange die Option
+ * Erinnerungen als Windows-Benachrichtigung am Symbol im Infobereich (Tray). Das Symbol gibt es nur, solange die Option
  * „Erinnerungen“ an ist und es etwas zu melden gab; ein Klick darauf holt das Fenster nach vorn. Ein Zeitgeber (eigener Daemon-Thread, nie der
  * FX-Thread) prüft stündlich, dazu sofort beim Öffnen eines Profils ({@link #jetztPruefen}); beim Beenden wird er gestoppt und das Symbol
  * entfernt. Welche Erinnerungen fällig sind, entscheidet {@link Erinnerungen}; Fehler werden nicht geloggt (Daten bleiben privat).

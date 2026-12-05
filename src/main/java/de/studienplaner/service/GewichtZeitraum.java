@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Runde 12 (R11-6): der Zeitraum des Gewicht-Diagramms (rein). Gezeigt wird von {@link #ab} bis heute, jeweils einschließlich; Woche ist der
+ * Der Zeitraum des Gewicht-Diagramms (rein). Gezeigt wird von {@link #ab} bis heute, jeweils einschließlich; Woche ist der
  * Standard (über Jahre war der Verlauf nutzlos). {@link #mittel} ist das Mittel der Einträge im gezeigten Abschnitt.
  */
 public enum GewichtZeitraum {

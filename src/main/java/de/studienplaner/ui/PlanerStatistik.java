@@ -38,7 +38,7 @@ class PlanerStatistik extends ScrollPane {
     // Abschnitt 4: eigener Platz, damit ein Knotenwechsel nur ihn ändert.
     private final VBox eingeplantKopf = Formularbausteine.abschnittskopf(Sprache.t("Gewähltes Semester", "Selected semester"));
     private final Label eingeplant = new Label();
-    // Runde 15: „Rückblick ›“ an einem abgeschlossenen Semester (öffnet den Semester-Rückblick)
+    // „Rückblick ›“ an einem abgeschlossenen Semester (öffnet den Semester-Rückblick)
     private final javafx.scene.control.Hyperlink rueckblick = HilfeLink.aktion(de.studienplaner.service.SemesterRueckblickText.LINK, () -> { });
     private final VBox semesterAbschnitt = new VBox(4, eingeplantKopf, eingeplant, rueckblick);
 
@@ -61,7 +61,7 @@ class PlanerStatistik extends ScrollPane {
         sichtbar(rueckblick, false);
     }
 
-    /** Runde 15: der Link „Rückblick ›“ unter „Gewähltes Semester“; null = keiner (aktuelles oder künftiges Semester). */
+    /** Der Link „Rückblick ›“ unter „Gewähltes Semester“; null = keiner (aktuelles oder künftiges Semester). */
     void rueckblickSetzen(Runnable oeffnen) {
         rueckblick.setOnAction(e -> {
             if (oeffnen != null) {

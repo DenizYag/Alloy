@@ -1,6 +1,6 @@
 package de.studienplaner.service;
 
-/** Runde 15d: Texte der Akzentfarbe (Profil › Akzentfarbe). */
+/** Texte der Akzentfarbe (Profil › Akzentfarbe). */
 public final class AkzentText {
 
     public static final String TITEL = Sprache.t("Akzentfarbe", "Accent color");

@@ -9,12 +9,12 @@ import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
 /**
- * Runde 8: Was sich der Nutzer zu Finanzen merkt, je Profil: ein umbenannter oder entfernter Eintrag der „Größten Ausgaben“ und die gelernte
+ * Was sich der Nutzer zu Finanzen merkt, je Profil: ein umbenannter oder entfernter Eintrag der „Größten Ausgaben“ und die gelernte
  * steuerliche Zuordnung eines Empfängers. Art, Schlüssel (Name bzw. Empfänger) und Wert (neuer Name, Steuerposten; leer = nur entfernt). Die
  * Profil-Nummer ist keine Verknüpfung; die Zeilen gehen mit dem Profil (ProfilDaten).
  */
 @Entity
-@Table(name = "finanz_merker", indexes = @Index(name = "ix_finanz_merker_profil", columnList = "studiengang_id")) // P5: jede Seite liest nach Profil
+@Table(name = "finanz_merker", indexes = @Index(name = "ix_finanz_merker_profil", columnList = "studiengang_id")) // Jede Seite liest nach Profil
 public class FinanzMerker {
 
     /** Ein Eintrag der größten Ausgaben, umbenannt (Wert = neuer Name). */
@@ -23,9 +23,9 @@ public class FinanzMerker {
     public static final String AUS = "AUSGABE_AUS";
     /** Steuerposten eines Empfängers (Wert = Name des Postens), gelernt aus der Zuordnung auf der Seite Steuern. */
     public static final String STEUER = "STEUER";
-    /** Runde 9: der IBAN-Teil eines eigenen Kontos (Schlüssel = Kontoname, Wert = 8 Zeichen, z. B. DE123456); nie die ganze IBAN. */
+    /** Der IBAN-Teil eines eigenen Kontos (Schlüssel = Kontoname, Wert = 8 Zeichen, z. B. DE123456); nie die ganze IBAN. */
     public static final String KONTO_IBAN = "KONTO_IBAN";
-    /** Runde 13b: das Job-Profil eines Lohn-Absenders (Schlüssel = Empfänger wie bei den Kategorien, Wert = Nummer des Job-Profils). */
+    /** Das Job-Profil eines Lohn-Absenders (Schlüssel = Empfänger wie bei den Kategorien, Wert = Nummer des Job-Profils). */
     public static final String LOHN_JOB = "LOHN_JOB";
 
     @Id

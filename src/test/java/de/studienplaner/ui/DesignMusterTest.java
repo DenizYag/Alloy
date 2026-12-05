@@ -36,13 +36,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static de.studienplaner.ui.ImportAblaufTest.imFx;
 
-/** Runde 10 (Teil 9): drei Musterseiten im dunklen Entwurf (target/bilder/design/), zur Freigabe durch den Besitzer. */
+/** Drei Musterseiten im dunklen Entwurf (target/bilder/design/), zur Freigabe durch den Besitzer. */
 @DataJpaTest
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({BeispielProfil.class, MaterialplanService.class, NachholenService.class, LernplanService.class, EntwurfService.class, KalenderService.class,
         JobService.class, ModulService.class, FehlversuchService.class, StudiengangService.class, KlausurService.class, EinstellungService.class,
         ModulbereichService.class, StatistikService.class, LebenService.class, WunschService.class,
-        de.studienplaner.service.LifestyleService.class, de.studienplaner.service.LernTimerService.class, Runde10UiTest.Uhr.class})
+        de.studienplaner.service.LifestyleService.class, de.studienplaner.service.LernTimerService.class, ProfilSeiteUiTest.Uhr.class})
 @Tag("ui")
 class DesignMusterTest {
 
@@ -126,7 +126,7 @@ class DesignMusterTest {
         });
     }
 
-    /** Runde 10 (Rückmeldung): Diagramme, Kalender-Kacheln und Lern-Timer im dunklen Design zum Ansehen. */
+    /** Diagramme, Kalender-Kacheln und Lern-Timer im dunklen Design zum Ansehen. */
     @Test
     void diagrammeKalenderTimer() throws Exception {
         Long id = beispiel.anlegenMitFinanzen().profilId();

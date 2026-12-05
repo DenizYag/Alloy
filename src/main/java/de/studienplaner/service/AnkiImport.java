@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 /**
- * Runde 15b (9): liest den Text eines Anki-Exports („Notizen als Klartext“, Tabulator) oder eine CSV (Komma oder Semikolon, Anführungszeichen)
+ * Liest den Text eines Anki-Exports („Notizen als Klartext“, Tabulator) oder eine CSV (Komma oder Semikolon, Anführungszeichen)
  * und liefert je Zeile Vorder- und Rückseite (Spalte 1 und 2). Zeilen mit {@code #} am Anfang sind Kopfzeilen ({@code #separator:tab} legt
  * das Trennzeichen fest). HTML-Tags fallen weg, {@code <br>} wird zum Zeilenumbruch, Zeichen wie {@code &nbsp;} werden dekodiert. Rein, ohne
  * JavaFX und Spring; der Inhalt wird nirgends gespeichert oder protokolliert.

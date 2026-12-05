@@ -99,7 +99,7 @@ class MaterialPlatzierungTest {
 
     @Test
     void dieFensterregelFuerZiehenUndNachholenNenntFreigabeAbgabeUndPruefung() {
-        // Lauf Wiederkehr: Die Fensterregel steht nur noch in fensterSperre (die Warnungen nach Datum, fensterVerstoesse, sind entfallen).
+        // Lauf Die Fensterregel steht nur noch in fensterSperre (die Warnungen nach Datum, fensterVerstoesse, sind entfallen).
         LocalDate pruefung = HEUTE.plusDays(20);
         Stueck blatt = blatt(1, "Blatt 2", 3, 9, pruefung);
         assertThat(MaterialPlatzierung.fensterSperre(blatt, HEUTE.plusDays(5), null)).isEmpty();

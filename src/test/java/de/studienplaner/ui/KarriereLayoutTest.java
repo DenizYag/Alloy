@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** Runde 16: leere Kanban-Spalten reichen nicht bis zum Fensterboden, die Formularkarte beginnt auf der Höhe der Spalten. */
+/** Leere Kanban-Spalten reichen nicht bis zum Fensterboden, die Formularkarte beginnt auf der Höhe der Spalten. */
 @Tag("ui")
 class KarriereLayoutTest {
 

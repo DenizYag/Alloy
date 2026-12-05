@@ -97,7 +97,7 @@ class FehlversuchServiceTest {
         assertThat(studiengang.getModule()).containsExactly(modul);
     }
 
-    // ---------- Ergebnis nur an einem geplanten Versuch (B2) ----------
+    // Ergebnis nur an einem geplanten Versuch ----------
 
     @Test
     void ergebnisOhneGeplantenVersuchWirdAbgelehnt() {

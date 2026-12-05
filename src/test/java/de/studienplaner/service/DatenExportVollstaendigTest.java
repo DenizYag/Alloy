@@ -16,7 +16,7 @@ import java.nio.file.Path;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * B1 C, Vorbedingung: Der SQL-Export mit dem echten Schema ist vollständig. Erfundene Profile, Module und Versuche werden gespeichert, mit
+ * Vorbedingung: Der SQL-Export mit dem echten Schema ist vollständig. Erfundene Profile, Module und Versuche werden gespeichert, mit
  * {@code SCRIPT TO} exportiert, in eine NEUE Datenbank gespielt und dort gezählt: Die Zahlen und Profilnummern müssen genau stimmen.
  */
 @DataJpaTest

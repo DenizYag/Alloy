@@ -1,6 +1,6 @@
 package de.studienplaner.service;
 
-/** Runde 9 (B3): beendet einen Satz mit genau einem Punkt, auch wenn er auf ein Datum wie „03.11.“ endet. */
+/** Beendet einen Satz mit genau einem Punkt, auch wenn er auf ein Datum wie „03.11.“ endet. */
 public final class Satz {
 
     private Satz() {

@@ -31,7 +31,7 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
- * Reiter „Kraft“ (Seite Sport), seit Runde 5 kompakt: oben vier Kacheln (Last, Sätze, Trainingstage im aktuellen Abschnitt mit Vergleich zum
+ * Reiter „Kraft“ (Seite Sport), inzwischen kompakt: oben vier Kacheln (Last, Sätze, Trainingstage im aktuellen Abschnitt mit Vergleich zum
  * Abschnitt davor; neue Bestwerte), darunter Ansicht (alle Übungen oder eine) und Zeitraum (Wochen oder Monate, wie viele), dann ein Diagramm.
  * Rechts das Ablagefeld, „＋ Satz eintragen“ zum Aufklappen und die Trainingstage mit den Sätzen des gewählten Tages (zugeklappt, solange das
  * Formular offen ist). Gerechnet wird in {@link TrainingZeitraum} und {@link LebenRechnung}; die Seite zeigt nur an.
@@ -51,7 +51,7 @@ final class FitnessAnsicht extends BorderPane implements Verlassbar {
     private final TextField kg = new TextField();
     private final TextField wdh = new TextField();
     private final TextField saetze = new TextField();
-    /** Runde 6: Dauer der Einheit in Minuten, freiwillig; bleibt nach dem Speichern für die nächsten Sätze des Tages stehen. */
+    /** Dauer der Einheit in Minuten, freiwillig; bleibt nach dem Speichern für die nächsten Sätze des Tages stehen. */
     private final TextField dauer = new TextField();
     private Formularbausteine.GrundKnopf speichern;
     private final javafx.scene.control.TableView<LebenRechnung.Satz> saetzeTabelle = new javafx.scene.control.TableView<>();
@@ -374,7 +374,7 @@ final class FitnessAnsicht extends BorderPane implements Verlassbar {
     }
 
     /**
-     * Vier Kacheln (Runde 6): Verbesserung in Prozent (bester Satz je Übung gegen den Abschnitt davor), Trainingstage, neue PRs der letzten
+     * Vier Kacheln: Verbesserung in Prozent (bester Satz je Übung gegen den Abschnitt davor), Trainingstage, neue PRs der letzten
      * 30 Tage und die Dauer je Einheit.
      */
     private GridPane kacheln(List<LebenRechnung.Satz> alle, List<TrainingZeitraum.Abschnitt> abschnitte, TrainingZeitraum.Einheit e) {

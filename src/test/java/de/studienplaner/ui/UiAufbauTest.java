@@ -438,7 +438,7 @@ class UiAufbauTest {
                 org.assertj.core.api.Assertions.assertThat(chips).extracting(Label::getText).containsExactlyInAnyOrder("Pflicht", "Wahl");
                 for (Label chip : chips) {
                     org.assertj.core.api.Assertions.assertThat(angezeigterText(chip)).isEqualTo(chip.getText()).doesNotContain("…");
-                    // Runde 10 (Anforderung geändert): dunkle Schrift auf Pastell-Chips ist jetzt der Token -token-text-auf-hell
+                    // Dunkle Schrift auf Pastell-Chips ist jetzt der Token -token-text-auf-hell
                     org.assertj.core.api.Assertions.assertThat(chip.getTextFill()).isEqualTo(Tokenfarbe.von("-token-text-auf-hell"));
                     String erwartet = chip.getText().equals("Pflicht") ? "#BCD0F2" : "#DACDF1";
                     org.assertj.core.api.Assertions.assertThat(chip.getStyleClass())
@@ -651,7 +651,7 @@ class UiAufbauTest {
                 double unten = leiste.getHeight() - 1; // 1 px Trennlinie unter der Leiste
                 java.util.List<javafx.scene.Node> knoepfe = new ArrayList<>();
                 leiste.lookupAll(".nav-knopf").forEach(knoepfe::add);
-                // Runde 10 (Anforderung geändert): Produktivität ist in Planung aufgegangen
+                // Produktivität ist in Planung aufgegangen
                 org.assertj.core.api.Assertions.assertThat(knoepfe).as("Menü, vier Gruppen, Profil").hasSize(6);
                 for (javafx.scene.Node knopf : knoepfe) {
                     var b = leiste.sceneToLocal(knopf.localToScene(knopf.getLayoutBounds()));
@@ -731,7 +731,7 @@ class UiAufbauTest {
                 org.assertj.core.api.Assertions.assertThat(leiste.listeOffen()).isFalse();
             });
             pruefe("Navigationsleiste: Listen liegen ganz im Fenster (8 px Rand), Einträge nicht abgeschnitten", () -> {
-                // Block G/H: Das künstlich schmale Fenster (420 px) fasst nur die drei Gruppen von Block E; die App ist fest 1280 px breit
+                // /H: Das künstlich schmale Fenster (420 px) fasst nur die drei Gruppen; die App ist fest 1280 px breit
                 // (dort passen alle fünf, siehe BereicheBildTest mit Zusatzgruppen). Das Register wird für diese Prüfung festgelegt.
                 AutoCloseable registerE;
                 try {
@@ -845,7 +845,7 @@ class UiAufbauTest {
                 org.assertj.core.api.Assertions.assertThat(gewechselt).containsExactly(Navigationsziel.MODULE);
                 gewechselt.clear();
                 org.assertj.core.api.Assertions.assertThat(leiste.listeOffen()).isFalse();
-                // Block F: Der Semester-Planer ist gebaut, der Klick wechselt wie bei jeder Seite
+                // Der Semester-Planer ist gebaut, der Klick wechselt wie bei jeder Seite
                 leiste.eintragWaehlen(Navigationsziel.SEMESTERPLANER);
                 org.assertj.core.api.Assertions.assertThat(gewechselt).containsExactly(Navigationsziel.SEMESTERPLANER);
                 gewechselt.clear();
@@ -871,7 +871,7 @@ class UiAufbauTest {
                 org.assertj.core.api.Assertions.assertThat(leiste.tasteDruecken(
                         de.studienplaner.service.NavigationsTastatur.Taste.ESC,
                         new de.studienplaner.service.NavigationsTastatur.Zustand(tastatur, 2, 0, false))).isFalse();
-                // Enter in der Liste wählt den Eintrag: die Übersicht ist (seit Runde 15b) der erste Eintrag der Planung.
+                // Enter in der Liste wählt den Eintrag: die Übersicht ist der erste Eintrag der Planung.
                 leiste.tasteDruecken(de.studienplaner.service.NavigationsTastatur.Taste.RUNTER,
                         new de.studienplaner.service.NavigationsTastatur.Zustand(tastatur, 1, 0, false));
                 gewechselt.clear();
@@ -938,7 +938,7 @@ class UiAufbauTest {
                             if (t instanceof javafx.scene.text.Text text && !text.getText().isBlank()
                                     && text.getFill() instanceof javafx.scene.paint.Color c) {
                                 geprueft++;
-                                // Runde 10 (Anforderung geändert): Auswahl ist dunkel mit heller Schrift; geprüft wird der Kontrast zur tatsächlichen Fläche
+                                // Auswahl ist dunkel mit heller Schrift; geprüft wird der Kontrast zur tatsächlichen Fläche
                                 javafx.scene.paint.Color grund = flaecheUnter(zeile, (javafx.scene.layout.Region) z);
                                 org.assertj.core.api.Assertions.assertThat(LesbarkeitPruefung.kontrast(c, grund))
                                         .as("Schrift " + text.getText() + " auf " + grund).isGreaterThanOrEqualTo(4.5);
@@ -1036,7 +1036,7 @@ class UiAufbauTest {
         seiten.put("Arbeit", () -> new JobTrackerAnsicht(jobService, profil));
         seiten.put("Beispielfach Iota", () -> new OptionenAnsicht(einstellungService, id));
         seiten.forEach((name, bauen) -> pruefe("Seite im Fensterrahmen: " + name, () -> SeitenPruefung.pruefe(name, bauen.get())));
-        // Messung A2-B3: Diese Seiten scrollen bei 1280 x 820 nie als Ganzes (Tabellen scrollen in sich); gekürzte Texte werden gemeldet.
+        // Messung Diese Seiten scrollen bei 1280 x 820 nie als Ganzes (Tabellen scrollen in sich); gekürzte Texte werden gemeldet.
         java.util.Map<String, java.util.function.Supplier<javafx.scene.Node>> ohneGesamtScroll = new java.util.LinkedHashMap<>();
         ohneGesamtScroll.put("Kalender", () -> new KalenderAnsicht(kalender, jobService, modulService, klausurService, einstellungService,
                 profil, () -> { }));
@@ -1174,20 +1174,20 @@ class UiAufbauTest {
             // immer nur ein Reiter sichtbar: "Allgemein" (Schalter Automatisch zwischenspeichern, Standard), "Anzeige" (3 Auswahlfelder und der Schalter Tipps),
             // "Lernplaner" (8 plus die Wochentage)
             assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Allgemein").isEmpty();
-            // Runde 10 (Anforderung geändert, 26.11.): der Reiter "Widget" und seine Option sind entfernt
-            // Runde 9 (Anforderung geändert): dazu „Preise der Wishlist abrufen“
-            // Runde 10 (Anforderung geändert): „Animationen“ ist global und steht unter Allgemein
+            // Der Reiter "Widget" und seine Option sind entfernt
+            // Dazu „Preise der Wishlist abrufen“
+            // „Animationen“ ist global und steht unter Allgemein
             assertThat(ansicht.lookupAll(".schalter-zelle")).as("Reiter Allgemein: Schalter").hasSize(3);
             ansicht.reiterOeffnen("Anzeige");
             assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Anzeige").hasSize(3);
-            // Block E Nachtrag: dazu der Abschnitt "Bereiche" mit einem Schalter je abschaltbarem Bereich des Registers
-            // Runde 9 (Anforderung geändert): dazu „Animationen“ und die Teile von Lifestyle (alle Schalter des Registers)
+            // Nachtrag: dazu der Abschnitt "Bereiche" mit einem Schalter je abschaltbarem Bereich des Registers
+            // Dazu „Animationen“ und die Teile von Lifestyle (alle Schalter des Registers)
             assertThat(ansicht.lookupAll(".schalter-zelle")).as("Reiter Anzeige: Schalter")
-                    // Phase 2 (Anforderung neu, 27.11.): dazu der Schalter „Erinnerungen“
-                    .hasSize(2 + de.studienplaner.service.AppBereiche.alleSchalter().size()); // Runde 10: ohne „Animationen“
+                    // Dazu der Schalter „Erinnerungen“
+                    .hasSize(2 + de.studienplaner.service.AppBereiche.alleSchalter().size()); // Ohne „Animationen“
             ansicht.reiterOeffnen("Lern-Planer");
-            // Phase 2 (Anforderung neu, 27.11.): „Erinnerungen“ ist ein weiterer Schalter (keine Auswahl im Lern-Planer)
-            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Lernplaner").hasSize(Option.values().length - 8 - 1); // Runde 9: Animationen, Preise abrufen; Runde 10 (26.11.): ohne Widget-Option
+            // „Erinnerungen“ ist ein weiterer Schalter (keine Auswahl im Lern-Planer)
+            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Lernplaner").hasSize(Option.values().length - 8 - 1); // Animationen, Preise abrufen; (26.11.): ohne Widget-Option
             // Abschnitt Lernplaner: sieben Wochentag-Knöpfe Mo bis So, die Wahl wird als Maske gespeichert
             java.util.List<javafx.scene.control.ToggleButton> tage = ansicht.lookupAll(".wochentag-knopf").stream()
                     .map(n -> (javafx.scene.control.ToggleButton) n).toList();
@@ -1966,7 +1966,7 @@ class UiAufbauTest {
 
     /** Sammelt die Texte aller Labels unter einem Knoten (zur Pruefung der Panels). */
     /** Alle Bereichs-Chips, die eine Tabelle gerade zeigt. */
-    /** Runde 10 (Anforderung geändert): sichtbare Fläche unter einem Text, Ebenen von unten nach oben über dem Seitengrund gemischt. */
+    /** Sichtbare Fläche unter einem Text, Ebenen von unten nach oben über dem Seitengrund gemischt. */
     private static javafx.scene.paint.Color flaecheUnter(javafx.scene.layout.Region... ebenen) {
         javafx.scene.paint.Color grund = Tokenfarbe.von("-fx-background");
         for (javafx.scene.layout.Region ebene : ebenen) {

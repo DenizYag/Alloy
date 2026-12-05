@@ -1,7 +1,7 @@
 package de.studienplaner.service;
 
 /**
- * Runde 15: wo ein Tooltip steht (rein, ohne JavaFX). Er ragt nie aus dem Fenster: an der rechten Kante rutscht er nach links (Regel
+ * Wo ein Tooltip steht (rein, ohne JavaFX). Er ragt nie aus dem Fenster: an der rechten Kante rutscht er nach links (Regel
  * {@link ListenPosition#klemmen}), an der unteren Kante steht er ganz ÜBER dem Mauszeiger. Nie unter dem Zeiger: Sonst verlöre der
  * Knoten die Maus, der Tooltip verschwände und käme wieder (Flackern).
  */

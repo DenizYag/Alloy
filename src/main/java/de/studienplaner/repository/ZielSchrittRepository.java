@@ -5,7 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-/** Runde 15: Zugriff auf die Teilschritte der Ziele. */
+/** Zugriff auf die Teilschritte der Ziele. */
 public interface ZielSchrittRepository extends JpaRepository<ZielSchritt, Long>, ProfilDaten {
 
     List<ZielSchritt> findByStudiengangId(Long studiengangId);

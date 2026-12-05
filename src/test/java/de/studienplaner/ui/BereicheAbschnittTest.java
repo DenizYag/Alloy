@@ -31,7 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import({EinstellungService.class, StudiengangService.class})
 @org.junit.jupiter.api.Tag("ui")
 class BereicheAbschnittTest {
-    // Block G/H: Diese Prüfungen gelten dem Register von Block E (drei Gruppen); die Gruppen von G und H prüfen AppBereicheTest und
+    // /H: Diese Prüfungen gelten dem Register (drei Gruppen); die Gruppen von G und H prüfen AppBereicheTest und
     // ProduktivLebenUiTest. Gleiche Prüfungen, nur das Register ist festgelegt.
     static final java.util.List<de.studienplaner.service.AppBereich> REGISTER_E = java.util.List.of(de.studienplaner.service.AppBereiche.STUDIUM, de.studienplaner.service.AppBereiche.KALENDER_FEST,
             de.studienplaner.service.AppBereiche.LERNEN, de.studienplaner.service.AppBereiche.ARBEIT);
@@ -96,8 +96,8 @@ class BereicheAbschnittTest {
         ImportAnsichtTest.imFxThread(() -> {
             OptionenAnsicht seite = new OptionenAnsicht(service, profil());
             assertThat(seite.reiterFuerTest().knoepfeFuerTest()).extracting(javafx.scene.control.ToggleButton::getText)
-                    // Runde 10 (Anforderung geändert): Reiter Stammdaten steht jetzt an zweiter Stelle (SEITEN-DETAILS, OptionenSeiteTest)
-                    .containsExactly("Allgemein", "Stammdaten", "Anzeige", "Lern-Planer") /* Runde 8: Reiter Stammdaten */; // Runde 10 (Anforderung geändert, 26.11.): Widget entfernt
+                    // Reiter Stammdaten steht jetzt an zweiter Stelle (SEITEN-DETAILS, OptionenSeiteTest)
+                    .containsExactly("Allgemein", "Stammdaten", "Anzeige", "Lern-Planer") /* Reiter Stammdaten */; // (Anforderung geändert, 26.11.): Widget entfernt
             seite.reiterOeffnen(OptionenText.REITER_ANZEIGE);
             SeitenPruefung.Mass mass = SeitenPruefung.pruefeOhneGesamtScroll("Einstellungen, Anzeige mit Bereichen", seite);
             assertThat(mass.gekuerzt()).isEmpty();

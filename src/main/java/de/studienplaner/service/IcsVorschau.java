@@ -118,7 +118,7 @@ public final class IcsVorschau {
             this.vorhandenModulId = vorhandenModulId;
         }
 
-        /** Eingetragen, Daten gleich, aber ohne Modul: bekommt das Modul der Zeile (F4). */
+        /** Eingetragen, Daten gleich, aber ohne Modul: bekommt das Modul der Zeile. */
         boolean modulFehlt(Zeile z) {
             return status == Status.SCHON && vorhandenId != null && vorhandenModulId == null && z.modulId != null;
         }
@@ -403,7 +403,7 @@ public final class IcsVorschau {
     }
 
     /**
-     * Semester-Planer (F12): Eine neue Stine-Zeile, deren Termine alle zu einer Serie des aktiven Semesterplans passen (gleiches Modul, Wochentag,
+     * Semester-Planer: Eine neue Stine-Zeile, deren Termine alle zu einer Serie des aktiven Semesterplans passen (gleiches Modul, Wochentag,
      * Uhrzeit, im Zeitraum der Serie), steht schon im Kalender: Status „Im Semester-Planer“, nicht gewählt und nicht wählbar (kein Doppel).
      */
     public static void semesterplanAbgleichen(Plan plan, List<PlanSerie> serien) {

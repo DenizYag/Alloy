@@ -3,7 +3,7 @@ package de.studienplaner.service;
 import java.time.LocalDate;
 
 /**
- * Runde 15 (9): das Leitner-System der Karteikarten (rein, ohne JavaFX und Spring). Eine Karte liegt in einem von {@link #FAECHER} Fächern; eine
+ * Das Leitner-System der Karteikarten (rein, ohne JavaFX und Spring). Eine Karte liegt in einem von {@link #FAECHER} Fächern; eine
  * neue Karte liegt in Fach 1 und ist sofort fällig. Gewusst: ein Fach weiter (höchstens Fach 5); nicht gewusst: zurück in Fach 1. Die nächste
  * Wiederholung liegt so viele Tage nach heute, wie das neue Fach vorgibt (1, 2, 4, 8, 16).
  */

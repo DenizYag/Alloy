@@ -8,7 +8,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 10 (4.6, 4.8): BAföG, Kindergeld und Unterhalt zählen, wenn sie nicht im Kontoauszug stehen (nie doppelt). */
+/** BAföG, Kindergeld und Unterhalt zählen, wenn sie nicht im Kontoauszug stehen (nie doppelt). */
 class ZusatzEinnahmenTest {
 
     private static final LocalDate HEUTE = LocalDate.of(2026, 11, 21);

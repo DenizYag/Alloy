@@ -39,7 +39,7 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * A2-B4 Punkt 1: Die Spalte "Lernplan" der Klausurübersicht (gleicher Baustein wie im Klausur-Planer: {@link HakenSpalte#anzeige}),
+ * Die Spalte "Lernplan" der Klausurübersicht (gleicher Baustein wie im Klausur-Planer: {@link HakenSpalte#anzeige}),
  * der Plan wird je Semester der Zeile abgefragt; "Modul" ist die einzige wachsende Spalte, bei 1280 x 820 scrollt nichts.
  * Fester Tag: 10.02.2027 (Wintersemester 2026/27, heutiges Semester 3). Erfundene Daten, Speicher-Datenbank.
  */
@@ -152,7 +152,7 @@ class KlausurLernplanSpalteTest {
             assertThat(waagerecht).as("kein Scrollen nach rechts").isFalse();
             double modul = tabelle.getColumns().stream().filter(s -> "Modul".equals(Formularbausteine.spaltenTitel(s))).findFirst().orElseThrow()
                     .getWidth();
-            // Nachbesserung 6: Modul fest nach Kürzel-Länge, höchstens MODUL_BREITE (vorher genau 140)
+            // Modul fest nach Kürzel-Länge, höchstens MODUL_BREITE (vorher genau 140)
             assertThat(modul).as("Modul fest nach Kürzel, höchstens 140").isLessThanOrEqualTo(KlausurAnsicht.MODUL_BREITE);
             double ort = tabelle.getColumns().stream().filter(s -> "Ort".equals(Formularbausteine.spaltenTitel(s))).findFirst().orElseThrow()
                     .getWidth();

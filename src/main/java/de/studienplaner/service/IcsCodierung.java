@@ -8,7 +8,7 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Macht aus den Bytes einer ICS-Datei Text (rein, ohne JavaFX und Spring). Reihenfolge: BOM (UTF-32 LE/BE, UTF-8, UTF-16 LE/BE), sonst NUL-Muster
- * (UTF-16 LE/BE ohne BOM, Block C3), sonst strikte UTF-8-Prüfung über den GANZEN Block, sonst Windows-1252 (die dort nicht definierten Bytes 0x81, 0x8D,
+ * sonst strikte UTF-8-Prüfung über den GANZEN Block, sonst Windows-1252 (die dort nicht definierten Bytes 0x81, 0x8D,
  * 0x8F, 0x90, 0x9D wie ISO-8859-1). Text bricht nie ab; nur NUL-Bytes ohne BOM und ohne UTF-16-Muster gelten als Binärdatei.
  */
 public final class IcsCodierung {

@@ -191,7 +191,7 @@ public final class DatenPfad {
     }
 
     /**
-     * Runde 11 (Prüfung 26.11.): der Ort als Datei. Aus der gepackten App kommt „nested:/C:/…/app.jar/!BOOT-INF/classes/!/“ (Spring Boot)
+     * der Ort als Datei. Aus der gepackten App kommt „nested:/C:/…/app.jar/!BOOT-INF/classes/!/“ (Spring Boot)
      * oder „jar:file:/C:/…/app.jar!/…“; gemeint ist die JAR-Datei. Sonst eine normale Datei-Adresse.
      */
     static Path ausQuelle(java.net.URI ort) {

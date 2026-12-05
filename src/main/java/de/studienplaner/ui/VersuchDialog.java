@@ -49,7 +49,7 @@ final class VersuchDialog {
 
     static void zeigen(ModulService modulService, KlausurService klausurService, Studiengang studiengang, Long versuchId, Runnable danach) {
         Dialog<Void> dialog = new Dialog<>();
-        Formularbausteine.stylen(dialog.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
+        Formularbausteine.stylen(dialog.getDialogPane()); // Dunkles Design auch im Dialog
         dialog.setTitle(Sprache.t("Prüfungsversuch bearbeiten", "Edit exam attempt"));
         VersuchFormular[] formular = new VersuchFormular[1];
         boolean[] geaendert = {false};

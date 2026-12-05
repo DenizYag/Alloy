@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 15: Der Menü-Kopf kürzt nie (Studienzeile ganz lesbar); Level und Lern-Serie stehen als Badges oben rechts. Erfundene Daten. */
+/** Der Menü-Kopf kürzt nie (Studienzeile ganz lesbar); Level und Lern-Serie stehen als Badges oben rechts. Erfundene Daten. */
 @Tag("ui")
 class MenueKopfUiTest {
 
@@ -82,7 +82,7 @@ class MenueKopfUiTest {
             String studienzeile = ((Label) menue.lookup(".menue-info")).getText();
             assertThat(studienzeile).endsWith("42 von 180");
             assertThat(alle).extracting(t -> t.getText().replaceAll("\\s+", " ")).as("Studienzeile ganz gezeichnet").contains(studienzeile);
-            // Runde 15d (Anforderung geändert): das Level-Badge steht in der oberen Leiste neben dem Profil-Knopf, im Menü nur die Serie
+            // Das Level-Badge steht in der oberen Leiste neben dem Profil-Knopf, im Menü nur die Serie
             assertThat(menue.lookup(".menue-level")).isNull();
             Node serie = menue.lookup(".menue-serie");
             assertThat(serie).isNotNull();

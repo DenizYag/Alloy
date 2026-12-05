@@ -6,7 +6,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Sortierreihenfolge für Tabellenspalten, deren Zellen fertige Texte sind (Runde 7: „Datum“ sortierte „10.10.“ vor „30.09.“). Erkennt ein
+ * Sortierreihenfolge für Tabellenspalten, deren Zellen fertige Texte sind („Datum“ sortierte „10.10.“ vor „30.09.“). Erkennt ein
  * Datum (TT.MM.JJJJ), eine Uhrzeit oder Dauer (1:05:00, 25:30) und eine Zahl im deutschen Format mit Vorzeichen (−1.234,50 €, 5,02 km,
  * ▼ 1,0 kg). Was nichts davon ist, sortiert als Text ohne Groß/klein. Leere Zellen und „–“ kommen ans Ende.
  */

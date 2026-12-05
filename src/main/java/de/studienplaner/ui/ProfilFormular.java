@@ -271,7 +271,7 @@ public class ProfilFormular extends VBox implements Verlassbar {
         zustand.merken(stand());
     }
 
-    // Runde 9: Zeilen mit Person und Uni-Angaben (stehen in den Stammdaten)
+    // Zeilen mit Person und Uni-Angaben (stehen in den Stammdaten)
     private final List<Node> personZeilen = new ArrayList<>();
 
     private Node merken(Node zeile) {

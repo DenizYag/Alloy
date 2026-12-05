@@ -75,7 +75,7 @@ class BearbeitetMarkierungTest {
                 assertThat(KalenderMonatsansicht.farbe(art)).as(art.name()).isNotEqualToIgnoringCase(arbeit);
             }
         }
-        // Runde 10 (Anforderung geändert): dunkle Schrift auf Pastell ist jetzt das Token -token-text-auf-hell statt #212121
+        // Dunkle Schrift auf Pastell ist jetzt das Token -token-text-auf-hell statt #212121
         String dunkel = Tokenfarbe.hex("-token-text-auf-hell");
         assertThat(helligkeit(dunkel)).isLessThan(0.05);
         assertThat(KalenderMonatsansicht.textFarbe(KalenderArt.ARBEIT)).isEqualTo(dunkel);
@@ -109,7 +109,7 @@ class BearbeitetMarkierungTest {
 
     @Test
     void derAeussereRingIstImDunklenDesignDeutlich() {
-        // Runde 10 (Teil 9): Der Grund ist dunkel; außen liegt der weiße Ring, innen der Indigo-Ring trennt ihn von der hellen Kachel.
+        // Der Grund ist dunkel; außen liegt der weiße Ring, innen der Indigo-Ring trennt ihn von der hellen Kachel.
         for (boolean gewaehlt : new boolean[] {false, true}) {
             javafx.scene.effect.DropShadow aussen = (javafx.scene.effect.DropShadow) BearbeitetMarkierung.effekt(gewaehlt);
             javafx.scene.effect.DropShadow weiss = (javafx.scene.effect.DropShadow) aussen.getInput();

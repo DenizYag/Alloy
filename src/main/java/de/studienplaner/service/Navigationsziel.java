@@ -8,7 +8,7 @@ package de.studienplaner.service;
  */
 public enum Navigationsziel {
     MENUE(NavigationText.MENUE, true),
-    // Runde 15b: jede Gruppe der Leiste öffnet ihre Bereichs-Übersicht (Lifestyle: LIFESTYLE)
+    // Jede Gruppe der Leiste öffnet ihre Bereichs-Übersicht (Lifestyle: LIFESTYLE)
     STUDIUM_UEBERSICHT(Sprache.t("Übersicht", "Overview"), true),
     PLANUNG_UEBERSICHT(Sprache.t("Übersicht", "Overview"), true),
     ARBEIT_UEBERSICHT(Sprache.t("Übersicht", "Overview"), true),
@@ -25,19 +25,19 @@ public enum Navigationsziel {
     ARBEIT_STUNDENKONTO(Sprache.t("Stundenkonto", "Hour balance"), true),
     NOTIZEN(Sprache.t("Notizen", "Notes"), true),
     LERN_TIMER(Sprache.t("Lern-Timer", "Study timer"), true),
-    LIFESTYLE(Sprache.t("Übersicht", "Overview"), true), // Runde 9: erster Punkt im Bereich Lifestyle
+    LIFESTYLE(Sprache.t("Übersicht", "Overview"), true), // Erster Punkt im Bereich Lifestyle
     GEWICHT(Sprache.t("Gewicht", "Weight"), true),
     SCHLAF(Sprache.t("Schlaf", "Sleep"), true),
     FITNESS(Sprache.t("Sport", "Sports"), true),
     KOERPER(Sprache.t("Körper", "Body"), true),
     ERNAEHRUNG(Sprache.t("Ernährung", "Nutrition"), true),
     FINANZEN(Sprache.t("Finanzen", "Finances"), true),
-    // Runde 15: Bereich Karriere (Gruppe Arbeit)
+    // Bereich Karriere (Gruppe Arbeit)
     BEWERBUNGEN(Sprache.t("Bewerbungen", "Applications"), true),
-    ZIELE(Sprache.t("Ziele", "Goals"), true), // Runde 15: Ziele und Gewohnheiten (Gruppe Planung)
-    JAHRESRUECKBLICK(Sprache.t("Dein Jahr", "Your year"), true), // Runde 15: Rückblick, aus dem Profil erreichbar
+    ZIELE(Sprache.t("Ziele", "Goals"), true), // Ziele und Gewohnheiten (Gruppe Planung)
+    JAHRESRUECKBLICK(Sprache.t("Dein Jahr", "Your year"), true), // Rückblick, aus dem Profil erreichbar
     OPTIONEN(Sprache.t("Einstellungen", "Settings"), true),
-    PROFIL_BEARBEITEN(Sprache.t("Profil ansehen", "View profile"), true), // Runde 15: Text „Profil ansehen“, Name bleibt
+    PROFIL_BEARBEITEN(Sprache.t("Profil ansehen", "View profile"), true), // Text „Profil ansehen“, Name bleibt
     KLAUSUR_IMPORT(Sprache.t("Klausur-Termin-Import", "Exam date import"), true),
     ICS_IMPORT(Sprache.t("Kalender-Import (ICS)", "Calendar import (ICS)"), true);
 

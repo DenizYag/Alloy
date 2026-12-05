@@ -3,9 +3,9 @@ package de.studienplaner.service;
 /** Texte rund um Studienbeginn und Studienverlauf im Profil (Texte mit Zahlen sind Methoden). */
 public final class ProfilText {
 
-    // Runde 9: Profil ohne Studium
+    // Profil ohne Studium
     public static final String STUDIUM_FEHLT = Sprache.t("Studium noch nicht angelegt", "Studies not set up yet");
-    /** Runde 10 (4.3): unter dem Link zu den Stammdaten. */
+    /** Unter dem Link zu den Stammdaten. */
     public static final String STAMMDATEN_ERKLAERUNG = Sprache.t("Angaben zu Person, Studium, Arbeit, Finanzen und Körper. Die App rechnet damit Netto, "
             + "Steuern, Prognosen und Ziele.",
             "Details about you, your studies, work, finances and body. The app uses them to calculate net pay, "
@@ -16,7 +16,7 @@ public final class ProfilText {
             "Set up your studies in your personal details (total {LP}, standard period of study). Then you get"
             + " modules, exams and study plans here.");
     public static final String STUDIUM_ANLEGEN = Sprache.t("Studium anlegen ›", "Set up studies ›");
-    /** Runde 10 (Prüfung 26.11.): Pflichtfelder in Stammdaten (Blase am Feld). */
+    /** Pflichtfelder in Stammdaten (Blase am Feld). */
     public static final String PFLICHT_NAME = Sprache.t("Gib deinen Namen ein.", "Enter your name.");
     public static final String PFLICHT_STUDIENGANG = Sprache.t("Wie heißt dein Studiengang?", "What is your degree program called?");
     public static final String PFLICHT_REGELSTUDIENZEIT = Sprache.t("Trag die Regelstudienzeit in Semestern ein.",
@@ -67,7 +67,7 @@ public final class ProfilText {
     public static final String NAME_PFLICHT = Sprache.t("Bitte gib deinen Namen ein.", "Please enter your name.");
     /** Die grüne Meldung nach dem Speichern des Profilformulars (beim Zwischenspeichern ersetzt sie "Automatisch zwischengespeichert"). */
     public static final String GESPEICHERT = Sprache.t("Profil gespeichert", "Profile saved");
-    /** P6: die Meldung nach dem Speichern der Bereiche auf der Profilseite. */
+    /** Die Meldung nach dem Speichern der Bereiche auf der Profilseite. */
     public static final String BEREICHE_GESPEICHERT = Sprache.t("Bereiche gespeichert.", "Areas saved.");
 
     /** "Hallo, Anna"; ohne Namen nur "Hallo". */
@@ -84,7 +84,7 @@ public final class ProfilText {
 
     // ---------- "Aktuelles Semester ändern" bei gesetztem Studienbeginn ----------
 
-    public static final String BEGINN_ZURUECK_TITEL = Sprache.t("Aktuelles Semester ändern?", "Change current semester?"); // Runde 13c: die Frage ist der Titel
+    public static final String BEGINN_ZURUECK_TITEL = Sprache.t("Aktuelles Semester ändern?", "Change current semester?"); // Die Frage ist der Titel
     public static final String BEGINN_ZURUECK_FRAGE = Sprache.t("Dein Studienbeginn wird im Profil zurückgesetzt.", "Your start of studies will be reset in the profile.");
     public static final String BEGINN_ZURUECK_WEITER = Sprache.t("Weiter", "Continue");
     public static final String BEGINN_ZURUECK_ABBRECHEN = Sprache.t("Abbrechen", "Cancel");
@@ -94,7 +94,7 @@ public final class ProfilText {
         return Sprache.t("Aktuelles Fachsemester: ", "Current subject semester: ") + fachsemester;
     }
 
-    /** P2: "Ein neues Semester hat begonnen. Aktuelles Semester auf 4 erhöhen?" (Profil ohne Studienbeginn). */
+    /** "Ein neues Semester hat begonnen. Aktuelles Semester auf 4 erhöhen?" (Profil ohne Studienbeginn). */
     public static String neuesSemester(int vorschlag) {
         return Sprache.englisch() ? "A new semester has started. Raise the current semester to " + vorschlag + "?"
                 : "Ein neues Semester hat begonnen. Aktuelles Semester auf " + vorschlag + " erhöhen?";

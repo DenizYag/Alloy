@@ -42,12 +42,12 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
     private final Long profilId;
     private final DatePicker datum = new DatePicker();
     private final TextField kg = new TextField();
-    /** Runde 10 (4.9): das Zielgewicht steht nur in den Stammdaten (Körper); hier nur die Anzeige. */
+    /** Das Zielgewicht steht nur in den Stammdaten (Körper); hier nur die Anzeige. */
     private final Label ziel = Formularbausteine.grauerText("");
     private final Label hinweis = new Label();
     private final TableView<GewichtZeile> tabelle = new TableView<>();
     private final VBox links = new VBox(12);
-    /** Runde 12 (R11-6): Zeitraum des Diagramms, Standard Woche. */
+    /** Zeitraum des Diagramms, Standard Woche. */
     private final javafx.scene.control.ComboBox<de.studienplaner.service.GewichtZeitraum> zeitraum = new javafx.scene.control.ComboBox<>();
     private Formularbausteine.GrundKnopf speichern;
     private Long bearbeitet;
@@ -120,7 +120,7 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
                 if (e.getClickCount() == 2 && !z.isEmpty()) {
                     bearbeiten(z.getItem());
                 } else if (e.getClickCount() == 1 && !z.isEmpty() && !Formularbausteine.aufKnopf(e.getTarget())) {
-                    var zeile = z.getItem(); // Runde 13c (Master-Detail): ein einfacher Klick lädt, wenn schon ein Eintrag im Formular steht
+                    var zeile = z.getItem(); // (Master-Detail): ein einfacher Klick lädt, wenn schon ein Eintrag im Formular steht
                     if (FormularAuswahl.einzelklickLaden(bearbeitet, zeile.id(), hatAenderungen(), this::verlassenErlaubt)) {
                         bearbeiten(zeile);
                     }
@@ -240,7 +240,7 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
         stat.add(new String[] {Sprache.t("Aktuell", "Current"), LebenRechnung.zahl(s.aktuell(), 1) + " kg"});
         stat.add(LebenBausteine.veraenderung(Sprache.t("Veränderung 7 Tage", "Change 7 days"), s.veraenderung7(), "kg"));
         stat.add(LebenBausteine.veraenderung(Sprache.t("Veränderung 30 Tage", "Change 30 days"), s.veraenderung30(), "kg"));
-        // Runde 12 (R11-6): nur der gewählte Zeitraum bis heute; das Mittel 7 Tage rechnet weiter mit allen Einträgen
+        // Nur der gewählte Zeitraum bis heute; das Mittel 7 Tage rechnet weiter mit allen Einträgen
         de.studienplaner.service.GewichtZeitraum z = zeitraum.getValue();
         LocalDate heute = dienst.heute();
         List<LebenRechnung.Gewicht> gezeigt = z.im(liste, heute);

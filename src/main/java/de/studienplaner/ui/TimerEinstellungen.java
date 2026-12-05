@@ -16,7 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Runde 15: das kleine Fenster hinter dem Zahnrad im Lern-Timer: Fokus, kurze Pause, lange Pause, Runden bis zur langen Pause und Tagesziel.
+ * Das kleine Fenster hinter dem Zahnrad im Lern-Timer: Fokus, kurze Pause, lange Pause, Runden bis zur langen Pause und Tagesziel.
  * Es sind dieselben Optionen wie in den Einstellungen ({@link LernTimerService#TIMER_OPTIONEN}); gespeichert wird über den Dienst.
  */
 final class TimerEinstellungen {

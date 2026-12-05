@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Übernimmt beim Start die Korrekturen aus Runde 13 (Tabelle {@code stundenkonto_korrektur}) einmalig als Buchungen mit dem
+ * Übernimmt beim Start die Korrekturen (Tabelle {@code stundenkonto_korrektur}) einmalig als Buchungen mit dem
  * Grund "Sonstiges" am ersten Tag des Monats (Tabelle {@code stundenkonto_buchung}). Idempotent: Jede übernommene Zeile
  * bekommt in der Spalte {@code uebernommen} eine Markierung und wird nie ein zweites Mal übernommen, auch nicht, wenn der
  * Nutzer die Buchung später löscht. Die alten Zeilen werden nicht gelöscht oder verändert (außer der Markierung).

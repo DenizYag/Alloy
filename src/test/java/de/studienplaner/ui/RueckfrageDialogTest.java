@@ -15,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 13c: die eine Rückfrage (Frage als Titel, höchstens drei Punkte, Kernzahl als Badge, Gefahr-Knopf), lesbar im dunklen Design. */
+/** Die eine Rückfrage (Frage als Titel, höchstens drei Punkte, Kernzahl als Badge, Gefahr-Knopf), lesbar im dunklen Design. */
 @org.junit.jupiter.api.Tag("ui")
 class RueckfrageDialogTest {
 

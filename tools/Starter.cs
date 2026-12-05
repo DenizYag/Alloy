@@ -1,4 +1,4 @@
-// Runde 10: Startdatei "Alloy.exe" im Hauptordner. Startet die gebaute App (app\studienplaner.jar) mit javaw, ohne Konsolenfenster.
+// Startdatei "Alloy.exe" im Hauptordner. Startet die gebaute App (app\studienplaner.jar) mit javaw, ohne Konsolenfenster.
 // Arbeitsordner ist der Ordner der exe: so nutzt die App dieselbe Datenbank (data\) wie beim Start aus IntelliJ.
 // Bauen: tools\exe-bauen.cmd (Maven-Paket, JAR nach app\, diese Datei mit dem csc von Windows übersetzen).
 using System;
@@ -13,7 +13,7 @@ static class Starter
     static void Main()
     {
         string ordner = AppDomain.CurrentDomain.BaseDirectory;
-        // Runde 12: das gebaute Programm Alloy\Alloy.exe (jpackage) startet Java im eigenen Prozess; der Task-Manager zeigt "Alloy".
+        // Das gebaute Programm Alloy\Alloy.exe (jpackage) startet Java im eigenen Prozess; der Task-Manager zeigt "Alloy".
         string programm = Path.Combine(ordner, "Alloy", "Alloy.exe");
         if (File.Exists(programm))
         {
@@ -32,7 +32,7 @@ static class Starter
             MessageBox.Show("Kein Java 21 gefunden. Bitte Java 21 installieren oder JAVA_HOME setzen.", "Alloy");
             return;
         }
-        // Runde 11: schneller Start: Klassenarchiv (falls gebaut; passt es nicht, startet Java ohne), schneller Compiler,
+        // Schneller Start: Klassenarchiv (falls gebaut; passt es nicht, startet Java ohne), schneller Compiler,
         // Repositories erst bei Bedarf. Etwa 4 statt 9 Sekunden.
         string archiv = Path.Combine(ordner, "app", "alloy.jsa");
         string schnell = (File.Exists(archiv) ? "-XX:SharedArchiveFile=\"" + archiv + "\" -Xshare:auto " : "")

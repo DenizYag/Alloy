@@ -16,7 +16,7 @@ import java.time.LocalDate;
  * Die Profil-Nummer ist keine Verknüpfung (wie bei {@link Einstellung}); der StudiengangService löscht die Zeilen mit dem Profil.
  */
 @Entity
-@Table(name = "training_satz", indexes = @Index(name = "ix_training_satz_profil", columnList = "studiengang_id")) // P5: jede Seite liest nach Profil
+@Table(name = "training_satz", indexes = @Index(name = "ix_training_satz_profil", columnList = "studiengang_id")) // Jede Seite liest nach Profil
 public class TrainingSatz {
 
     @Id
@@ -44,7 +44,7 @@ public class TrainingSatz {
     @Column(name = "schluessel", nullable = false, length = 300)
     private String schluessel;
 
-    /** Runde 6: Dauer der ganzen Einheit dieses Tages in Minuten, wenn beim Eintragen angegeben (nullable, additiv). */
+    /** Dauer der ganzen Einheit dieses Tages in Minuten, wenn beim Eintragen angegeben (nullable, additiv). */
     @Column(name = "dauer_min")
     private Integer dauerMin;
 

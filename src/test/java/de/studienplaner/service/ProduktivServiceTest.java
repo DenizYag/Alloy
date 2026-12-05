@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Block G über dieselben Dienst-Methoden wie die Oberfläche, mit dem Beispielprofil (erfundene Daten), Heute Fr 13.11.2026 10:00:
+ * Über dieselben Dienst-Methoden wie die Oberfläche, mit dem Beispielprofil (erfundene Daten), Heute Fr 13.11.2026 10:00:
  * To-dos (fällig in der Heute-Box), Notizen mit Suche, Lern-Timer mit offener Sache und „Fertig“, „Lernzeit“ mit Modul, Absturz-Wiederherstellung,
  * Profil löschen nimmt To-dos und Notizen mit.
  */
@@ -122,7 +122,7 @@ class ProduktivServiceTest {
         assertThat(timer.timer()).isEmpty();
     }
 
-    /** Runde 15: jede offene Sache trägt ihr Modul (wie ihr Name zeigt) und startet ohne Modulwahl. */
+    /** Jede offene Sache trägt ihr Modul (wie ihr Name zeigt) und startet ohne Modulwahl. */
     @Test
     void jedeOffeneSacheTraegtIhrModulUndStartet() {
         List<LernTimerService.OffeneSache> offen = timer.offeneSachen(profil);
@@ -137,7 +137,7 @@ class ProduktivServiceTest {
     }
 
     /**
-     * Runde 15 (bewusst geändert: früher „Wähle ein Modul.“): freie Lernzeit und eine Aufgabe ohne Modul starten; gespeichert wird die Zeit als
+     * (bewusst geändert: früher „Wähle ein Modul.“): freie Lernzeit und eine Aufgabe ohne Modul starten; gespeichert wird die Zeit als
      * „Lernzeit“ im Kalender und zählt im Tagesziel mit.
      */
     @Test

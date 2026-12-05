@@ -376,7 +376,7 @@ public final class TippText {
                     "Schau auf die Monatsbalken, um Trends zu sehen; die Ursachen findest du in den [Einsätzen|ARBEIT_EINSAETZE]."),
             t("KONTO_MINUS", Navigationsziel.ARBEIT_STUNDENKONTO,
                     "Minusstunden kürzen das Gehalt nicht; die Berechnung stellst du im [Job-Profil|ARBEIT_JOBPROFILE] ein."),
-            // Runde 15b: Bereichs-Übersichten
+            // Bereichs-Übersichten
             t("STUDIUM_UEB_KACHELN", Navigationsziel.STUDIUM_UEBERSICHT,
                     "Klicke eine Kachel an, dann öffnet sich die Seite; mit den [Modulen|MODULE] fängst du an."),
             t("STUDIUM_UEB_KLAUSUR", Navigationsziel.STUDIUM_UEBERSICHT,
@@ -395,14 +395,14 @@ public final class TippText {
                     "Lege zuerst ein [Job-Profil|ARBEIT_JOBPROFILE] an, dann rechnet die App Lohn und Stunden."),
             t("ARBEIT_UEB_KONTO", Navigationsziel.ARBEIT_UEBERSICHT,
                     "Öffne das [Stundenkonto|ARBEIT_STUNDENKONTO], um Plus- und Minusstunden je Monat zu sehen."),
-            // Runde 15: Karriere
+            // Karriere
             t("BEWERBUNG_FRIST", Navigationsziel.BEWERBUNGEN,
                     "Trag die Frist einer Stelle auf der Merkliste ein, dann steht sie im [Kalender|KALENDER]."),
             t("BEWERBUNG_WEITER", Navigationsziel.BEWERBUNGEN,
                     "Klicke › an einer Karte, dann rückt die Bewerbung weiter; Notizen zur Stelle schreibst du in die [Notizen|NOTIZEN]."),
             t("BEWERBUNG_GESPRAECH", Navigationsziel.BEWERBUNGEN,
                     "Trag den Gesprächstermin mit Uhrzeit ein, dann plant der [Kalender|KALENDER] ihn ein."),
-            // Runde 15: Ziele und Gewohnheiten, Dein Jahr
+            // Ziele und Gewohnheiten, Dein Jahr
             t("ZIELE_GEWOHNHEIT", Navigationsziel.ZIELE,
                     "Wähle bei einer Gewohnheit nur Tage, die du schaffst; plane sie neben deinen Terminen im [Kalender|KALENDER]."),
             t("ZIELE_TEILSCHRITT", Navigationsziel.ZIELE,
@@ -482,7 +482,7 @@ public final class TippText {
             t("ALLE_WARNUNG", null,
                     "Suche das ⚠ in der ersten Spalte, es nennt den Grund; offene Warnungen siehst du in der [Klausurübersicht|KLAUSUREN]."));
 
-    /** Runde 15: Tipps zu den Tastenkürzeln kommen öfter (so oft je Durchgang wie ihr Gewicht). */
+    /** Tipps zu den Tastenkürzeln kommen öfter (so oft je Durchgang wie ihr Gewicht). */
     public static final int GEWICHT_KUERZEL = 3;
 
     /** Wie oft ein Tipp in einem Durchgang der Diashow vorkommt (Standard 1). */

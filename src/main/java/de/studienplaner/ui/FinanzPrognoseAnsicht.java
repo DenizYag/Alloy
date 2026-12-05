@@ -31,7 +31,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Finanz-Prognose (Seite Finanzen), eine Ansicht für zwei Reiter: „Kredite“ und „Vermögensaufbau“. Seit Runde 5 knapp: oben drei Kacheln mit
+ * Finanz-Prognose (Seite Finanzen), eine Ansicht für zwei Reiter: „Kredite“ und „Vermögensaufbau“. Inzwischen knapp: oben drei Kacheln mit
  * der Antwort, beim Zusatzbetrag ein grüner Satz (was er bringt), „So rechnet die App“ nur auf Klick, ein Diagramm mit Zeiger. Rechts
  * „＋ Kredit/Sparplan anlegen“ zum Aufklappen; darunter Wunschtermin (Monat und Jahr) bzw. „Infos zu deiner Situation“. Im Vermögensaufbau wählt
  * man den Zeitraum (1 bis 40 Jahre); das Diagramm zeigt Vermögen und Eingezahltes, der Abstand ist der Ertrag. Alle Zahlen kommen aus
@@ -54,7 +54,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
     private final TextField name = new TextField();
     private final TextField betrag = new TextField();
     private final TextField start = new TextField();
-    /** Runde 15 (13): bis wann das Sparziel erreicht sein soll (optional). */
+    /** Bis wann das Sparziel erreicht sein soll (optional). */
     private final javafx.scene.control.DatePicker zielDatum = new javafx.scene.control.DatePicker();
     private final TextField zins = new TextField();
     private final TextField monatlich = new TextField();
@@ -75,14 +75,14 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
     private final Label zielText = new Label();
     private final VBox zielBox = new VBox(6);
     private final VBox tippBox = new VBox(6);
-    /** Runde 7: hat jeder gewählte Sparplan ein erreichbares Ziel? (dann ist „Zielbetrag erreicht“ wählbar) */
+    /** Hat jeder gewählte Sparplan ein erreichbares Ziel? (dann ist „Zielbetrag erreicht“ wählbar) */
     private boolean zielMoeglich;
     private boolean horizontLaedt;
-    /** Runde 6: für welche Kredite gerechnet wird (alle oder einer) und die Empfehlung aus den Kontodaten dazu. */
+    /** Für welche Kredite gerechnet wird (alle oder einer) und die Empfehlung aus den Kontodaten dazu. */
     private final javafx.scene.control.ComboBox<String> kreditWahl = new javafx.scene.control.ComboBox<>();
     static final String ALLE_KREDITE = Sprache.t("Alle Kredite", "All loans");
     private final VBox empfehlungBox = new VBox(6);
-    /** Runde 6, Vermögensaufbau: welche Sparpläne gerechnet werden und welches Girokonto „Infos zu deiner Situation“ nimmt. */
+    /** Vermögensaufbau: welche Sparpläne gerechnet werden und welches Girokonto „Infos zu deiner Situation“ nimmt. */
     private final javafx.scene.control.ComboBox<String> planWahl = new javafx.scene.control.ComboBox<>();
     private final javafx.scene.control.ComboBox<String> kontoWahl = new javafx.scene.control.ComboBox<>();
     static final String ALLE_PLAENE = Sprache.t("Alle Sparpläne", "All savings plans");
@@ -104,7 +104,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         if (!kredit) {
             hinweis.setText(HINWEIS_SPAREN);
         } else {
-            dienst.bafoegDarlehenText(profilId).ifPresent(t -> hinweis.setText(HINWEIS + " " + t)); // Runde 10 (4.6)
+            dienst.bafoegDarlehenText(profilId).ifPresent(t -> hinweis.setText(HINWEIS + " " + t)); // (4.6)
         }
         setTop(LebenBausteine.kopf(kredit ? Sprache.t("Kredite", "Loans") : Sprache.t("Vermögensaufbau", "Wealth building"), hinweis));
         setCenter(links);
@@ -140,7 +140,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         }
         kaufkosten.setPromptText("0");
         laufend.setPromptText("0");
-        // Runde 8: Geldfelder zeigen beim Verlassen „10.000,00“
+        // Geldfelder zeigen beim Verlassen „10.000,00“
         List.of(betrag, start, monatlich, kaufkosten, extra, frueher).forEach(Formularbausteine::geldFeld);
         live.setWrapText(true);
         live.getStyleClass().add("leben-wert");
@@ -182,7 +182,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         box.getChildren().addAll(live, knoepfe);
         spalte = new Klappspalte(kredit ? Sprache.t("Kredit anlegen", "Add loan") : Sprache.t("Sparplan anlegen", "Add savings plan"), box);
         if (kredit) {
-            spalte.abschnitt(Sprache.t("Empfehlung", "Recommendation"), empfehlungBox, false); // Runde 7: Wunschtermin gleich darunter, nicht am unteren Rand
+            spalte.abschnitt(Sprache.t("Empfehlung", "Recommendation"), empfehlungBox, false); // Wunschtermin gleich darunter, nicht am unteren Rand
             spalte.abschnitt(Sprache.t("Wunschtermin", "Target date"), zielBox, false); // „Schuldenfrei bis“ füllt krediteZeigen, sobald es Kredite gibt
         } else {
             // die Hinweise aus deinen Zahlen: groß, solange das Formular zu ist; sie scrollen in sich (nichts wird abgeschnitten)
@@ -201,7 +201,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
     private Ablagefeld depotFeld;
 
     /**
-     * Zwei Felder nebeneinander, genau gleich breit (spart Höhe in der rechten Spalte). Runde 8: ein Raster mit zwei Spalten zu je 50 %
+     * Zwei Felder nebeneinander, genau gleich breit (spart Höhe in der rechten Spalte). Ein Raster mit zwei Spalten zu je 50 %
      * statt einer HBox, damit die zweite Spalte („Rendite“) in jedem Paar an derselben Stelle beginnt, egal wie lang die Beschriftung ist.
      */
     private static javafx.scene.layout.GridPane paar(Node links, Node rechts) {
@@ -239,7 +239,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
             de.studienplaner.service.DepotImport.Ergebnis e = de.studienplaner.service.DepotImport.lesen(
                     de.studienplaner.service.NotizDatei.text(java.nio.file.Files.readAllBytes(datei.toPath())));
             boolean neu = dienst.depotUebernehmen(profilId, e);
-            // P6: die Meldung nennt keine Beträge (Finanzdaten); sie stehen in der Seite
+            // Die Meldung nennt keine Beträge (Finanzdaten); sie stehen in der Seite
             Statusband.zeigen(MeldungBox.Typ.ERFOLG, Sprache.englisch()
                     ? "Savings plan “" + LebenService.DEPOT_PLAN + "” " + (neu ? "created" : "updated") + " (" + e.kaeufe() + " purchases)."
                     : "Sparplan „" + LebenService.DEPOT_PLAN + "“ " + (neu ? "angelegt" : "aktualisiert") + " ("
@@ -349,7 +349,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
             box.getChildren().add(Formularbausteine.grauerText(Sprache.t("Gerade nichts. Mit Kontoauszügen und Krediten werden die Hinweise genauer.",
                     "Nothing right now. With account statements and loans the hints get more precise.")));
         }
-        // Runde 7: ein Stil für alle; die Wichtigkeit zeigen die Zeichen (!!, !, i), nicht die Farbe. Runde 8: dieselben runden Zeichen wie in
+        // Ein Stil für alle; die Wichtigkeit zeigen die Zeichen (!!, !, i), nicht die Farbe. Dieselben runden Zeichen wie in
         // „Auf einen Blick“ (das kleine „ℹ“ war schwer zu erkennen)
         for (VermoegenTipps.Tipp t : tipps) {
             Label zeichen = new Label(t.zeichen());
@@ -621,7 +621,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         pruefen();
     }
 
-    /** Runde 7: mit Tausenderpunkt („10.000,00“); {@link #zahl} liest das wieder. */
+    /** Mit Tausenderpunkt („10.000,00“); {@link #zahl} liest das wieder. */
     private static String feld(double wert) {
         return LebenRechnung.euro(java.math.BigDecimal.valueOf(wert).setScale(2, java.math.RoundingMode.HALF_UP), false).replace(" €", "").strip();
     }
@@ -760,7 +760,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
             leer.setWrapText(true);
             satz.getChildren().add(leer);
         } else {
-            // Runde 9 (E1): Ergebnis zuerst, je Aussage eine Zeile, Zahlen hervorgehoben; der Monat ohne Zusatz rot (dazu das Wort „erst“)
+            // Ergebnis zuerst, je Aussage eine Zeile, Zahlen hervorgehoben; der Monat ohne Zusatz rot (dazu das Wort „erst“)
             List<List<String>> satzZeilen = FinanzPrognose.extraZeilen(ohne, mit, zusatz, heute);
             for (int z = 0; z < satzZeilen.size(); z++) {
                 javafx.scene.text.TextFlow zeile = new javafx.scene.text.TextFlow();
@@ -800,7 +800,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
                     punkte(mit.verlauf(), heute, achsenEnde));
         }
         javafx.scene.chart.LineChart<Number, Number> verlauf = LebenBausteine.linien(Sprache.t("Restschuld (€)", "Remaining debt (€)"), linien, false);
-        // Runde 7: ein Satz je Punkt mit Monat und Jahr („Mai 2034: 1.529,40 € Restschuld“) statt nur dem Jahr
+        // Ein Satz je Punkt mit Monat und Jahr („Mai 2034: 1.529,40 € Restschuld“) statt nur dem Jahr
         List<Map<LocalDate, Double>> werteJeLinie = new ArrayList<>(linien.values());
         for (int i = 0; i < werteJeLinie.size(); i++) {
             Map<LocalDate, Double> werte = werteJeLinie.get(i);
@@ -810,7 +810,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         verlauf.setLegendVisible(false); // eigene Legende darüber, die nie verschwindet
         Node legende = LebenBausteine.legende(Sprache.t("Restschuld aller Kredite zusammen:", "Remaining debt of all loans combined:"), new ArrayList<>(linien.keySet()));
         VBox.setVgrow(verlauf, Priority.ALWAYS);
-        verlauf.setMinHeight(90); // Runde 8: Platz für die zweite Zeile im grünen Feld
+        verlauf.setMinHeight(90); // Platz für die zweite Zeile im grünen Feld
         verlauf.setPrefHeight(200);
         Node ziel = schuldenfreiBis(alleZeilen);
         HBox wahlZeile = new HBox(8, Formularbausteine.beschriftung(Sprache.t("Rechnen für", "Calculate for")), kreditWahl);
@@ -925,7 +925,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
                     neuLaden();
                 }
             });
-            // Runde 7: „Zielbetrag erreicht“ ist grau, solange nicht jeder gewählte Sparplan ein erreichbares Ziel hat
+            // „Zielbetrag erreicht“ ist grau, solange nicht jeder gewählte Sparplan ein erreichbares Ziel hat
             horizont.setCellFactory(l -> new javafx.scene.control.ListCell<>() {
                 @Override
                 protected void updateItem(FinanzPrognose.Horizont h, boolean leer) {
@@ -935,7 +935,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
                 }
             });
         }
-        // Runde 7: mit Ziel zeigt die Seite von selbst, wann es erreicht ist; ohne Ziel gibt es die Wahl nicht
+        // Mit Ziel zeigt die Seite von selbst, wann es erreicht ist; ohne Ziel gibt es die Wahl nicht
         java.util.OptionalInt bisZiel = FinanzPrognose.monateBisZiel(plaene);
         horizontLaedt = true;
         if (bisZiel.isPresent() && !zielMoeglich) {
@@ -968,7 +968,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
                     Sprache.englisch() ? "▲ of which " + FinanzPrognose.euro(ende.ertrag()) + " return"
                     : "▲ davon " + FinanzPrognose.euro(ende.ertrag()) + " Ertrag", "leben-plus"));
         }
-        // Runde 9 (A3): Punkte wie bei den Krediten auf den Achsenstrichen, dazu Start und Ende (dieselbe Stelle: punkte)
+        // Punkte wie bei den Krediten auf den Achsenstrichen, dazu Start und Ende (dieselbe Stelle: punkte)
         List<FinanzPrognose.Stand> monatlich = FinanzPrognose.verlaufMonatlich(plaene, ende.monat());
         Map<String, Map<LocalDate, Double>> linien = vermoegenLinien(plaene, ende.monat(), heute);
         Map<LocalDate, FinanzPrognose.Stand> jeTag = new LinkedHashMap<>();
@@ -976,7 +976,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         for (LocalDate tag : linien.get(VERMOEGEN).keySet()) {
             jeTag.put(tag, monatlich.get((int) java.time.temporal.ChronoUnit.MONTHS.between(start, java.time.YearMonth.from(tag))));
         }
-        // Runde 7: das Ziel als gerade Linie (ohne Punkte), wenn es eines gibt
+        // Das Ziel als gerade Linie (ohne Punkte), wenn es eines gibt
         if (bisZiel.isPresent()) { // nur wenn jeder gewählte Plan ein Ziel hat, sonst wäre die Summe irreführend
             Map<LocalDate, Double> ziel = new LinkedHashMap<>();
             ziel.put(heute.plusMonths(verlaufDaten.get(0).monat()), zielSumme);
@@ -984,7 +984,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
             linien.put(Sprache.t("Ziel", "Goal"), ziel);
         }
         javafx.scene.chart.LineChart<Number, Number> verlauf = LebenBausteine.linien("€", linien, true);
-        verlauf.getStyleClass().add("vermoegen-diagramm"); // Neon-Rot für „Vermögen“ (Linie und Punkte, siehe CSS); Runde 8: „Eingezahlt“ gestrichelt, ohne Rendite liegt sie sonst genau auf „Vermögen“
+        verlauf.getStyleClass().add("vermoegen-diagramm"); // Neon-Rot für „Vermögen“ (Linie und Punkte, siehe CSS); „Eingezahlt“ gestrichelt, ohne Rendite liegt sie sonst genau auf „Vermögen“
         verlauf.setLegendVisible(false);
         // der aktuelle Zeitraum nach der Achse: bis 1 Jahr der laufende Monat, sonst das laufende Jahr
         JetztMarke.zeitraum(verlauf, heute.withDayOfMonth(1), heute.withDayOfMonth(heute.lengthOfMonth()));
@@ -1025,7 +1025,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
      * sie 0 erreicht); danach gibt es keine Punkte mehr.
      */
 
-    /** Runde 9: die Linien „Vermögen“ und „Eingezahlt“ mit denselben Punkten wie die Restschuld ({@link #punkte}). */
+    /** Die Linien „Vermögen“ und „Eingezahlt“ mit denselben Punkten wie die Restschuld ({@link #punkte}). */
     static Map<String, Map<LocalDate, Double>> vermoegenLinien(List<FinanzPrognose.Sparplan> plaene, int monate, LocalDate heute) {
         List<FinanzPrognose.Stand> monatlich = FinanzPrognose.verlaufMonatlich(plaene, monate);
         LocalDate ende = heute.plusMonths(monate);
@@ -1036,7 +1036,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
     }
 
     static Map<LocalDate, Double> punkte(List<Double> monatlich, LocalDate heute, LocalDate achsenEnde) {
-        // Runde 8: Punkte auf den Strichen der Achse (Monats- oder Jahresanfang) statt an „heute + n Monate“, dazu Start und Ende.
+        // Punkte auf den Strichen der Achse (Monats- oder Jahresanfang) statt an „heute + n Monate“, dazu Start und Ende.
         // achsenEnde = Ende der längsten Linie: beide Linien nutzen dieselben Striche.
         Map<LocalDate, Double> punkte = new LinkedHashMap<>();
         LocalDate ende = heute.plusMonths(monatlich.size() - 1L);

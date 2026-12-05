@@ -11,7 +11,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Testruhe (Block C2, F8): Fenster der UI-Tests erscheinen nicht auf dem Bildschirm, sondern weit links oben außerhalb (-32000, -32000) und hinter allen
+ * Testruhe: Fenster der UI-Tests erscheinen nicht auf dem Bildschirm, sondern weit links oben außerhalb (-32000, -32000) und hinter allen
  * anderen. ZUSCHALTBAR, Standard AUS: Nur mit {@code -Dtestruhe=an} tut die Erweiterung etwas ({@code mvn test -Dtestruhe=an}); ohne den Schalter kehrt sie sofort
  * zurück, die Suite wird nicht langsamer. Geladen wird sie für alle Tests über {@code META-INF/services} (junit-platform.properties: autodetection).
  * Sie ändert nichts an der Größe oder am Inhalt eines Fensters; es gibt keine Maus- oder Tastaturereignisse.

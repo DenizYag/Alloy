@@ -20,7 +20,7 @@ import java.time.LocalDate;
  * Die Profil-Nummer ist keine Verknüpfung (wie bei {@link Einstellung}); der StudiengangService löscht die Zeilen mit dem Profil.
  */
 @Entity
-@Table(name = "finanz_eintrag", indexes = @Index(name = "ix_finanz_eintrag_profil", columnList = "studiengang_id")) // P5: jede Seite liest nach Profil
+@Table(name = "finanz_eintrag", indexes = @Index(name = "ix_finanz_eintrag_profil", columnList = "studiengang_id")) // Jede Seite liest nach Profil
 public class FinanzEintrag {
 
     @Id
@@ -48,7 +48,7 @@ public class FinanzEintrag {
     @Column(name = "monatlich", nullable = false)
     private boolean monatlich;
 
-    /** P7: „Läuft bis“ einer monatlichen Buchung: letzter Monat, in dem sie noch zählt (inklusive, der Tag zählt nicht); null = ohne Ende. */
+    /** „Läuft bis“ einer monatlichen Buchung: letzter Monat, in dem sie noch zählt (inklusive, der Tag zählt nicht); null = ohne Ende. */
     @Column(name = "monatlich_bis")
     private LocalDate monatlichBis;
 
@@ -60,25 +60,25 @@ public class FinanzEintrag {
     @Column(name = "import_schluessel", length = 120)
     private String importSchluessel;
 
-    /** Runde 7: gehört zu den Fixkosten (Haken „Fix“); null = nein (ältere Zeilen). */
+    /** Gehört zu den Fixkosten (Haken „Fix“); null = nein (ältere Zeilen). */
     @Column(name = "fix")
     private Boolean fix;
-    /** Runde 7: Name des Fixkosten-Bündels (z. B. „Katzenfutter“); null = keins. */
+    /** Name des Fixkosten-Bündels (z. B. „Katzenfutter“); null = keins. */
     @Column(name = "buendel", length = 60)
     private String buendel;
-    /** Runde 7: Rhythmus des Bündels (Name von FinanzMuster.Rhythmus, steht bei jeder Buchung des Bündels gleich); null = keins. */
+    /** Rhythmus des Bündels (Name von FinanzMuster.Rhythmus, steht bei jeder Buchung des Bündels gleich); null = keins. */
     @Column(name = "buendel_rhythmus", length = 30)
     private String buendelRhythmus;
-    /** Runde 9: Kategorie von Hand gesetzt (die App ändert sie nie automatisch, z. B. nicht zur Umbuchung); null = nein. */
+    /** Kategorie von Hand gesetzt (die App ändert sie nie automatisch, z. B. nicht zur Umbuchung); null = nein. */
     @Column(name = "kategorie_von_hand")
     private Boolean kategorieVonHand;
-    /** Runde 13b: das Job-Profil einer Lohn-Einnahme (Kategorie „Job“); null = keins. Keine Verknüpfung (wie die Profil-Nummer). */
+    /** Das Job-Profil einer Lohn-Einnahme (Kategorie „Job“); null = keins. Keine Verknüpfung (wie die Profil-Nummer). */
     @Column(name = "job_id")
     private Long jobId;
-    /** Runde 13b: Lohn-Abgleich erledigt (übernommen oder „Gehört nicht dazu“); null = noch offen. */
+    /** Lohn-Abgleich erledigt (übernommen oder „Gehört nicht dazu“); null = noch offen. */
     @Column(name = "lohn_abgeglichen")
     private Boolean lohnAbgeglichen;
-    /** Runde 15 (12): Vertrag einer monatlichen Buchung (Beginn, Monate Mindestlaufzeit, Kündigungsfrist, Verlängerung); Laufzeit null = kein Vertrag. */
+    /** Vertrag einer monatlichen Buchung (Beginn, Monate Mindestlaufzeit, Kündigungsfrist, Verlängerung); Laufzeit null = kein Vertrag. */
     @Column(name = "vertrag_beginn")
     private LocalDate vertragBeginn;
     @Column(name = "vertrag_laufzeit")
@@ -87,7 +87,7 @@ public class FinanzEintrag {
     private Integer vertragFrist;
     @Column(name = "vertrag_verlaengerung")
     private Integer vertragVerlaengerung;
-    /** Runde 17: Vertrag aus dem Vertragsfenster; Kündigung null = alte Form oben (Monate) oder kein Vertrag. Mindestlaufzeit null = jederzeit. */
+    /** Vertrag aus dem Vertragsfenster; Kündigung null = alte Form oben (Monate) oder kein Vertrag. Mindestlaufzeit null = jederzeit. */
     @Column(name = "vertrag_mindest_bis")
     private LocalDate vertragMindestBis;
     @Enumerated(EnumType.STRING)
@@ -98,7 +98,7 @@ public class FinanzEintrag {
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "vertrag_danach", length = 50)
     private VertragDanach vertragDanach;
-    /** Runde 17: Rhythmus der Zahlung (Name von FinanzMuster.Rhythmus) und Betrag je Zahlung; null = monatlich. Die Buchung trägt den Monatsanteil. */
+    /** Rhythmus der Zahlung (Name von FinanzMuster.Rhythmus) und Betrag je Zahlung; null = monatlich. Die Buchung trägt den Monatsanteil. */
     @Column(name = "vertrag_rhythmus", length = 30)
     private String vertragRhythmus;
     @Column(name = "vertrag_zahlung", precision = 12, scale = 2)
@@ -156,12 +156,12 @@ public class FinanzEintrag {
     public String getVertragRhythmus() { return vertragRhythmus; }
     public BigDecimal getVertragZahlung() { return vertragZahlung; }
 
-    /** Runde 17: Vertrag in alter (Laufzeit in Monaten) oder neuer Form. */
+    /** Vertrag in alter (Laufzeit in Monaten) oder neuer Form. */
     public boolean isVertrag() {
         return vertragKuendigung != null || vertragLaufzeit != null;
     }
 
-    /** Runde 15 (alte Form): Laufzeit null entfernt den Vertrag (alle Werte leer); sonst gilt die alte Form, die neue wird leer. */
+    /** Laufzeit null entfernt den Vertrag (alle Werte leer); sonst gilt die alte Form, die neue wird leer. */
     public void setVertrag(LocalDate beginn, Integer laufzeit, Integer frist, Integer verlaengerung) {
         setVertragNeu(null, null, null, null, null, null);
         this.vertragBeginn = laufzeit == null ? null : beginn;
@@ -170,7 +170,7 @@ public class FinanzEintrag {
         this.vertragVerlaengerung = laufzeit == null ? null : verlaengerung;
     }
 
-    /** Runde 17 (neue Form, Vertragsfenster): Kündigung null entfernt den Vertrag; die alte Form wird immer leer (eine Wahrheit). */
+    /** Kündigung null entfernt den Vertrag; die alte Form wird immer leer (eine Wahrheit). */
     public void setVertragNeu(LocalDate beginn, LocalDate mindestBis, VertragKuendigung kuendigung, VertragDanach danach, String rhythmus,
                               BigDecimal zahlung) {
         boolean an = kuendigung != null;

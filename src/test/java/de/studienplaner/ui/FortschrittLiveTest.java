@@ -56,7 +56,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Lernfortschritt live (Fix-Runde 2): Ein Haken in der Karte "Heute" oder im Kalender rechnet die Box "Lernfortschritt", den Reiter "Heute", die Spalte
+ * Lernfortschritt live: Ein Haken in der Karte "Heute" oder im Kalender rechnet die Box "Lernfortschritt", den Reiter "Heute", die Spalte
  * "Bilanz" und "x von n" im Materialplan sofort neu, ohne Seitenwechsel. Dazu die Zählung von "Heute: x von y" (Lerneinheit und Übungsblatt), der Knopf
  * "Überfälliges nachholen" in der Karte und der Link "Nachholen ›" in der Box bei 1280 x 820. Simulierte Mausklicks, erfundene Daten, bewegliche Uhr.
  */
@@ -160,7 +160,7 @@ class FortschrittLiveTest {
         final KachelSymbole symboleKalender = new KachelSymbole(kalender, jobService); // der Kalender hat eigene Symbole
         final AtomicInteger nachholenAufrufe = new AtomicInteger();
         final TagesBox karte;
-        final SemesterBox box; // Runde 13 (P4): die Box „Lernfortschritt“ ist jetzt der Lernplan-Teil der Box „Dieses Semester“
+        final SemesterBox box; // Die Box „Lernfortschritt“ ist jetzt der Lernplan-Teil der Box „Dieses Semester“
         final LernplanHeuteAnsicht reiter;
         final BorderPane wurzel = new BorderPane();
         final Scene szene;
@@ -169,7 +169,7 @@ class FortschrittLiveTest {
             Runnable oeffnen = nachholenAufrufe::incrementAndGet; // dieselbe Vorschau für Knopf und Link (hier gezählt statt geöffnet)
             karte = new TagesBox(kalender, profilId, tag -> { }, termin -> { }, symboleKarte);
             karte.nachholenSetzen(() -> nachholen.ueberfaellige(profilId).size(), oeffnen);
-            box = new SemesterBox(studiengangService, nachholen, profilId, () -> { }, () -> { }, p -> { }); // Runde 13 (P4)
+            box = new SemesterBox(studiengangService, nachholen, profilId, () -> { }, () -> { }, p -> { });
             reiter = new LernplanHeuteAnsicht(nachholen, profilId, () -> kalender.heute(), () -> null);
             symboleKalender.nachAenderung(() -> { });
             VBox rechts = new VBox(12, karte, box);
@@ -358,7 +358,7 @@ class FortschrittLiveTest {
                 javafx.scene.control.Button knopf = a.karte.nachholenKnopfFuerTest();
                 assertThat(knopf.isVisible()).as("Knopf in der Karte Heute").isTrue();
                 assertThat(knopf.getText()).isEqualTo("Überfälliges nachholen");
-                // Runde 13 (P4): Überfälliges steht im Menü nur noch EINMAL (Karte „Heute“); die Box „Dieses Semester“ hat weder Zahl noch Link.
+                // Überfälliges steht im Menü nur noch EINMAL (Karte „Heute“); die Box „Dieses Semester“ hat weder Zahl noch Link.
                 assertThat(a.box.linkFuerTest(LernHeuteText.NACHHOLEN_LINK)).as("kein Link in der Box").isNull();
                 assertThat(a.box.texteFuerTest()).noneMatch(t -> t.startsWith("⚠"));
 
@@ -374,9 +374,9 @@ class FortschrittLiveTest {
                 assertThat(knopf.getStyle()).as("kein setStyle").isEmpty();
                 javafx.scene.Node liste = a.karte.lookup(".tagesbox-bildlauf");
                 assertThat(knopfB.getMinY() - liste.localToScene(liste.getBoundsInLocal()).getMaxY())
-                        .as("Runde 15: mindestens 8 px Luft über „Überfälliges nachholen“").isGreaterThanOrEqualTo(8);
+                        .as("Mindestens 8 px Luft über „Überfälliges nachholen“").isGreaterThanOrEqualTo(8);
 
-                // Runde 13 (P4): nur noch der Knopf öffnet die Vorschau (der Link in der Box ist weg).
+                // Nur noch der Knopf öffnet die Vorschau (der Link in der Box ist weg).
                 knopf.fire();
                 assertThat(a.nachholenAufrufe.get()).isEqualTo(1);
 
@@ -386,7 +386,7 @@ class FortschrittLiveTest {
                         .filter(z -> z.termin().eintragId().equals(alt.eintragId())).findFirst().orElseThrow();
                 klick(a.symboleKalender.fuer(zeile.termin(), "#424242", 16));
                 a.layout();
-                assertThat(nachholen.ueberfaellige(p.getId())).hasSize(ueberfaellig - 1); // Runde 13 (P4): statt der Zahl in der Box
+                assertThat(nachholen.ueberfaellige(p.getId())).hasSize(ueberfaellig - 1); // Statt der Zahl in der Box
                 assertThat(a.reiter.tabelleFuerTest().getItems()).as("Reiter Heute: Liste der Überfälligen").hasSize(ueberfaellig - 1);
             } finally {
                 a.abbauen();
@@ -403,7 +403,7 @@ class FortschrittLiveTest {
             try {
                 assertThat(a.karte.nachholenKnopfFuerTest().isVisible()).isFalse();
                 assertThat(a.karte.nachholenKnopfFuerTest().isManaged()).isFalse();
-                assertThat(a.box.linkFuerTest(LernHeuteText.NACHHOLEN_LINK)).isNull(); // Runde 13 (P4): neue Box
+                assertThat(a.box.linkFuerTest(LernHeuteText.NACHHOLEN_LINK)).isNull(); // Neue Box
                 assertThat(a.box.texteFuerTest()).noneMatch(t -> t.startsWith("⚠"));
             } finally {
                 a.abbauen();

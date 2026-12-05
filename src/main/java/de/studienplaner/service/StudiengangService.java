@@ -50,7 +50,7 @@ public class StudiengangService {
     private final de.studienplaner.repository.LernplanModulRepository lernplanModulRepository;
     private final de.studienplaner.repository.LernplanLernfreiRepository lernplanLernfreiRepository;
     private final de.studienplaner.repository.EntwurfRepository entwurfRepository;
-    /** Daten der Bereiche Produktivität und Leben (Block G, H): gehen mit dem Profil. */
+    /** Daten der Bereiche Produktivität und Leben: gehen mit dem Profil. */
     private final List<de.studienplaner.repository.ProfilDaten> zusatzdaten;
     private final Clock uhr;
 
@@ -113,14 +113,14 @@ public class StudiengangService {
         studiengang.setErlaubteVersuche(erlaubteVersuche);
         studiengang.setErsteSemesterLage(ersteSemesterLage);
         studiengang.setNutzerName(bereinigterNutzerName);
-        studiengang.setStudiumAngelegt(true); // Runde 9: nach der Prüfung oben hat das Profil ein Studium (auch beim ersten Anlegen)
+        studiengang.setStudiumAngelegt(true); // Nach der Prüfung oben hat das Profil ein Studium (auch beim ersten Anlegen)
 
         // save() gibt das gespeicherte Objekt zurück, jetzt mit vergebener id.
         return repository.save(studiengang);
     }
 
     /**
-     * Runde 9: ein Profil ohne Studium (Onboarding). Pflicht ist nur der Name der Person; das Studium legt man später auf der Seite
+     * Ein Profil ohne Studium (Onboarding). Pflicht ist nur der Name der Person; das Studium legt man später auf der Seite
      * „Studiengang“ an ({@link #studiumAngelegt}).
      */
     @Transactional
@@ -129,7 +129,7 @@ public class StudiengangService {
         if (name == null) {
             throw new IllegalArgumentException(Sprache.t("Gib deinen Namen ein.", "Enter your name."));
         }
-        // Runde 10: 1 statt 0, weil ältere Datenbanken CHECK-Regeln aus @Min(1) haben; „kein Studium“ sagt allein studium_angelegt
+        // 1 statt 0, weil ältere Datenbanken CHECK-Regeln aus @Min(1) haben; „kein Studium“ sagt allein studium_angelegt
         Studiengang s = new Studiengang("", 1, 1);
         s.setStudiumAngelegt(false);
         s.setNutzerName(name);
@@ -138,7 +138,7 @@ public class StudiengangService {
     }
 
     /**
-     * Runde 10 (Prüfung 22.11.): die Zahlen des Studiums aus Einstellungen › Stammdaten › Studium (statt der Seite „Studiengang“). Mit
+     * die Zahlen des Studiums aus Einstellungen › Stammdaten › Studium (statt der Seite „Studiengang“). Mit
      * Gesamt-Punkten und Regelstudienzeit ist das Studium angelegt; alles leer ändert nichts. Das Semester folgt dem Studienbeginn.
      */
     @Transactional
@@ -178,7 +178,7 @@ public class StudiengangService {
     }
 
     /**
-     * Runde 9 (6b): Name der Person und Studien-Angaben aus dem Reiter „Stammdaten“ (Bezeichnung, Abschluss, Hochschule, Studienbeginn,
+     * Name der Person und Studien-Angaben aus dem Reiter „Stammdaten“ (Bezeichnung, Abschluss, Hochschule, Studienbeginn,
      * angerechnete Fachsemester). Sie bleiben im Datensatz des Studiengangs (nichts verschoben). Mit angelegtem Studium braucht es eine
      * Bezeichnung; ohne Studium darf sie leer sein.
      */
@@ -208,7 +208,7 @@ public class StudiengangService {
     }
 
     /**
-     * Runde 9 (6c): „Profil bearbeiten“: Name, Profilfarbe und Profilbild (aufbereitetes PNG oder null = keins). Studium bleibt, wie es ist.
+     * „Profil bearbeiten“: Name, Profilfarbe und Profilbild (aufbereitetes PNG oder null = keins). Studium bleibt, wie es ist.
      */
     @Transactional
     public Studiengang profilSetzen(Long studiengangId, String nutzerName, Integer avatarFarbe, byte[] profilbild) {
@@ -224,7 +224,7 @@ public class StudiengangService {
         return repository.save(s);
     }
 
-    /** Runde 9: Hat das Profil ein Studium? Ohne Studium zeigen die Seiten von Studium und Lernen „Studium noch nicht angelegt“. */
+    /** Hat das Profil ein Studium? Ohne Studium zeigen die Seiten von Studium und Lernen „Studium noch nicht angelegt“. */
     @Transactional(readOnly = true)
     public boolean studiumAngelegt(Long studiengangId) {
         return repository.findById(studiengangId).map(Studiengang::isStudiumAngelegt).orElse(true);
@@ -313,7 +313,7 @@ public class StudiengangService {
         return profilAendern(studiengangId, e);
     }
 
-    // ---------- Persönliche Angaben und Studienverlauf (A2.1b) ----------
+    // Persönliche Angaben und Studienverlauf ----------
 
     /** Heute laut Uhr (ohne Uhr im Test: Systemzeit). */
     public LocalDate heute() {
@@ -417,7 +417,7 @@ public class StudiengangService {
     }
 
     /**
-     * P2: Hinweis „Ein neues Semester hat begonnen. Aktuelles Semester auf n erhöhen?“ für ein Profil ohne (erreichten) Studienbeginn,
+     * Hinweis „Ein neues Semester hat begonnen. Aktuelles Semester auf n erhöhen?“ für ein Profil ohne (erreichten) Studienbeginn,
      * dessen gespeichertes aktuelles Semester nicht mehr im heutigen Halbjahr liegt; leer, wenn alles passt. Mit Studienbeginn führt
      * {@link #studienverlaufNachfuehren} das Semester selbst nach. Erhöhen: {@link #aktuellesSemesterSetzen}.
      */
@@ -437,7 +437,7 @@ public class StudiengangService {
     }
 
     /**
-     * Runde 13 (P4): alles für die Box „Dieses Semester“ im Menü: Name des aktuellen Semesters, die Module mit Versuch darin
+     * Alles für die Box „Dieses Semester“ im Menü: Name des aktuellen Semesters, die Module mit Versuch darin
      * ({@link ModulService#imSemester}, ohne bestandene) mit Bereich und frühestem geplanten Prüfungstermin, dazu der {@link #semesterHinweis}.
      */
     @Transactional(readOnly = true)
@@ -446,7 +446,7 @@ public class StudiengangService {
         LocalDate heute = heute();
         int aktuell = Math.max(1, s.getAktuellesSemester());
         record Eintrag(LocalDate datum, DiesesSemester.ModulTermin modul) { }
-        // Runde 13c: Kürzel wie überall (eindeutig über alle Module des Profils)
+        // Kürzel wie überall (eindeutig über alle Module des Profils)
         java.util.Map<Long, String> kuerzel = ModulKuerzel.anzeigeNamen(s.getModule().stream()
                 .map(m -> ModulService.kuerzelQuelle(m.getId(), m.getName(), m.getKuerzel(), ModulInfo.von(m))).toList());
         List<DiesesSemester.ModulTermin> module = s.getModule().stream()
@@ -560,7 +560,7 @@ public class StudiengangService {
         studiengang.setErlaubteVersuche(erlaubteVersuche);
         studiengang.setErsteSemesterLage(ersteSemesterLage);
         studiengang.setNutzerName(bereinigterNutzerName);
-        studiengang.setStudiumAngelegt(true); // Runde 9: so wird das Studium angelegt
+        studiengang.setStudiumAngelegt(true); // So wird das Studium angelegt
 
         return repository.save(studiengang);
     }
@@ -617,7 +617,7 @@ public class StudiengangService {
         einstellungRepository.deleteByStudiengangId(studiengangId);
         entwurfRepository.deleteByStudiengangId(studiengangId); // zwischengespeicherte Abläufe des Profils
         importRegelRepository.deleteByStudiengangId(studiengangId); // gelernte Zuordnungen des Kalender-Imports
-        // To-dos, Notizen, Gewicht, Schlaf, Training, Finanzen des Profils (Block G, H)
+        // To-dos, Notizen, Gewicht, Schlaf, Training, Finanzen des Profils
         zusatzdatenLoeschen(studiengangId);
         repository.delete(studiengang);
     }

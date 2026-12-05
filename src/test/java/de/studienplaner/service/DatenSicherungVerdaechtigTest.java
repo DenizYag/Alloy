@@ -14,7 +14,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Rotation (A4v-4): "-verdaechtig" über die Begleitdatei (ohne die Datenbank zu öffnen), getrennte Zählung, die größte Sicherung je Tag
+ * Rotation: "-verdaechtig" über die Begleitdatei (ohne die Datenbank zu öffnen), getrennte Zählung, die größte Sicherung je Tag
  * bleibt. Nur @TempDir, erfundene Bytes.
  */
 class DatenSicherungVerdaechtigTest {

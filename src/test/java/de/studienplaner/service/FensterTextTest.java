@@ -7,7 +7,7 @@ import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 10: Die Version in der Fußzeile ist dieselbe wie in der pom.xml. */
+/** Die Version in der Fußzeile ist dieselbe wie in der pom.xml. */
 class FensterTextTest {
 
     @Test
@@ -19,7 +19,7 @@ class FensterTextTest {
         assertThat(FensterText.profile(2)).isEqualTo("Gespeicherte Profile: 2");
     }
 
-    /** Runde 11 (Wunsch des Besitzers): Die App heißt überall sichtbar „Alloy“ wie die exe; Dateinamen und Datenordner bleiben. */
+    /** Die App heißt überall sichtbar „Alloy“ wie die exe; Dateinamen und Datenordner bleiben. */
     @Test
     void dieAppHeisstUeberallAlloy() throws Exception {
         assertThat(DatenSicherungText.LAEUFT_SCHON_TITEL).isEqualTo("Alloy läuft schon");
@@ -28,7 +28,7 @@ class FensterTextTest {
         assertThat(fx).contains("stage.setTitle(FensterText.NAME)").doesNotContain("setTitle(\"Studienplaner\")");
     }
 
-    /** Runde 11 (Prüfung 26.11.): Prozent und Status der Startkarte. */
+    /** Prozent und Status der Startkarte. */
     @Test
     void startkarteZeigtProzentUndWasGeradePassiert() {
         assertThat(FensterText.prozent(0)).isEqualTo("0 %");

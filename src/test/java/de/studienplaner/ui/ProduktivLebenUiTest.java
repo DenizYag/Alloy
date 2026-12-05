@@ -44,7 +44,7 @@ import static de.studienplaner.ui.ImportAblaufTest.imFx;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Blöcke G und H in der Oberfläche mit dem Beispielprofil und erfundenen Werten (Heute 13.11.2026): jede neue Seite leer und mit Daten bei
+ * In der Oberfläche mit dem Beispielprofil und erfundenen Werten (Heute 13.11.2026): jede neue Seite leer und mit Daten bei
  * 1280 x 820 ohne „…“ und ohne Scrollen der ganzen Seite (Bilder in target/bilder), Hinweis „Keine medizinische Beratung“ auf den
  * Gesundheitsseiten, Lern-Timer mit Messung von CPU und Speicher im Leerlauf.
  */
@@ -274,7 +274,7 @@ class ProduktivLebenUiTest {
             seite("leben-laufen", seite);
             assertThat(enthaeltText(l, "Du wirst schneller")).as("Entwicklung in einem Satz").isTrue();
             assertThat(l.tabelleFuerTest().getItems()).hasSize(7);
-            // Runde 7: Klick auf „Datum“ sortiert nach dem Datum, nicht nach dem Text („10.10.“ vor „30.09.“ wäre falsch)
+            // Klick auf „Datum“ sortiert nach dem Datum, nicht nach dem Text („10.10.“ vor „30.09.“ wäre falsch)
             javafx.scene.control.TableColumn<de.studienplaner.service.LebenService.LaufZeile, ?> datumSpalte = l.tabelleFuerTest().getColumns().get(0);
             datumSpalte.setSortType(javafx.scene.control.TableColumn.SortType.ASCENDING);
             l.tabelleFuerTest().getSortOrder().setAll(List.of(datumSpalte));
@@ -302,7 +302,7 @@ class ProduktivLebenUiTest {
         Long p = beispiel.anlegen().profilId();
         imFx(() -> {
             ReiterSeite finanzen = lifestyle(p, de.studienplaner.service.Navigationsziel.FINANZEN);
-            ((ReiterSeite) finanzen.inhalt()).waehlen(3); // Runde 8: Steuern an Stelle 2
+            ((ReiterSeite) finanzen.inhalt()).waehlen(3); // Steuern an Stelle 2
             FinanzPrognoseAnsicht leer = (FinanzPrognoseAnsicht) innen(finanzen);
             seite("leben-kredite-leer", finanzen);
             // eine Rate unter den Zinsen wird nicht gespeichert; mit gültiger Rate steht der Satz zum ersten Monat da
@@ -322,17 +322,17 @@ class ProduktivLebenUiTest {
         imFx(() -> {
             ReiterSeite seite = lifestyle(p, de.studienplaner.service.Navigationsziel.FINANZEN);
             ReiterSeite unter = (ReiterSeite) seite.inhalt();
-            unter.waehlen(3); // 0 Einnahmen und Ausgaben, 1 Auswertung, 2 Steuern (Runde 8), 3 Kredite, 4 Vermögensaufbau
+            unter.waehlen(3); // 0 Einnahmen und Ausgaben, 1 Auswertung, 2 Steuern, 3 Kredite, 4 Vermögensaufbau
             FinanzPrognoseAnsicht kredite = (FinanzPrognoseAnsicht) innen(seite);
             assertThat(kredite.tabelleFuerTest().getItems()).hasSize(2);
             assertThat(kredite.ergebnis(kredite.tabelleFuerTest().getItems().get(0))).startsWith("Getilgt in 1 Jahr 10 Monaten (September 2028), Zinsen ");
             kredite.feldFuerTest("extra").setText("200");
             kredite.extraSpeichernFuerTest();
-            // Runde 9 (E1, Anforderung geändert): das grüne Feld in Zeilen, Ergebnis zuerst („Schuldenfrei im …“)
+            // Das grüne Feld in Zeilen, Ergebnis zuerst („Schuldenfrei im …“)
             assertThat(kredite.lookupAll(".satz-ergebnis .satz-text").stream().map(n -> ((javafx.scene.text.Text) n).getText()))
                     .as("Satz zum Zusatzbetrag").contains("Schuldenfrei im ");
             seite("leben-kredite", seite);
-            // Runde 7, G3: das Ende JEDER Linie ist markiert (vorher nur die orange), und der Punkt steht mit Monat und Jahr im Text
+            // Das Ende JEDER Linie ist markiert (vorher nur die orange), und der Punkt steht mit Monat und Jahr im Text
             javafx.scene.chart.LineChart<?, ?> kurve = (javafx.scene.chart.LineChart<?, ?>) kredite.lookupAll(".leben-diagramm").iterator().next();
             for (javafx.scene.chart.XYChart.Series<?, ?> reihe : kurve.getData()) {
                 Node ende = reihe.getData().getLast().getNode();
@@ -342,7 +342,7 @@ class ProduktivLebenUiTest {
             }
             assertThat(LebenBausteine.zeigerText((javafx.scene.chart.XYChart.Data<Number, Number>) kurve.getData().getFirst().getData().getLast()))
                     .matches("[A-ZÄÖÜ][a-zä]+ 20\\d\\d: 0,00 € Restschuld");
-            // Runde 6, Punkt 21: ein einzelner Kredit; die Kacheln rechnen nur für ihn
+            // Ein einzelner Kredit; die Kacheln rechnen nur für ihn
             assertThat(kredite.kreditWahlFuerTest().getItems()).contains(FinanzPrognoseAnsicht.ALLE_KREDITE, "Beispielauto");
             kredite.kreditWahlFuerTest().setValue("Beispielauto");
             kredite.neuLaden();
@@ -356,14 +356,14 @@ class ProduktivLebenUiTest {
             seite("leben-vermoegen", seite);
             assertThat(vermoegen.horizontFuerTest().getValue()).as("ein Plan ohne Ziel: kein „Zielbetrag erreicht“")
                     .isNotEqualTo(de.studienplaner.service.FinanzPrognose.Horizont.ZIEL);
-            // Runde 7, H1: ein Plan mit Ziel: der Zeitraum springt auf „Zielbetrag erreicht“, die Kachel sagt wann
+            // H1: ein Plan mit Ziel: der Zeitraum springt auf „Zielbetrag erreicht“, die Kachel sagt wann
             vermoegen.planWahlFuerTest().setValue("Beispielrad");
             vermoegen.neuLaden();
             assertThat(vermoegen.horizontFuerTest().getValue()).isEqualTo(de.studienplaner.service.FinanzPrognose.Horizont.ZIEL);
             assertThat(enthaeltText(vermoegen, "ZIEL ERREICHT")).isTrue(); // Kacheltitel stehen groß
             assertThat(enthaeltText(vermoegen, "IN 10 JAHREN")).isFalse();
             seite("leben-vermoegen-ziel", seite);
-            // Runde 6, Punkt 24: ein Sparplan allein; „Heute“ ist dann nur sein Startvermögen
+            // Ein Sparplan allein; „Heute“ ist dann nur sein Startvermögen
             vermoegen.planWahlFuerTest().setValue("Beispieldepot");
             vermoegen.neuLaden();
             assertThat(vermoegen.planWahlFuerTest().getValue()).isEqualTo("Beispieldepot");
@@ -394,7 +394,7 @@ class ProduktivLebenUiTest {
             a.zeitraumFuerTest().getSelectionModel().select("2026");
             a.zeitraumFuerTest().getSelectionModel().select(FinanzAuswertung.LETZTE_12);
             assertThat(a.wiederkehrendFuerTest().getColumns()).as("Filterwechsel baut die Spalten nicht neu an").hasSize(spalten);
-            // Runde 6, Punkt 16: Striche der x-Achse liegen auf ganzen Monaten (genau unter den Punkten), Tooltip ein Satz
+            // Striche der x-Achse liegen auf ganzen Monaten (genau unter den Punkten), Tooltip ein Satz
             javafx.scene.chart.NumberAxis x = (javafx.scene.chart.NumberAxis) a.diagrammFuerTest().getXAxis();
             assertThat(x.getLowerBound() % 1).isZero();
             assertThat(x.getTickUnit() % 1).isZero();
@@ -406,7 +406,7 @@ class ProduktivLebenUiTest {
 
     @Test
     void fixkostenZiehenBuendelnOhneNamenFehlerUndBuendelInDerTabelle() throws Exception {
-        // Runde 7, Punkt F3: erfundene Zahlungen; zwei Posten beim selben Empfänger werden „Katzenfutter (2)“
+        // Erfundene Zahlungen; zwei Posten beim selben Empfänger werden „Katzenfutter (2)“
         Long p = beispiel.anlegen().profilId();
         leben.kontoauszugImportieren(p, "Beispielkonto", de.studienplaner.service.KontoauszugLeser.lesen(String.join("\n",
                 "Buchungstag;Verwendungszweck;Betrag", "03.10.2026;Lastschrift Beispielladen Futter;-25,00",
@@ -421,7 +421,7 @@ class ProduktivLebenUiTest {
             FixkostenFenster f = a.fixkostenFuerTest(null);
             assertThat(f.tabelleFuerTest().getItems()).hasSize(2);
             assertThat(enthaeltText(f.empfohlenFuerTest(), "ähnlicher Tag")).as("Vorschlag: gleicher Empfänger, ähnlicher Tag").isTrue();
-            // Runde 9 (D2, Anforderung geändert): Ziehen legt das Bündel sofort an („Bündel (1)“, monatlich), umbenannt wird per Klick
+            // Ziehen legt das Bündel sofort an („Bündel (1)“, monatlich), umbenannt wird per Klick
             f.ziehen(f.tabelleFuerTest().getItems().get(0), f.tabelleFuerTest().getItems().get(1));
             UmbenennEtikett name = f.nameFuerTest("Bündel (1)");
             name.beginnen();
@@ -454,7 +454,7 @@ class ProduktivLebenUiTest {
         assertThat(leben.gewichte(p)).hasSize(2);
     }
 
-    // Runde 10 (Anforderung geändert, 26.11.): das Widget ist entfernt (Tests zum Widget-Reiter und zur Vorschau entfallen)
+    // Das Widget ist entfernt (Tests zum Widget-Reiter und zur Vorschau entfallen)
 
     @Test
     void notizenAusTxtDateienUndExportAlsTxt(@org.junit.jupiter.api.io.TempDir java.nio.file.Path ordner) throws Exception {
@@ -482,7 +482,7 @@ class ProduktivLebenUiTest {
                 .filter(k -> k instanceof javafx.scene.control.ToggleButton t && titel.equals(t.getText())).findFirst().orElseThrow();
     }
 
-    /** P6: Der Wechsel zwischen den Reitern To-do und Notizen fragt nie (beide behalten ihre Eingaben); nur der Seitenwechsel schützt. */
+    /** Der Wechsel zwischen den Reitern To-do und Notizen fragt nie (beide behalten ihre Eingaben); nur der Seitenwechsel schützt. */
     @Test
     void reiterwechselInDenNotizenFragtNichtUndBehaeltDieEingabe() throws Exception {
         Long p = beispiel.anlegen().profilId();
@@ -545,7 +545,7 @@ class ProduktivLebenUiTest {
         }
         gpx.append("</trkseg></trk></gpx>");
         java.nio.file.Path datei = java.nio.file.Files.writeString(ordner.resolve("runde.gpx"), gpx);
-        leben.karteSetzen(p, false); // Runde 6: die Karte ist sonst an; der Test bleibt ohne Netz und prüft die Linie
+        leben.karteSetzen(p, false); // Die Karte ist sonst an; der Test bleibt ohne Netz und prüft die Linie
         imFx(() -> {
             ReiterSeite sport = lifestyle(p, de.studienplaner.service.Navigationsziel.FITNESS);
             ((ReiterSeite) sport.inhalt()).waehlen(1);
@@ -576,7 +576,7 @@ class ProduktivLebenUiTest {
             seite("produktiv-timer", seite);
             assertThat(steuerung[0].taktLaeuftFuerTest()).as("ohne laufenden Timer kein Sekundentakt").isFalse();
         });
-        // Runde 10 (Anforderung geändert, 26.11.): ohne Widget; gemessen wird die Seite Lern-Timer im Leerlauf
+        // Ohne Widget; gemessen wird die Seite Lern-Timer im Leerlauf
         // Messung im Leerlauf: 10 s, kein Timer
         com.sun.management.OperatingSystemMXBean os = (com.sun.management.OperatingSystemMXBean) java.lang.management.ManagementFactory.getOperatingSystemMXBean();
         long cpuVorher = os.getProcessCpuTime();

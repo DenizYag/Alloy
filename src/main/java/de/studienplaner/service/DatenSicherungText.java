@@ -12,7 +12,7 @@ public final class DatenSicherungText {
     public static final String KOPIERFEHLER = Sprache.t("Die Sicherung der Daten beim Start hat nicht geklappt. Die App läuft trotzdem.",
             "Backing up your data at startup failed. The app keeps running.");
 
-    /** Optionen, Block Daten: reine Anzeige, kein Schalter. */
+    /** Optionen, aten: reine Anzeige, kein Schalter. */
     public static final String ORDNER_TITEL = Sprache.t("Datenordner und Sicherung", "Data folder and backup");
     public static final String KEINE_SICHERUNG = Sprache.t("Letzte Sicherung: noch keine", "Last backup: none yet");
 

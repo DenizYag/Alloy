@@ -5,7 +5,7 @@ import static de.studienplaner.service.DialogFrage.punkt;
 import static de.studienplaner.service.DialogFrage.zahl;
 
 /**
- * Runde 13c: die Rückfragen vor dem Löschen und Verwerfen, die früher als Sätze in den Ansichten standen. Muster: die Frage zuerst
+ * Die Rückfragen vor dem Löschen und Verwerfen, die früher als Sätze in den Ansichten standen. Muster: die Frage zuerst
  * (Titel), darunter höchstens drei kurze Punkte mit Zahl statt Satz; nichts doppelt.
  */
 public final class RueckfrageText {

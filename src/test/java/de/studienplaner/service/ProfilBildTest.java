@@ -9,7 +9,7 @@ import java.io.ByteArrayInputStream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Runde 9 (6c): Profilbild mittig quadratisch, höchstens 256 Pixel, PNG; kein Bild = verständlicher Fehler. */
+/** Profilbild mittig quadratisch, höchstens 256 Pixel, PNG; kein Bild = verständlicher Fehler. */
 class ProfilBildTest {
 
     @Test

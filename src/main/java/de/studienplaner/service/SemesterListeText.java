@@ -21,7 +21,7 @@ public final class SemesterListeText {
         return Math.min(Studienverlauf.MAX_SEMESTER, Math.max(hoechstesGeplant, Math.max(regelstudienzeit, aktuellesSemester)));
     }
 
-    /** P6: wie oben; das höchste geplante Semester kommt aus den Modul-Zeilen. */
+    /** Wie oben; das höchste geplante Semester kommt aus den Modul-Zeilen. */
     public static int letztes(int regelstudienzeit, int aktuellesSemester, List<ModulZeile> zeilen) {
         return letztes(regelstudienzeit, aktuellesSemester, zeilen.stream().flatMap(z -> z.geplanteSemester().stream()).mapToInt(Integer::intValue)
                 .max().orElse(0));

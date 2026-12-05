@@ -32,7 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Runde 15: die Seite Karriere. Links das Bewerbungsziel als eine Zeile mit Fortschritt und der Tracker als Kanban,
+ * Die Seite Karriere. Links das Bewerbungsziel als eine Zeile mit Fortschritt und der Tracker als Kanban,
  * rechts fest das Formular für eine Bewerbung (Merkliste › Beworben › Gespräch › Zusage/Absage). Die Seite rechnet nichts: Regeln in {@link KarriereRegeln},
  * Speichern im {@link KarriereService}, Texte in {@link KarriereText}.
  */

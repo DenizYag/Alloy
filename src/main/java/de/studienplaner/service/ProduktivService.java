@@ -17,7 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Bereich Produktivität (Block G): To-dos und Notizen eines Profils. Ein To-do hat Text, Haken, optional Fälligkeit und Modul; fällige und
+ * Bereich Produktivität: To-dos und Notizen eines Profils. Ein To-do hat Text, Haken, optional Fälligkeit und Modul; fällige und
  * überfällige stehen in der Heute-Box. Eine Notiz hat Titel, Text und optional ein Modul; die Suche sucht in Titel und Text.
  */
 @Service

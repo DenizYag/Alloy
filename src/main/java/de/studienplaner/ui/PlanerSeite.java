@@ -90,7 +90,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
     // Meldet ein geändertes Profil an das Hauptfenster (damit Menü und Leiste aktuell sind).
     private final Consumer<Studiengang> profilGeaendert;
     /**
-     * Runde 14 (B7): bekommt das abgeschlossene Semester, wenn das aktuelle erhöht wurde (Semester-Rückblick); ohne Setter nichts. Runde 15: derselbe
+     * Bekommt das abgeschlossene Semester, wenn das aktuelle erhöht wurde (Semester-Rückblick); ohne Setter nichts. Derselbe
      * Rückblick über den Link „Rückblick ›“ an jedem abgeschlossenen Semester (Statistik rechts).
      */
     private java.util.function.IntConsumer semesterErhoeht;
@@ -251,7 +251,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
 
     /** Holt alle Daten vom Service und baut Statistik, Baum und die Auswahl "Aktuelles Semester" neu. */
     private void datenLaden() {
-        // P5: ein Aufruf liest die Module einmal (Baum, Statistik, Zeilen, „Nicht eingeplant“); der Service rechnet in einer readOnly-Transaktion.
+        // Ein Aufruf liest die Module einmal (Baum, Statistik, Zeilen, „Nicht eingeplant“); der Service rechnet in einer readOnly-Transaktion.
         de.studienplaner.service.PlanerService.Daten daten = planerService.daten(studiengang.getId());
         module = daten.module();
         nichtEingeplant = daten.nichtEingeplant();
@@ -502,7 +502,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
                     bestandeneCp(gewaehltesSemester));
             int semester = gewaehltesSemester;
             statistik.rueckblickSetzen(semesterErhoeht != null && semester < studiengang.getAktuellesSemester()
-                    ? () -> semesterErhoeht.accept(semester) : null); // Runde 15: nur abgeschlossene Semester
+                    ? () -> semesterErhoeht.accept(semester) : null); // Nur abgeschlossene Semester
         } else {
             statistik.semesterAnzeigen(null, null, null);
         }
@@ -659,7 +659,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
 
     /**
      * Semestertabelle: ALLE Versuche, die in diesem Semester liegen (eingeplant, nicht bestanden,
-     * bestanden), eine Zeile pro Modul (R1). ↔ und ✕ nur bei eingeplanten Zeilen.
+     * bestanden), eine Zeile pro Modul. ↔ und ✕ nur bei eingeplanten Zeilen.
      */
     private void semesterAnzeigen(int semester) {
         TableView<PlanerZeile> tabelle = new TableView<>();
@@ -667,7 +667,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         tabelle.getColumns().add(Formularbausteine.warnSpalteMitFeld(PlanerZeile::markierungen));
         // Spalten wie überall: ⚠ | Modul | CP | Bereich | Ergebnis | Termin | Versuch | Datum | Aktionen.
         // Nur "Bereich" wächst; Modul ist fest nach Kürzel, alle anderen sind fest und schmal, damit die
-        // Aktionsspalte in der Mitte nie abgeschnitten wird (Nachbesserung 6).
+        // Aktionsspalte in der Mitte nie abgeschnitten wird.
         tabelle.getColumns().add(ModulZelle.spalte(COL_MODUL, modulNamen(), PlanerZeile::modulId, PlanerZeile::name));
         tabelle.getColumns().add(zahlenSpalte(Leistungseinheit.name(), PlanerZeile::creditPoints));
         tabelle.getColumns().add(BereichsChip.spalte(COL_BEREICH, PlanerZeile::bereichName, PlanerZeile::bereichFarbe, true));
@@ -756,7 +756,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
                 spalte.setPrefWidth(breite);
                 spalte.setMaxWidth(breite);
             }
-            if (COL_MODUL.equals(spalte.getText())) { // Nachbesserung 6: Modul fest nach Kürzel, es wächst nur "Bereich"
+            if (COL_MODUL.equals(spalte.getText())) { // Modul fest nach Kürzel, es wächst nur "Bereich"
                 Formularbausteine.modulSpalteNachKuerzel(spalte, modulNamen().values());
             } else if (COL_BEREICH.equals(spalte.getText())) {
                 spalte.setMaxWidth(Double.MAX_VALUE);
@@ -790,7 +790,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
                 } else if (event.getClickCount() == 1 && !zeile.isEmpty() && event.isStillSincePress() && !Formularbausteine.aufKnopf(event.getTarget())
                         && zustand.einzelklickImFormular(zeile.getItem().versuchId(), null, formular[0].hatAenderungen())
                         != BearbeitenZustand.Folge.NICHTS) {
-                    bearbeiten.accept(zeile.getItem().versuchId()); // Runde 13c (Master-Detail): wie ein Doppelklick
+                    bearbeiten.accept(zeile.getItem().versuchId()); // (Master-Detail): wie ein Doppelklick
                 }
             });
             return zeile;
@@ -853,7 +853,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
 
     /**
      * Legt Termin, Versuch und Datum auf die Breite ihres längsten Inhalts (mindestens die feste Breite der Spalte): kein "…". "Bereich" ist die einzige
-     * wachsende Spalte (Nachbesserung 6): Sie wünscht sich den längsten Chip, bekommt aber nur den freien Platz, damit bei 1280 × 820 alle Spalten sichtbar
+     * wachsende Spalte: Sie wünscht sich den längsten Chip, bekommt aber nur den freien Platz, damit bei 1280 × 820 alle Spalten sichtbar
      * bleiben; ein zu langer Bereich wird gekürzt, der Tooltip des Chips zeigt ihn ganz.
      */
     private static void spaltenAnInhaltLegen(TableView<PlanerZeile> tabelle) {
@@ -875,7 +875,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
                 spalte.setMinWidth(Math.max(spalte.getMinWidth(), wort));
                 spalte.setPrefWidth(Math.max(spalte.getMinWidth(), noetig));
             } else if (noetig > 0) {
-                // genau der Inhalt, mindestens der Kopf (Nachbesserung 6: kein Platz für feste Reserven, damit alle Spalten sichtbar bleiben)
+                // genau der Inhalt, mindestens der Kopf (kein Platz für feste Reserven, damit alle Spalten sichtbar bleiben)
                 double breite = Math.max(noetig, Formularbausteine.zellenBreite(String.valueOf(spalte.getText()), true));
                 spalte.setMinWidth(breite);
                 spalte.setPrefWidth(breite);
@@ -938,7 +938,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
     /** Wählt das Modul im Formular "Versuch einplanen" vor (Semester wie beim Öffnen gewählt); die Vorwahl zählt nicht als Änderung. */
     void modulVorwaehlen(long modulId) {
         if (aktuellesFormular != null && !aktuellesFormular.modulVorwaehlen(modulId) && semesterTabelle != null) {
-            // Runde 15: nicht mehr einplanbar (zum Beispiel alle Versuche verbraucht): sein letzter Versuch im Semester öffnet zum Bearbeiten
+            // Nicht mehr einplanbar (zum Beispiel alle Versuche verbraucht): sein letzter Versuch im Semester öffnet zum Bearbeiten
             semesterTabelle.getItems().stream().filter(z -> Long.valueOf(modulId).equals(z.modulId())).reduce((a, b) -> b)
                     .ifPresent(z -> versuchBearbeiten(z.versuchId()));
         }
@@ -1147,7 +1147,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         meldung.setText("");
     }
 
-    /** R5: verschiebt genau den Versuch aus "vonSemester"; ein belegtes Ziel lehnt der Service ab. */
+    /** Verschiebt genau den Versuch aus "vonSemester"; ein belegtes Ziel lehnt der Service ab. */
     private void verschieben(PlanerZeile modul, int vonSemester, Integer zielSemester, int terminNr, javafx.scene.Node knopf) {
         if (!mitteVerlassenOk()) {
             return;

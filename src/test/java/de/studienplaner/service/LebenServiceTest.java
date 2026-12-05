@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Block H über dieselben Dienst-Methoden wie die Oberfläche, mit dem Beispielprofil und erfundenen Werten: Gewicht, Schlaf über Mitternacht,
+ * Über dieselben Dienst-Methoden wie die Oberfläche, mit dem Beispielprofil und erfundenen Werten: Gewicht, Schlaf über Mitternacht,
  * Finanzen, Fitness-Import aus erfundener CSV (Doppelte erkannt), Körperdaten, Bereich Leben aus und wieder an (Daten bleiben), Profil löschen.
  */
 @DataJpaTest
@@ -60,7 +60,7 @@ class LebenServiceTest {
 
     @Test
     void karteIstOhneEinstellungAnUndBleibtAusWennAusgeschaltet() {
-        assertThat(dienst.karteAn(profil)).as("Runde 6: ohne gespeicherten Wert an").isTrue();
+        assertThat(dienst.karteAn(profil)).as("Ohne gespeicherten Wert an").isTrue();
         dienst.karteSetzen(profil, false);
         assertThat(dienst.karteAn(profil)).isFalse();
         dienst.karteSetzen(profil, true);
@@ -94,7 +94,7 @@ class LebenServiceTest {
 
     @Test
     void aboEndeWirdGespeichertUndGeprueft() {
-        // P7: „Läuft bis“ nur bei monatlich; vor dem ersten Monat ist es ungültig; ohne „monatlich“ wird es nicht gespeichert
+        // „Läuft bis“ nur bei monatlich; vor dem ersten Monat ist es ungültig; ohne „monatlich“ wird es nicht gespeichert
         Long id = dienst.buchungSpeichern(profil, null, T.minusMonths(3), new BigDecimal("9.99"), false, "Abo", "Streaming", true, null,
                 T.minusMonths(1));
         assertThat(LebenRechnung.monat(dienst.buchungen(profil), YearMonth.from(T)).buchungen()).isEmpty();
@@ -261,7 +261,7 @@ class LebenServiceTest {
 
     @Test
     void zugeordneteBuchungenEinzelnAendernOhneDieAnderenUmzuwerfen() {
-        // Runde 6, Punkt 13: erfundene Buchungen desselben Empfängers, nur die Nummer ist anders
+        // Erfundene Buchungen desselben Empfängers, nur die Nummer ist anders
         java.util.List<String> zeilen = new java.util.ArrayList<>(java.util.List.of("Buchungstag;Verwendungszweck;Betrag"));
         for (int i = 1; i <= 5; i++) {
             zeilen.add("0" + i + ".11.2026;Lastschrift Beispielladen Mitte " + i + " Einkauf;-" + i + ",00");
@@ -278,7 +278,7 @@ class LebenServiceTest {
 
     @Test
     void fixkostenBuendelnUndNeueImporteKommenDazu() {
-        // Runde 7: erfundene Zahlungen; zwei Posten beim selben Empfänger werden ein Bündel „Katzenfutter (2)“
+        // Erfundene Zahlungen; zwei Posten beim selben Empfänger werden ein Bündel „Katzenfutter (2)“
         dienst.kontoauszugImportieren(profil, "Beispielkonto", KontoauszugLeser.lesen(String.join("\n", "Buchungstag;Verwendungszweck;Betrag",
                 "03.10.2026;Lastschrift Beispielladen Futter;-25,00", "04.10.2026;Lastschrift Beispielladen Streu;-15,00",
                 "20.10.2026;Lastschrift Beispielladen Kabel;-60,00")).buchungen());
@@ -290,7 +290,7 @@ class LebenServiceTest {
                 FinanzMuster.Rhythmus.MONATLICH)).hasMessage("Gib dem Bündel einen Namen.");
         dienst.buendeln(profil, java.util.List.of(mit.apply("Futter").id(), mit.apply("Streu").id()), "Katzenfutter", FinanzMuster.Rhythmus.MONATLICH);
         assertThat(FinanzFix.buendel(dienst.buchungen(profil))).singleElement().satisfies(b -> {
-            assertThat(b.anzeige()).isEqualTo("Katzenfutter"); // Runde 9: die Zahl steht in der Marke
+            assertThat(b.anzeige()).isEqualTo("Katzenfutter"); // Die Zahl steht in der Marke
             assertThat(b.marke()).isEqualTo("Bündel · 2 Posten");
             assertThat(b.betrag()).isEqualByComparingTo("40.00");
         });
@@ -316,7 +316,7 @@ class LebenServiceTest {
 
     @Test
     void auszugMitDoppeltemWortImEmpfaengerLaesstSichImportieren() {
-        // Runde 7: „duplicate element“ beim Import, sobald es gelernte Kategorien gibt und ein Wort im Text doppelt steht (erfundene Texte)
+        // „duplicate element“ beim Import, sobald es gelernte Kategorien gibt und ein Wort im Text doppelt steht (erfundene Texte)
         dienst.kontoauszugImportieren(profil, "Beispielkonto", KontoauszugLeser.lesen(String.join("\n", "Buchungstag;Verwendungszweck;Betrag",
                 "01.09.2026;Beispielladen Einkauf;-3,00")).buchungen());
         dienst.kategorieSetzen(profil, dienst.buchungen(profil).getFirst().id(), "Lebensmittel");
@@ -347,7 +347,7 @@ class LebenServiceTest {
         // von Hand anders gesetzt bleibt beim nächsten Lernen stehen
         LebenRechnung.Buchung sued = dienst.buchungen(profil).stream().filter(b -> b.notiz().contains("Süd")).findFirst().orElseThrow();
         dienst.kategorieSetzen(profil, sued.id(), "Haushalt");
-        // Runde 6 (Anforderung geändert): eine Korrektur ändert nur diese Buchung und wird eine genauere Regel; Nord 3 und Süd bleiben
+        // Eine Korrektur ändert nur diese Buchung und wird eine genauere Regel; Nord 3 und Süd bleiben
         assertThat(dienst.kategorieSetzen(profil, nord.id(), "Einkauf")).isZero();
         assertThat(dienst.buchungen(profil)).filteredOn(b -> b.notiz().contains("Süd")).singleElement().satisfies(b ->
                 assertThat(b.rubrik()).isEqualTo("Haushalt"));
@@ -371,7 +371,7 @@ class LebenServiceTest {
         });
         assertThat(dienst.importVerlauf(profil)).singleElement().satisfies(e -> {
             assertThat(e.text()).isEqualTo("2 neu");
-            assertThat(e.titel()).isEqualTo("Beispielkonto"); // Runde 6: Titel und Zeitraum getrennt
+            assertThat(e.titel()).isEqualTo("Beispielkonto"); // Titel und Zeitraum getrennt
             assertThat(e.zeitraum()).isEqualTo("Oktober 2026");
         });
     }
@@ -389,7 +389,7 @@ class LebenServiceTest {
         assertThat(dienst.strecke(gestern.id())).as("Strecke nachgetragen").hasSize(2);
         assertThat(dienst.laufImportieren(profil, java.util.List.of(new LaufImport.Gelesen(T, 3.0, 1000, spur)))).isEqualTo(
                 new LebenService.ImportZahlen(0, 1));
-        assertThat(dienst.karteAn(profil)).isTrue(); // Runde 6, Punkt 6: ohne Einstellung an (vorher aus)
+        assertThat(dienst.karteAn(profil)).isTrue(); // Ohne Einstellung an (vorher aus)
         dienst.karteSetzen(profil, true);
         assertThat(dienst.karteAn(profil)).isTrue();
     }

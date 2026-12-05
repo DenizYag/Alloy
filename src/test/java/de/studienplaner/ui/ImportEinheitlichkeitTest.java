@@ -25,7 +25,7 @@ import static de.studienplaner.ui.ImportAblaufTest.warten;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * A2-B3: Der Import-Ablauf bei 1200 x 700 und 1280 x 820. Jeder gesperrte "Weiter"/"Importieren"-Knopf nennt seinen Grund sichtbar
+ * Der Import-Ablauf bei 1200 x 700 und 1280 x 820. Jeder gesperrte "Weiter"/"Importieren"-Knopf nennt seinen Grund sichtbar
  * (rot, UNTER den Knöpfen, ganz im Fenster), keine Seite des Ablaufs scrollt als Ganzes, und mit 50 Modulen steht nichts gekürzt da.
  */
 @Tag("ui")

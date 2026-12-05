@@ -752,7 +752,7 @@ final class IcsImportAnsicht extends BorderPane implements Verlassbar, EntwurfAb
         static double zeit() {
             return textBreite("00:00–00:00") + 20;
         }
-        /** Ort bricht in zwei Zeilen um (darüber still abgeschnitten, voller Ort im Tooltip); so bleibt dem Titel 160 (Block C4b, bei 1280 gemessen). */
+        /** Ort bricht in zwei Zeilen um (darüber still abgeschnitten, voller Ort im Tooltip); so bleibt dem Titel 160. */
         static double ort() {
             return 88;
         }
@@ -761,13 +761,13 @@ final class IcsImportAnsicht extends BorderPane implements Verlassbar, EntwurfAb
         }
         /**
          * "Anwesenheitspflicht" im kleinen Kopf plus das "?" (kopfTooltip) und 8 px Rand; die Zelle ist nur ein Haken. Bei 1280 gemessen: Text 105, "?" 14,
-         * Spalte 135; den Rest bekommt der Titel (Block C4, G1).
+         * Spalte 135; den Rest bekommt der Titel.
          */
         static double anwesenheit() {
             return textBreite(IcsText.ANWESENHEIT, KOPF_KLEIN) + 8 + Formularbausteine.HILFE_PLATZ;
         }
 
-        /** Mindestbreite des Titels: zwei Zeilen für die Titel aus Stine und Moodle (Block C, wieder seit C4b). */
+        /** Mindestbreite des Titels: zwei Zeilen für die Titel aus Stine und Moodle. */
         static final double TITEL_MIN = 160;
         static double status() {
             double breit = 0;

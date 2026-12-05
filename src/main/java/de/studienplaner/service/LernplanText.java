@@ -26,7 +26,7 @@ public final class LernplanText {
     public static final String GRUPPE_LERNEN = Sprache.t("Lerneinheiten / Übungsblätter", "Study sessions / exercise sheets");
     public static final String GRUPPE_TERMINE = Sprache.t("Termine", "Events");
 
-    // ---- Analyse (C2a)
+    // Analyse
     public static final String DANGER_GRUND = Sprache.t("Bis zur Prüfung bleibt nicht genug Zeit.", "There is not enough time before the exam.");
     public static final String MEHR_ALS_NERD = Sprache.t("Das ist mehr als Nerd. Das ist nur ein Hinweis.", "That is more than Nerd. This is only a hint.");
     public static final String WARN_OHNE_TERMIN = Sprache.t("Für dieses Modul ist noch kein Prüfungstermin eingetragen.", "No exam date is entered for this module yet.");
@@ -46,7 +46,7 @@ public final class LernplanText {
         return "Es fehlen " + h + " h bis " + (ziel == null ? "zu deinem eigenen Wert" : ziel.getAnzeigename()) + ".";
     }
 
-    // ---- Optionen (C2a), Meldungen der Plausibilität
+    // Optionen, Meldungen der Plausibilität
     public static final String FENSTER_BEGINN_ZU_SPAET = Sprache.t("Der Beginn des Lernzeitfensters muss vor dem Ende liegen.",
             "The start of the study window must be before its end.");
     public static final String FENSTER_ENDE_ZU_FRUEH = Sprache.t("Das Ende des Lernzeitfensters muss nach dem Beginn liegen.",
@@ -55,7 +55,7 @@ public final class LernplanText {
     public static final String LIMIT_VIEL = Sprache.t("Mehr als 10 Stunden Lernen pro Tag ist sehr viel. Soll das Limit wirklich so hoch sein?",
             "More than 10 hours of studying per day is a lot. Should the limit really be this high?");
 
-    // ---- Seite Lernplaner (C2b)
+    // Seite Lernplaner
     public static final String SEITE = Sprache.t("Lern-Planer", "Study planner");
     public static final String LEER = Sprache.t("Keine Lernpläne vorhanden", "No study plans yet");
     public static final String LEER_ERKLAERUNG = Sprache.t("Mit „Neuer Lernplan“ prüfst du, ob deine Zeit bis zu den Klausuren reicht.",
@@ -77,7 +77,7 @@ public final class LernplanText {
     public static final String ZURUECK_ZUM_PLAN = Sprache.t("Zurück zum vorherigen Lernplan", "Back to the previous study plan");
     public static final String ZURUECK_ZUM_LERNPLANER = Sprache.t("Zurück zum Lern-Planer", "Back to the study planner");
     public static final String GRUND_SCHON_AKTIV = Sprache.t("Dieser Lernplan ist schon aktiv.", "This study plan is already active.");
-    /** Runde 13c: die Frage ist der Titel. */
+    /** Die Frage ist der Titel. */
     public static String loeschenTitel(String name) {
         return Sprache.englisch() ? "Delete study plan “" + name + "”?" : "Lernplan „" + name + "“ löschen?";
     }
@@ -158,7 +158,7 @@ public final class LernplanText {
         };
     }
 
-    // ---- Ablauf "Neuer Lernplan" (C2b)
+    // Ablauf "Neuer Lernplan"
     public static final String ABLAUF_TITEL = Sprache.t("Neuer Lernplan", "New study plan");
     public static final String ABLAUF_ERKLAERUNG = Sprache.t("Hier siehst du, ob deine Zeit bis zu den Klausuren reicht. Es wird noch nichts gespeichert.",
             "Here you see whether your time is enough until the exams. Nothing is saved yet.");
@@ -240,7 +240,7 @@ public final class LernplanText {
                 + Einheitsdauer.stunden(Lernstufe.NERD) + ". " + Einheitsdauer.einheitenSatz();
     }
 
-    // ---- Schritt 1 "Module" (C2c)
+    // Schritt 1 "Module"
     public static final String KOPF_STATUS = Sprache.t("Status", "Status");
     public static final String FEHLT = Sprache.t("fehlt", "missing");
     public static final String TERMIN_FEHLT_HINWEIS = Sprache.t("Trage den Termin unter Klausuren ein.", "Enter the date under Exams.");

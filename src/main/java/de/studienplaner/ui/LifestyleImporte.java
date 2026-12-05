@@ -133,10 +133,10 @@ final class LifestyleImporte {
         return kontoauszugUebernehmen(dienst, profilId, kontoauszugLesen(dateien), kontoWahl);
     }
 
-    /** P5: Ergebnis des Lesens im Hintergrund; ein Fehler kommt als Satz zurück, nicht als Ausnahme (die nennt die Datei und käme sonst ins Log). */
+    /** Ergebnis des Lesens im Hintergrund; ein Fehler kommt als Satz zurück, nicht als Ausnahme (die nennt die Datei und käme sonst ins Log). */
     record Gelesen(KontoauszugLeser.Ergebnis ergebnis, String fehler) { }
 
-    /** P5: nur das Lesen (bei PDF langsam), für {@link HintergrundArbeit}; nichts wird gespeichert. */
+    /** Nur das Lesen (bei PDF langsam), für {@link HintergrundArbeit}; nichts wird gespeichert. */
     static Gelesen kontoauszugLesenFuerHintergrund(List<File> dateien) {
         try {
             return new Gelesen(kontoauszugLesen(dateien), null);
@@ -195,7 +195,7 @@ final class LifestyleImporte {
         if (feld != null) {
             feld.setEditable(true); // ein neues Konto einfach eintippen
         }
-        Formularbausteine.stylen(dialog.getDialogPane()); // Runde 15: dunkles Design und eigene Titelleiste
+        Formularbausteine.stylen(dialog.getDialogPane()); // Dunkles Design und eigene Titelleiste
         Optional<String> antwort = dialog.showAndWait();
         if (feld != null && antwort.isPresent() && feld.getEditor().getText() != null && !feld.getEditor().getText().isBlank()) {
             return Optional.of(feld.getEditor().getText().strip());

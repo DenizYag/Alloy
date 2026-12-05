@@ -5,7 +5,7 @@ import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 
 /**
- * Runde 17: die Sprache der App, Deutsch (Standard) oder Englisch. Sie wird EINMAL festgelegt und gilt bis zum Neustart, deshalb
+ * Die Sprache der App, Deutsch (Standard) oder Englisch. Sie wird EINMAL festgelegt und gilt bis zum Neustart, deshalb
  * dürfen alle Texte {@code static final} bleiben: {@code public static final String SPEICHERN = Sprache.t("Speichern", "Save");}.
  * <p>
  * Warum keine {@link Option} in der Datenbank? Die Sprache muss feststehen, bevor Spring startet und bevor die erste Text-Klasse

@@ -3,7 +3,7 @@ package de.studienplaner.service;
 import java.util.List;
 
 /**
- * Runde 8: ALLE Steuerwerte (Pauschbeträge, Grenzen, Sätze, Tarif) je Steuerjahr an genau dieser einen Stelle, jeder mit Quelle (rein, ohne
+ * ALLE Steuerwerte (Pauschbeträge, Grenzen, Sätze, Tarif) je Steuerjahr an genau dieser einen Stelle, jeder mit Quelle (rein, ohne
  * JavaFX und Spring). Geprüft per Web-Recherche am 20.11.2026; was dabei nicht bestätigt werden konnte, steht als „nicht bestätigt“ in der
  * Quelle. Für ein anderes Jahr gelten die Werte des nächsten bekannten Jahres ({@link #fuer}, {@link Werte#geschaetzt}).
  *
@@ -23,7 +23,7 @@ import java.util.List;
  *   <li>Spenden bis 300 € mit Kontoauszug (§ 50 EStDV): nicht bestätigt, nur als Hinweis genutzt</li>
  * </ul>
  *
- * <p>Runde 9 (Recherche 21.11.2026):
+ * <p> (Recherche 21.11.2026):
  * <ul>
  *   <li>Mindestlohn 12,82 € (2025), 13,90 € (2026), 14,60 € (2027, Fünfte Mindestlohnanpassungsverordnung nach dem Beschluss der
  *       Mindestlohnkommission vom 27.06.2025): bundesregierung.de, aerzteblatt.de, etl.de. Die Minijob-Grenze steht NICHT als Zahl hier: sie folgt
@@ -47,7 +47,7 @@ import java.util.List;
  *   <li>Entlastungsbetrag Alleinerziehende 4.260 € (Steuerklasse II, § 24b EStG): nicht neu bestätigt.</li>
  * </ul>
  *
- * <p>Ein neues Jahr nachtragen: docs/REGELN-DETAIL.md, Abschnitt „Runde 9“.
+ * <p>Ein neues Jahr nachtragen: docs/REGELN-DETAIL.md, Abschnitt „ “.
  */
 public final class SteuerWerte {
 
@@ -91,11 +91,11 @@ public final class SteuerWerte {
     /** Die Jahre mit geprüften Werten. */
     public static final List<Integer> JAHRE = List.of(2025, 2026);
 
-    /** Runde 9: Mindestlohn je Jahr (€ je Stunde). Die Minijob-Grenze folgt daraus ({@link #minijobGrenze(double)}). */
+    /** Mindestlohn je Jahr (€ je Stunde). Die Minijob-Grenze folgt daraus ({@link #minijobGrenze(double)}). */
     private static final java.util.Map<Integer, Double> MINDESTLOHN = java.util.Map.of(2025, 12.82, 2026, 13.90, 2027, 14.60);
 
     /**
-     * Runde 9: Sozialversicherung eines Jahres. Sätze in Prozent des Bruttos (gesamt, Arbeitnehmer trägt die Hälfte, den PV-Zuschlag allein);
+     * Sozialversicherung eines Jahres. Sätze in Prozent des Bruttos (gesamt, Arbeitnehmer trägt die Hälfte, den PV-Zuschlag allein);
      * Beitragsbemessungsgrenzen je Monat; Höchstbeträge der Vorsorge je Jahr.
      */
     public record Sozial(int jahr, boolean geschaetzt, double rv, double kv, double kvErmaessigt, double zusatz, double pv, double pvKinderlos,
@@ -112,13 +112,13 @@ public final class SteuerWerte {
     }
 
     /**
-     * Runde 10: In Sachsen trägt der Arbeitnehmer in der Pflegeversicherung 0,5 Prozentpunkte mehr (Arbeitgeber 1,3 statt 1,8 %, wegen des
+     * In Sachsen trägt der Arbeitnehmer in der Pflegeversicherung 0,5 Prozentpunkte mehr (Arbeitgeber 1,3 statt 1,8 %, wegen des
      * Buß- und Bettags). Quelle: aok.de, Beitrag zur Pflegeversicherung 2026 (Recherche 21.11.2026).
      */
     public static final double PV_SACHSEN_ZUSATZ = 0.5;
 
     /**
-     * Runde 10: Förderung und Familie je Jahr (BAföG, Kindergeld, Familienversicherung). Quellen (Recherche 21.11.2026):
+     * Förderung und Familie je Jahr (BAföG, Kindergeld, Familienversicherung). Quellen (Recherche 21.11.2026):
      * BAföG WS 2026/27 bis mindestens 31.03.2027 unverändert: Grundbedarf 475 €, Wohnpauschale auswärts 380 €, bei den Eltern 59 €,
      * Höchstsatz 992 € (unter 30, auswärts), Rückzahlung höchstens 10.010 € (studierenplus.de 19.10.2026, sparkasse.de; das 30. BAföGÄndG,
      * Drucksache 21/8405, ist noch nicht beschlossen). Kindergeld 259 € je Monat seit 01.01.2026, bis zum 25. Geburtstag in Ausbildung
@@ -131,7 +131,7 @@ public final class SteuerWerte {
             Sprache.t("BAföG WS 2026/27, Kindergeld 2026, Familienversicherung 2026 (Recherche 21.11.2026)",
                     "BAföG winter term 2026/27, child benefit 2026, family insurance 2026 (researched 21.11.2026)"));
 
-    /** Runde 10: Förderung und Familie eines Jahres; ohne geprüfte Werte die von 2026 mit {@code geschaetzt}. */
+    /** Förderung und Familie eines Jahres; ohne geprüfte Werte die von 2026 mit {@code geschaetzt}. */
     public static Foerderung foerderung(int jahr) {
         if (jahr == F2026.jahr()) {
             return F2026;
@@ -151,7 +151,7 @@ public final class SteuerWerte {
             Sprache.t("2027: Zusatzbeitrag 2,9 % (BMG 30.10.2026), RV 18,6 % (Rentenversicherungsbericht 2026); Grenzen und Höchstbeträge von 2026",
                     "2027: additional contribution 2.9 % (BMG 30.10.2026), pension 18.6 % (Rentenversicherungsbericht 2026); limits and maximum amounts from 2026"));
 
-    /** Runde 9: die Sozialversicherung eines Jahres; ohne geprüfte Werte die des nächsten bekannten Jahres mit {@code geschaetzt}. */
+    /** Die Sozialversicherung eines Jahres; ohne geprüfte Werte die des nächsten bekannten Jahres mit {@code geschaetzt}. */
     public static Sozial sozial(int jahr) {
         Sozial s = jahr <= 2025 ? S2025 : jahr == 2026 ? S2026 : S2027;
         if (s.jahr() == jahr) {
@@ -162,13 +162,13 @@ public final class SteuerWerte {
                 s.pvSachsenZusatz());
     }
 
-    /** Runde 9: Minijob-Grenze aus dem Mindestlohn: × 130 ÷ 3, auf volle Euro aufgerundet (§ 8 Abs. 1a SGB IV). */
+    /** Minijob-Grenze aus dem Mindestlohn: × 130 ÷ 3, auf volle Euro aufgerundet (§ 8 Abs. 1a SGB IV). */
     public static double minijobGrenze(double mindestlohn) {
         return java.math.BigDecimal.valueOf(mindestlohn).multiply(java.math.BigDecimal.valueOf(130))
                 .divide(java.math.BigDecimal.valueOf(3), 0, java.math.RoundingMode.CEILING).doubleValue();
     }
 
-    /** Runde 9: der sichtbare Satz im Job-Formular, wenn der Mindestlohn eines Jahres fehlt; leer, wenn er bekannt ist. */
+    /** Der sichtbare Satz im Job-Formular, wenn der Mindestlohn eines Jahres fehlt; leer, wenn er bekannt ist. */
     public static java.util.Optional<String> mindestlohnFehltText(int jahr) {
         if (MINDESTLOHN.containsKey(jahr)) {
             return java.util.Optional.empty();
@@ -177,17 +177,17 @@ public final class SteuerWerte {
                 : "Werte für " + jahr + " fehlen, gerechnet mit " + mindestlohnJahr(jahr) + ".");
     }
 
-    /** P1: das Jahr, dessen Mindestlohn gilt (das Jahr selbst oder das nächste bekannte); Satz und Wert nehmen beide dieses Jahr. */
+    /** Das Jahr, dessen Mindestlohn gilt (das Jahr selbst oder das nächste bekannte); Satz und Wert nehmen beide dieses Jahr. */
     private static int mindestlohnJahr(int jahr) {
         return MINDESTLOHN.keySet().stream().min(java.util.Comparator.comparingInt(j -> Math.abs(j - jahr))).orElse(2026);
     }
 
-    /** Runde 9: das Jahr, dessen Werte die App nimmt (das Jahr selbst oder das nächste bekannte). */
+    /** Das Jahr, dessen Werte die App nimmt (das Jahr selbst oder das nächste bekannte). */
     public static int bekanntesJahr(int jahr) {
         return jahr < 2025 ? 2025 : Math.min(jahr, 2026);
     }
 
-    /** Runde 9: der sichtbare Satz, wenn für ein Jahr Werte fehlen; leer, wenn sie geprüft sind. */
+    /** Der sichtbare Satz, wenn für ein Jahr Werte fehlen; leer, wenn sie geprüft sind. */
     public static java.util.Optional<String> fehlendText(int jahr) {
         return JAHRE.contains(jahr) ? java.util.Optional.empty()
                 : java.util.Optional.of(Sprache.englisch() ? "Values for " + jahr + " are missing, calculated with " + bekanntesJahr(jahr) + "."
@@ -207,7 +207,7 @@ public final class SteuerWerte {
                 w.abzug45(), w.arbeitnehmerPausch(), w.entfernungBis20(), w.entfernungAb21(), w.homeofficeTag(), w.homeofficeMax(), w.kontofuehrung(),
                 w.gwgBrutto(), w.sonderausgabenPausch(), w.ausbildungMax(), w.sparerPausch(), w.haushaltsnahSatz(), w.haushaltsnahMax(),
                 w.handwerkerMax(), w.soliFreigrenze(), w.soliSatz(), w.kirchensteuer8(), w.kirchensteuer9(),
-                // Runde 9: der Mindestlohn ist für mehr Jahre bekannt als der Tarif; die Minijob-Grenze folgt ihm
+                // Der Mindestlohn ist für mehr Jahre bekannt als der Tarif; die Minijob-Grenze folgt ihm
                 minijobGrenze(MINDESTLOHN.get(mindestlohnJahr(jahr))), MINDESTLOHN.get(mindestlohnJahr(jahr)),
                 w.spendenVereinfacht(), Sprache.englisch() ? "Values from " + w.jahr() + " (not verified for " + jahr + "). " + w.quelle()
                         : "Werte von " + w.jahr() + " (für " + jahr + " nicht geprüft). " + w.quelle());

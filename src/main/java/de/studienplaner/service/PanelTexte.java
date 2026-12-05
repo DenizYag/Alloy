@@ -63,6 +63,6 @@ public final class PanelTexte {
     }
 
     /** Die beiden Knöpfe im Fuß von "Meine Profile". */
-    // Runde 9 (6d): „Meine Profile“ hat nur noch einen Einstieg; der Stine-Import liegt in den Einstellungen
+    // „Meine Profile“ hat nur noch einen Einstieg; der Stine-Import liegt in den Einstellungen
     public static final String PROFIL_MANUELL = Sprache.t("Neues Profil erstellen", "Create new profile");
 }

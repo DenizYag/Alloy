@@ -31,7 +31,7 @@ final class LebenBausteine {
 
     static final String KEINE_BERATUNG = Sprache.t("Keine medizinische Beratung. Die Werte dienen nur deinem Überblick.",
             "Not medical advice. The values are for your overview only.");
-    static final String ERSTER_EINTRAG = Symbole.HINZUFUEGEN + Sprache.t(" Ersten Eintrag anlegen", " Add first entry"); //Runde 9: Symbol im Leerzustand
+    static final String ERSTER_EINTRAG = Symbole.HINZUFUEGEN + Sprache.t(" Ersten Eintrag anlegen", " Add first entry"); //Symbol im Leerzustand
     static final double RECHTS_BREITE = 340;
     private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("dd.MM.");
 
@@ -72,7 +72,7 @@ final class LebenBausteine {
         return linien(achseY, linien, punkte, List.of());
     }
 
-    /** Runde 12: wie oben; die Zeitachse reicht mindestens über {@code rahmen} (z. B. den gewählten Zeitraum bis heute). */
+    /** Wie oben; die Zeitachse reicht mindestens über {@code rahmen} (z. B. den gewählten Zeitraum bis heute). */
     static LineChart<Number, Number> linien(String achseY, Map<String, Map<LocalDate, Double>> linien, boolean punkte, List<LocalDate> rahmen) {
         java.util.TreeSet<LocalDate> tage = new java.util.TreeSet<>(rahmen);
         linien.values().forEach(m -> tage.addAll(m.keySet()));
@@ -108,7 +108,7 @@ final class LebenBausteine {
     }
 
     /**
-     * So sieht ein Bündel überall aus (Auswertung, Fixkosten-Fenster): Name unterstrichen (Runde 10: kein Zeichen mehr), kleine graue Marke
+     * So sieht ein Bündel überall aus (Auswertung, Fixkosten-Fenster): Name unterstrichen (kein Zeichen mehr), kleine graue Marke
      * „Bündel · 2 Posten“. Was drin steckt, zeigt das Hovern über die Zeile ({@code FinanzFix.hover}).
      */
     static HBox buendelEtikett(de.studienplaner.service.FinanzFix.Buendel b) {
@@ -140,7 +140,7 @@ final class LebenBausteine {
     private static final DateTimeFormatter MONAT_KURZ = DateTimeFormatter.ofPattern("MMM yy", Sprache.locale());
 
     /**
-     * Runde 6: ein Liniendiagramm über Monate. Jeder Strich der x-Achse steht genau auf einem Monat mit Punkt (bei mehr als zwölf Monaten
+     * Ein Liniendiagramm über Monate. Jeder Strich der x-Achse steht genau auf einem Monat mit Punkt (bei mehr als zwölf Monaten
      * jeder zweite oder dritte), links und rechts ein Strich Luft, damit kein Punkt halb abgeschnitten ist.
      */
     static LineChart<Number, Number> monatsLinien(String achseY, Map<String, Map<java.time.YearMonth, Double>> linien) {
@@ -213,7 +213,7 @@ final class LebenBausteine {
             }
         }
         // das Ende jeder Linie ist markiert (z. B. wo die Restschuld 0 erreicht). Erst nach der letzten Linie: JavaFX setzt beim Hinzufügen
-        // einer Linie die CSS-Klassen der Punkte aller früheren Linien neu (Runde 7: bei zwei Linien fehlte so das Ende der ersten)
+        // einer Linie die CSS-Klassen der Punkte aller früheren Linien neu (bei zwei Linien fehlte so das Ende der ersten)
         for (XYChart.Series<Number, Number> reihe : diagramm.getData()) {
             boolean konstant = reihe.getData().stream().map(d -> d.getYValue().doubleValue()).distinct().count() == 1 && reihe.getData().size() > 1;
             if (!konstant && !reihe.getData().isEmpty() && reihe.getData().getLast().getNode() != null) {
@@ -221,7 +221,7 @@ final class LebenBausteine {
             }
         }
         diagramm.setMinHeight(240);
-        // Runde 6: Punkte am Rand (z. B. Restschuld 0 am Ende) ganz zeigen statt halb abgeschnitten: die Fläche schneidet nicht mehr ab
+        // Punkte am Rand (z. B. Restschuld 0 am Ende) ganz zeigen statt halb abgeschnitten: die Fläche schneidet nicht mehr ab
         javafx.scene.Node inhalt = diagramm.lookup(".plot-content");
         if (inhalt != null && inhalt.getParent() != null) {
             inhalt.getParent().setClip(null);

@@ -10,7 +10,7 @@ import java.io.InputStream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Das App-Symbol. Runde 9 (Anforderung geändert): der Alloy-Barren ohne Hintergrund statt des gezeichneten Doktorhuts. Alle Größen liegen als
+ * Das App-Symbol. (Anforderung geändert): der Alloy-Barren ohne Hintergrund statt des gezeichneten Doktorhuts. Alle Größen liegen als
  * PNG vor, die Ecken sind durchsichtig, die Mitte ist der Barren; dazu die ICO-Datei mit allen Größen (Bild in target/bilder).
  */
 class AppSymbolTest {

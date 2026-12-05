@@ -10,7 +10,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
-/** Runde 8: Steuerwerte und die Rechnung der Seite Steuern, nur erfundene Zahlen (keine echten Daten). */
+/** Steuerwerte und die Rechnung der Seite Steuern, nur erfundene Zahlen (keine echten Daten). */
 class SteuerRechnungTest {
 
     private static Stammdaten person(Stammdaten.Studienart art, Stammdaten.Beschaeftigung job, Double brutto, Double kmArbeit, Integer homeoffice) {

@@ -55,7 +55,7 @@
 /* Zelle mit einem problematischen Wert (Warnung): oranger Hintergrund mit 1 px Innenrand, verschiebt nichts. */
 .table-cell:warnfeld,
 .table-row-cell:selected .table-cell:warnfeld {
-    /* Runde 10: dunkles Design: dunkles Orange mit orangem Innenrand */
+    /* Dunkles Design: dunkles Orange mit orangem Innenrand */
     -fx-background-color: -token-hinweis, -gruppe-frueher-grund;
     -fx-background-insets: 0, 1;
     -fx-text-fill: -token-text;
@@ -326,13 +326,13 @@
     -token-aktiv-text: #7FEAF5;
     -token-fokus: #5EE6F2;
     -token-feld-rand: #4A4373;
-    /* Runde 15: unsichtbarer Rand, der Platz belegt (JavaFX lässt einen ganz durchsichtigen Rand weg); :hover färbt ihn nur */
+    /* Unsichtbarer Rand, der Platz belegt (JavaFX lässt einen ganz durchsichtigen Rand weg); :hover färbt ihn nur */
     -token-rand-leer: rgba(0, 0, 0, 0.01);
     -token-knopf-hover: #2E2856;
     -token-knopf-gedrueckt: #3A3368;
     -token-text: #F7F4FF;
     -token-text-grau: #C8C2DF;
-    /* Runde 15b (Design): dezenter Neon-Glow (Türkis), Glas (halbtransparent, feine helle Kante, oben heller) und Neon-Rot */
+    /* Dezenter Neon-Glow (Türkis), Glas (halbtransparent, feine helle Kante, oben heller) und Neon-Rot */
     -token-glow: rgba(94, 230, 242, 0.35);
     -glas-grund: rgba(30, 25, 60, 0.62);
     -glas-grund-oben: rgba(58, 50, 104, 0.62);
@@ -356,7 +356,7 @@
     -fehler-feld-grund: #3A1F2A;
     -schalter-aus: #6A6488;
     -schalter-an: #5EE6F2;
-    -schalter-knopf: #0E0B22; /* Runde 10: dunkler Knopf; auf Spur aus 3,5 : 1, auf Spur an (Cyan) 12,9 : 1 (Weiß hätte auf Cyan nur 1,5 : 1) */
+    -schalter-knopf: #0E0B22; /* Dunkler Knopf; auf Spur aus 3,5 : 1, auf Spur an (Cyan) 12,9 : 1 (Weiß hätte auf Cyan nur 1,5 : 1) */
     -schalter-aus-gesperrt: #3E3960;
     -schalter-an-gesperrt: #2D5A63;
     -schalter-fokus: #8FF3FB;
@@ -410,7 +410,7 @@
     -buendel-hover: #2A2450;
     -zeile-auswahl: #24415F;
     -aktion-bearbeiten: #C9C3E0;
-    -aktion-loeschen: #F5A19B; /* Runde 10: auch auf gewählter Zeile (#24415F) über 4,5 : 1 */
+    -aktion-loeschen: #F5A19B; /* Auch auf gewählter Zeile (#24415F) über 4,5 : 1 */
     -aktion-hover: #2E2856;
     -konto-plus: #7BD88F;
     -konto-minus: #F28B82;
@@ -423,25 +423,25 @@
     -text-grau: #BDB6D6;
     -meldung-hinweis: #8FD3FF;
     -meldung-warnung: #FFC46B;
-    /* Runde 10: Grund der Startseite und die Akzentfarbe (Fortschritt, Auswahl) */
+    /* Grund der Startseite und die Akzentfarbe (Fortschritt, Auswahl) */
     -menue-grund: transparent;
     -token-akzent: #5EE6F2;
-    /* Runde 15: Stufen der Heatmap (Cyan des Akzents über der Fläche, 0 fast leer bis 4 kräftig; die Zahl steht im Tooltip) */
+    /* Stufen der Heatmap (Cyan des Akzents über der Fläche, 0 fast leer bis 4 kräftig; die Zahl steht im Tooltip) */
     -heat-0: #221E40;
     -heat-1: #294860;
     -heat-2: #3A7D90;
     -heat-3: #4CB1C1;
     -heat-4: #5EE6F2;
     -heat-zahl-hell: #FFFFFF; /* Tageszahl auf Stufe 2: 4,65 : 1 */
-    /* Runde 15: Stufen der Erfolge und Aussehen des Levels (Schrift auf der Fläche über 4,5 : 1, dunkle Schrift darauf über 7 : 1) */
+    /* Stufen der Erfolge und Aussehen des Levels (Schrift auf der Fläche über 4,5 : 1, dunkle Schrift darauf über 7 : 1) */
     -stufe-bronze: #E3A06B;
     -stufe-silber: #C9D1DE;
     -stufe-gold: #F5CF4A;
     -stufe-diamant: #8FE3FF;
     -stufe-legende: #F0A6FF;
-    /* Phase 2 (Gruppe C): abgedunkelter Grund hinter der Schnellsuche */
+    /* Abgedunkelter Grund hinter der Schnellsuche */
     -such-grund: rgba(5, 4, 15, 0.55);
-    /* Runde 10 (Teil 9): dunkles Design (Modena-Brücke, Akzent, Text auf Farbe) */
+    /* Dunkles Design (Modena-Brücke, Akzent, Text auf Farbe) */
     /* Fenster-Grund dunkel: eigene Fenster (Onboarding, Konten, Dialoge) hätten sonst die weiße Füllung der Szene;
        im Hauptfenster malt der Sternenhimmel darüber, die Startanimation ist per eigener Klasse durchsichtig. */
     -fx-background-color: -fx-background;
@@ -464,29 +464,29 @@
     -token-text-auf-hell: #1A1530;
     /* helle Schrift auf dem abgedunkelten Profilbild (früher Widget-Stoppuhr) */
     -alloy-text: #E9F7FF;
-    /* Runde 10: Diagramme auf dunkel (ruhend hell, Hover Akzent; Kontrast zur Fläche über 3 : 1) */
+    /* Diagramme auf dunkel (ruhend hell, Hover Akzent; Kontrast zur Fläche über 3 : 1) */
     -diagramm-balken: #2D9CDB;
     -diagramm-balken-hover: #5EE6F2;
     -diagramm-linie: #5EE6F2;
     -diagramm-linie-2: #FFB26B;
     -diagramm-linie-3: #7DDC8F;
-    /* Runde 13c: Rückfragen (Fläche, Badge der Kernzahl, Gefahr-Knopf gedämpft rot; Kontraste in DesignKontrastTest) */
+    /* Rückfragen (Fläche, Badge der Kernzahl, Gefahr-Knopf gedämpft rot; Kontraste in DesignKontrastTest) */
     -dialog-grund: #262046;
     -dialog-badge-grund: #3A3460;
     -gefahr-grund: #4A1F26;
     -gefahr-rand: #E57373;
     -gefahr-text: #FFB4AB;
-    /* Runde 15c: Serien-Flamme als Feuerverlauf */
+    /* Serien-Flamme als Feuerverlauf */
     -feuer-gelb: #FFD54A;
     -feuer-orange: #FF8A1F;
     -feuer-rot: #E8362B;
-    /* Runde 15d: Türkis-Töne des Akzents als Tokens (Rand, Hover, Schein), damit die Akzentfarbe sie überall ersetzt */
+    /* Türkis-Töne des Akzents als Tokens (Rand, Hover, Schein), damit die Akzentfarbe sie überall ersetzt */
     -akzent-schwach: rgba(94, 230, 242, 0.22);
     -akzent-mittel: rgba(94, 230, 242, 0.45);
     -akzent-stark: rgba(94, 230, 242, 0.55);
 }
 
-/* Runde 15d: Akzentfarben (die Auswahl im Profil setzt die Klasse akzent-<name> an den Wurzelknoten jedes Fensters; Türkis = Standard oben) */
+/* Akzentfarben (die Auswahl im Profil setzt die Klasse akzent-<name> an den Wurzelknoten jedes Fensters; Türkis = Standard oben) */
 .root.akzent-pink {
     -token-akzent: #FF6EC7;
     -token-fokus: #FF6EC7;
@@ -1211,7 +1211,7 @@
 }
 
 /* Voll breite Formulare (eigene Seite): eine Spalte, bevorzugt und höchstens 560 px, mittig (Formularbausteine.formularSeite). */
-/* Runde 10 (4.4): Feldbreiten, nie über die ganze Breite (Formularbausteine.feldBreite) */
+/* Feldbreiten, nie über die ganze Breite (Formularbausteine.feldBreite) */
 .feld-kurz {
     -fx-pref-width: 120px;
     -fx-max-width: 120px;
@@ -1424,7 +1424,7 @@
 .nav-knopf.nav-fokus,
 .nav-knopf.nav-fokus:focused {
     -fx-border-color: -token-fokus;
-    -fx-border-width: 2; /* Runde 15: wie ohne Fokus, nichts verschiebt sich */
+    -fx-border-width: 2; /* Wie ohne Fokus, nichts verschiebt sich */
 }
 
 .nav-liste {
@@ -1543,7 +1543,7 @@
     -fx-padding: 10 0 2 0;
 }
 
-/* P6: Heute-Box (TagesBox) ohne setStyle: flache Knöpfe mit Hover, „Im Kalender öffnen“ in der Aktivfarbe, durchsichtiger Bildlauf, Trennlinie. */
+/* Heute-Box (TagesBox) ohne setStyle: flache Knöpfe mit Hover, „Im Kalender öffnen“ in der Aktivfarbe, durchsichtiger Bildlauf, Trennlinie. */
 .button.tagesbox-knopf,
 .button.tagesbox-knopf:focused,
 .button.tagesbox-knopf:armed {
@@ -1923,7 +1923,7 @@
     -fx-font-size: 16px;
 }
 
-/* Runde 10 (1.2): mit Profilbild bleibt die Profilfarbe als Ring sichtbar (Ring-Breite = Abstand in AvatarKreis). */
+/* Mit Profilbild bleibt die Profilfarbe als Ring sichtbar (Ring-Breite = Abstand in AvatarKreis). */
 .avatar-mit-bild {
     -fx-border-color: -avatar-farbe;
     -fx-border-width: 3;
@@ -1946,7 +1946,7 @@
     -fx-border-radius: 64;
 }
 
-/* Runde 10 (4.2): Hover über dem großen Profilbild: abgedunkelt, in der Mitte ✎ und „Profilbild ändern“ */
+/* Hover über dem großen Profilbild: abgedunkelt, in der Mitte ✎ und „Profilbild ändern“ */
 .profilbild-hover {
     -fx-background-color: rgba(0, 0, 0, 0.45);
     -fx-background-radius: 64;
@@ -1959,7 +1959,7 @@
     -fx-font-weight: bold;
 }
 
-/* Runde 10 (4.2): Bild anpassen: Maske außerhalb des Kreises abgedunkelt */
+/* Bild anpassen: Maske außerhalb des Kreises abgedunkelt */
 .zuschnitt-feld {
     -fx-background-color: #212121;
 }
@@ -1993,7 +1993,7 @@
     -fx-max-height: 16px;
 }
 
-/* Runde 10 (4.1): „Profil bearbeiten“ in zwei Spalten */
+/* „Profil bearbeiten“ in zwei Spalten */
 .formular-spalte.profil-zwei-spalten {
     -fx-pref-width: 1000px;
     -fx-max-width: 1000px;
@@ -2286,7 +2286,7 @@
     -fx-font-weight: bold;
 }
 
-/* Runde 15: Fußzeile der Karte „Heute“ („Überfälliges nachholen“, „Im Kalender öffnen“): 4 px plus 4 px Abstand der Karte = 8 px Luft zur Liste. */
+/* Fußzeile der Karte „Heute“ („Überfälliges nachholen“, „Im Kalender öffnen“): 4 px plus 4 px Abstand der Karte = 8 px Luft zur Liste. */
 .tagesbox-fuss {
     -fx-padding: 4 0 0 0;
 }
@@ -2522,7 +2522,7 @@
     -fx-font-weight: bold;
 }
 
-/* Runde 13 (P4): Box „Dieses Semester“ im Menü: Semestername und Termine grau, Kopf des Lernplan-Teils halbfett mit Luft darüber. */
+/* Box „Dieses Semester“ im Menü: Semestername und Termine grau, Kopf des Lernplan-Teils halbfett mit Luft darüber. */
 .semester-box-name,
 .semester-box-termin {
     -fx-text-fill: -token-text-grau;
@@ -2533,13 +2533,13 @@
     -fx-padding: 4 0 0 0;
 }
 
-/* Runde 15: dezente Linie zwischen Modulliste und „Lernplan - Fortschritt“ (die Luft darunter gibt der Titel, .semester-box-teil). */
+/* Dezente Linie zwischen Modulliste und „Lernplan - Fortschritt“ (die Luft darunter gibt der Titel, .semester-box-teil). */
 .semester-box-trenner {
     -fx-border-color: -token-linie transparent transparent transparent;
     -fx-border-width: 1 0 0 0;
 }
 
-/* Runde 13c: Prüfungstermin als Badge („15.01.“ fett, „in 49 Tagen“ grau); bald (höchstens 7 Tage) Akzent und fett */
+/* Prüfungstermin als Badge („15.01.“ fett, „in 49 Tagen“ grau); bald (höchstens 7 Tage) Akzent und fett */
 
 .termin-badge {
     -fx-background-color: -token-hover;
@@ -2648,13 +2648,13 @@
     -fx-font-size: 11px;
 }
 
-/* Block G: überfälliges To-do (Orange = Altes/Offenes, Kontrast 5,6 : 1 auf Weiß) */
+/* Überfälliges To-do (Orange = Altes/Offenes, Kontrast 5,6 : 1 auf Weiß) */
 .todo-ueberfaellig {
     -fx-text-fill: -meldung-warnung;
     -fx-font-weight: bold;
 }
 
-/* Block G: Lern-Timer (Anzeige der Zeit groß) */
+/* Lern-Timer (Anzeige der Zeit groß) */
 .timer-zeit {
     -fx-font-size: 28px;
     -fx-font-weight: bold;
@@ -2665,7 +2665,7 @@
     -fx-font-weight: bold;
 }
 
-/* Block H: Diagramme und Statistik im Bereich Leben (Farben nur hier) */
+/* Diagramme und Statistik im Bereich Leben (Farben nur hier) */
 .leben-diagramm .chart-plot-background {
     -fx-background-color: -token-flaeche;
 }
@@ -2691,7 +2691,7 @@
 
 /* Lern-Timer als Stoppuhr */
 .stoppuhr-blatt {
-    /* Runde 10: dunkles Zifferblatt, die Zeit hell darauf */
+    /* Dunkles Zifferblatt, die Zeit hell darauf */
     -fx-fill: radial-gradient(center 50% 40%, radius 75%, #1B1442 0%, #0B0820 100%);
     -fx-stroke: -token-glow;
     -fx-stroke-width: 1;
@@ -2796,7 +2796,7 @@
     -fx-text-fill: -token-text-grau;
 }
 
-/* Runde 6: Veränderung zum letzten Eintrag unter dem großen Wert (▲/▼ immer dabei); grün/rot über leben-plus/leben-minus */
+/* Veränderung zum letzten Eintrag unter dem großen Wert (▲/▼ immer dabei); grün/rot über leben-plus/leben-minus */
 .lifestyle-karte-aenderung {
     -fx-font-size: 13px;
     -fx-font-weight: bold;
@@ -2997,7 +2997,7 @@
     -fx-stroke-dash-array: 6 4;
 }
 
-/* Runde 12 (R11-6): „Gewicht“ breit unter dem schmalen „Mittel 7 Tage“ (vorher verschwand sie darunter); das Ziel kräftig gestrichelt */
+/* „Gewicht“ breit unter dem schmalen „Mittel 7 Tage“ (vorher verschwand sie darunter); das Ziel kräftig gestrichelt */
 .gewicht-diagramm .default-color0.chart-series-line {
     -fx-stroke-width: 4px;
 }
@@ -3011,7 +3011,7 @@
     -fx-stroke-dash-array: 10 6;
 }
 
-/* Runde 8: Vermögensaufbau ohne Rendite: „Eingezahlt“ (orange) liegt genau auf „Vermögen“ (blau); gestrichelt und das Blau breiter, so sind beide zu sehen */
+/* Vermögensaufbau ohne Rendite: „Eingezahlt“ (orange) liegt genau auf „Vermögen“ (blau); gestrichelt und das Blau breiter, so sind beide zu sehen */
 .vermoegen-diagramm .default-color0.chart-series-line {
     -fx-stroke-width: 4px;
 }
@@ -3323,7 +3323,7 @@
     -fx-padding: 12 16 16 16;
 }
 
-/* Runde 5: „Auf einen Blick“ als Karten oben auf der Übersicht – linker Farbstreifen und Symbol nach Art (nie nur Farbe) */
+/* „Auf einen Blick“ als Karten oben auf der Übersicht – linker Farbstreifen und Symbol nach Art (nie nur Farbe) */
 .blick-karte {
     -fx-background-color: -token-flaeche;
     -fx-background-radius: 12;
@@ -3372,7 +3372,7 @@
     -fx-text-fill: -token-text;
 }
 
-/* Runde 5: rechte Spalte zum Aufklappen (Klappspalte) */
+/* Rechte Spalte zum Aufklappen (Klappspalte) */
 .button.klapp-knopf {
     -fx-background-color: -token-feld-rand, -token-aktiv-grund;
     -fx-text-fill: -token-aktiv-text;
@@ -3396,7 +3396,7 @@
     -fx-text-fill: -token-aktiv-text;
 }
 
-/* Runde 5: Zeiger der Liniendiagramme (DiagrammZeiger) und markiertes Linienende */
+/* Zeiger der Liniendiagramme (DiagrammZeiger) und markiertes Linienende */
 .zeiger-linie {
     -fx-stroke: #90A4AE;
     -fx-stroke-width: 1;
@@ -3415,7 +3415,7 @@
     -fx-padding: 5px;
 }
 
-/* Runde 5: Strecke auf der Karte (OpenStreetMap, nur wenn eingeschaltet) */
+/* Strecke auf der Karte (OpenStreetMap, nur wenn eingeschaltet) */
 .strecke-linie-karte {
     -fx-stroke: #1565C0;
     -fx-stroke-width: 4;
@@ -3431,7 +3431,7 @@
     -fx-padding: 0 4 0 4;
 }
 
-/* Runde 5: Laufen – Antwort oben farbig (nie nur Farbe: der Satz sagt es), Bestzeit-Zeilen fett */
+/* Laufen – Antwort oben farbig (nie nur Farbe: der Satz sagt es), Bestzeit-Zeilen fett */
 .lauf-antwort {
     -fx-font-size: 14px;
     -fx-font-weight: bold;
@@ -3461,17 +3461,17 @@
     -fx-font-weight: bold;
 }
 
-/* Runde 5: Kategorie in der Zeile – flach, erst beim Darüberfahren als Feld zu erkennen */
+/* Kategorie in der Zeile – flach, erst beim Darüberfahren als Feld zu erkennen */
 .combo-box.kategorie-wahl {
     -fx-background-color: transparent;
     -fx-padding: 0;
-    /* Runde 15: Rand schon ohne Maus (unsichtbar), :hover färbt ihn nur: nichts verschiebt sich */
+    /* Rand schon ohne Maus (unsichtbar), :hover färbt ihn nur: nichts verschiebt sich */
     -fx-border-color: -token-rand-leer;
     -fx-border-width: 1;
     -fx-border-radius: 12;
 }
 
-/* Runde 13c: unter der Maus und mit Fokus bleibt der farbige Chip (dunkle Schrift auf hellem Grund); nur ein Rand zeigt das Feld */
+/* Unter der Maus und mit Fokus bleibt der farbige Chip (dunkle Schrift auf hellem Grund); nur ein Rand zeigt das Feld */
 .combo-box.kategorie-wahl:hover, .combo-box.kategorie-wahl:focused {
     -fx-border-color: -token-feld-rand;
     -fx-border-width: 1;
@@ -3488,7 +3488,7 @@
     -fx-background-color: transparent;
 }
 
-/* Runde 6: aktueller Zeitraum in allen Lifestyle-Diagrammen (JetztMarke), Farbe wie der aktuelle Monat in den Einsätzen; dazu das Wort „jetzt“ */
+/* Aktueller Zeitraum in allen Lifestyle-Diagrammen (JetztMarke), Farbe wie der aktuelle Monat in den Einsätzen; dazu das Wort „jetzt“ */
 .jetzt-band {
     -fx-background-color: -monat-aktuell-grund;
     -fx-border-color: -gruppe-aktuell-grund;
@@ -3500,12 +3500,12 @@
     -fx-text-fill: -gruppe-aktuell-text;
 }
 
-/* Runde 8: „heute“ steht über der Fläche; dafür oben 16 px Platz statt 10 */
+/* „heute“ steht über der Fläche; dafür oben 16 px Platz statt 10 */
 .mit-jetzt .chart-content {
     -fx-padding: 16 10 10 10;
 }
 
-/* Runde 6: Finanz-Kategorien als Bubbles, acht ruhige Farben (KategorieFarbe); dunkle Schrift auf hellem Grund, Kontrast über 4,5 : 1 */
+/* Finanz-Kategorien als Bubbles, acht ruhige Farben (KategorieFarbe); dunkle Schrift auf hellem Grund, Kontrast über 4,5 : 1 */
 .kategorie-bubble {
     -fx-background-radius: 12;
     -fx-padding: 1 8 1 8;
@@ -3514,12 +3514,12 @@
 
 .combo-box.kategorie-feld {
     -fx-background-radius: 12;
-    -fx-border-color: -token-rand-leer; /* Runde 15: gleiche Randbreite wie mit Fokus */
+    -fx-border-color: -token-rand-leer; /* Gleiche Randbreite wie mit Fokus */
     -fx-border-width: 1;
     -fx-border-radius: 12;
 }
 
-/* Runde 13c: Das Eingabefeld der bearbeitbaren Auswahl ist durchsichtig, darunter liegt der Chip (sonst dunkle Schrift auf dunklem Feld);
+/* Das Eingabefeld der bearbeitbaren Auswahl ist durchsichtig, darunter liegt der Chip (sonst dunkle Schrift auf dunklem Feld);
    der Fokus ist ein Rand, die Fläche bleibt die des Chips (:hover und :focused in den Farbregeln unten). */
 .combo-box.kategorie-feld > .text-field {
     -fx-background-color: transparent;
@@ -3531,7 +3531,7 @@
     -fx-border-radius: 12;
 }
 
-/* Runde 7: 30 Kategorie-Farben (Farbton i * 7 * 12 Grad, zwei Helligkeiten im Wechsel); Schrift dunkel im selben Ton, Kontrast >= 4,5 : 1 */
+/* 30 Kategorie-Farben (Farbton i * 7 * 12 Grad, zwei Helligkeiten im Wechsel); Schrift dunkel im selben Ton, Kontrast >= 4,5 : 1 */
 .kategorie-bubble.kategorie-farbe-0, .combo-box.kategorie-farbe-0, .combo-box.kategorie-farbe-0:hover, .combo-box.kategorie-farbe-0:focused {
     -fx-background-color: #F7D4D4;
     -fx-background-radius: 12;
@@ -3803,7 +3803,7 @@
 }
 
 
-/* Runde 6: großer Wert einer Kachel in Grün oder Rot (Vorzeichen +/− steht immer dabei) */
+/* Großer Wert einer Kachel in Grün oder Rot (Vorzeichen +/− steht immer dabei) */
 .lifestyle-karte-wert.leben-plus {
     -fx-text-fill: -konto-plus;
 }
@@ -3812,7 +3812,7 @@
     -fx-text-fill: -konto-minus;
 }
 
-/* Runde 7: Fixkosten-Fenster: die noch nicht gebündelten Fixkosten leicht ausgegraut */
+/* Fixkosten-Fenster: die noch nicht gebündelten Fixkosten leicht ausgegraut */
 .fix-frei .table-row-cell .table-cell {
     -fx-text-fill: -text-grau;
 }
@@ -3820,7 +3820,7 @@
     -fx-text-fill: -fx-selection-bar-text;
 }
 
-/* Runde 7: Infos zu deiner Situation: ein Stil für alle Hinweise, die Wichtigkeit zeigen nur die Zeichen (⚠⚠, ⚠, ℹ) */
+/* Infos zu deiner Situation: ein Stil für alle Hinweise, die Wichtigkeit zeigen nur die Zeichen (⚠⚠, ⚠, ℹ) */
 .tipp-zeile {
     -fx-background-color: -token-aktiv-grund;
     -fx-background-radius: 8;
@@ -3847,8 +3847,8 @@
     -fx-text-fill: -gruppe-aktuell-text;
 }
 
-/* Runde 8: Zahnrad rechts im Kopf „Auf einen Blick“ (Grenzen festlegen) */
-/* Runde 9: das Zahnrad ist so groß wie die anderen Symbol-Knöpfe (⚙ zeichnet die Schrift kleiner als ✎ ✕, daher 18 px) */
+/* Zahnrad rechts im Kopf „Auf einen Blick“ (Grenzen festlegen) */
+/* Das Zahnrad ist so groß wie die anderen Symbol-Knöpfe (⚙ zeichnet die Schrift kleiner als ✎ ✕, daher 18 px) */
 .zahnrad-knopf {
     -fx-font-family: 'Segoe UI Symbol';
     -fx-font-size: 18px;
@@ -3860,7 +3860,7 @@
     -fx-text-fill: -token-text-grau;
 }
 
-/* Runde 10 (2.1): ein Bündel überall gleich: Name unterstrichen (kein Zeichen), kleine graue Marke; die Zeile hellt beim Hovern auf */
+/* Ein Bündel überall gleich: Name unterstrichen (kein Zeichen), kleine graue Marke; die Zeile hellt beim Hovern auf */
 .buendel-name, .buendel-name .umbenennbar {
     -fx-underline: true;
 }
@@ -3875,7 +3875,7 @@
     -fx-padding: 0 0 0 4;
 }
 
-/* Runde 8: ein Bündel als Ziel beim Ziehen (Fixkosten) */
+/* Ein Bündel als Ziel beim Ziehen (Fixkosten) */
 .buendel-ziel {
     -fx-padding: 2 4 2 4;
     -fx-background-radius: 6;
@@ -3885,12 +3885,12 @@
     -fx-background-color: -monat-aktuell-grund;
 }
 
-/* Runde 8: rote Schrift in einem Satz (Text-Knoten, z. B. der spätere Monat ohne Zusatzbetrag); das Wort „erst“ steht immer dabei */
+/* Rote Schrift in einem Satz (Text-Knoten, z. B. der spätere Monat ohne Zusatzbetrag); das Wort „erst“ steht immer dabei */
 .text-minus {
     -fx-fill: -konto-minus;
 }
 
-/* Runde 9 (E1): das grüne Feld der Kredite in klaren Zeilen; Text normal, Zahlen fett, die erste Zeile (Ergebnis) größer */
+/* Das grüne Feld der Kredite in klaren Zeilen; Text normal, Zahlen fett, die erste Zeile (Ergebnis) größer */
 .kredit-zeilen {
     -fx-font-weight: normal;
     -fx-spacing: 4;
@@ -3917,7 +3917,7 @@
     -fx-font-size: 15px;
 }
 
-/* Runde 9 (D2): Fixkosten-Fenster mit fester Aufteilung; die Tabelle zeigt immer mindestens 6 Zeilen (Kopf 32 + 6 x 32) */
+/* Fixkosten-Fenster mit fester Aufteilung; die Tabelle zeigt immer mindestens 6 Zeilen (Kopf 32 + 6 x 32) */
 .fix-tabelle {
     -fx-fixed-cell-size: 32px;
     -fx-min-height: 226px;
@@ -3976,7 +3976,7 @@
     -fx-padding: 0 0 0 32;
 }
 
-/* Runde 9 (D4): ein Name, den ein Klick zum Eingabefeld macht */
+/* Ein Name, den ein Klick zum Eingabefeld macht */
 .umbenennbar {
     -fx-cursor: text;
 }
@@ -3985,12 +3985,12 @@
     -fx-underline: true;
 }
 
-/* Runde 9: Umbuchung und Sparen zählen nirgends mit: grau in der Liste (dazu ⇄ vor dem Namen) */
+/* Umbuchung und Sparen zählen nirgends mit: grau in der Liste (dazu ⇄ vor dem Namen) */
 .table-row-cell:zaehlt-nicht .table-cell {
     -fx-text-fill: -token-text-grau;
 }
 
-/* Runde 9: ein Vorschlag, den ein Klick bestätigt (orange = offen) */
+/* Ein Vorschlag, den ein Klick bestätigt (orange = offen) */
 .vorschlag-offen {
     -fx-padding: 6 8;
     -fx-background-color: -gruppe-frueher-grund;
@@ -4000,7 +4000,7 @@
     -fx-border-radius: 6;
 }
 
-/* Runde 9 (F1): Brutto und Netto des Jahres im Kopf der Seite Arbeit (Schätzung, Abzüge im Tooltip) */
+/* Brutto und Netto des Jahres im Kopf der Seite Arbeit (Schätzung, Abzüge im Tooltip) */
 .geld-jahr {
     -fx-font-size: 13px;
     -fx-text-fill: -token-text;
@@ -4009,7 +4009,7 @@
     -fx-background-radius: 8;
 }
 
-/* Runde 9 (F2): Warnung nach den tatsächlichen Stunden (orange, nie blockierend, mit ⚠) */
+/* Warnung nach den tatsächlichen Stunden (orange, nie blockierend, mit ⚠) */
 .hinweis-warnung {
     -fx-padding: 6 8;
     -fx-background-color: -gruppe-frueher-grund;
@@ -4017,9 +4017,9 @@
     -fx-background-radius: 6;
 }
 
-/* Runde 9 (G1/G2): Seite Steuern. Offen = orange (kein Fehler), Vorschlag orange, bestätigt grün; Tabelle so hoch wie ihre Zeilen */
+/* Seite Steuern. Offen = orange (kein Fehler), Vorschlag orange, bestätigt grün; Tabelle so hoch wie ihre Zeilen */
 .blick-symbol-offen {
-    -fx-background-color: #A84300; /* Runde 10: weiße Pfeile mindestens 4,5 : 1 */
+    -fx-background-color: #A84300; /* Weiße Pfeile mindestens 4,5 : 1 */
 }
 
 .steuer-posten {
@@ -4049,18 +4049,18 @@
     -fx-text-fill: -konto-minus;
 }
 
-/* Runde 9: zwei Profile mit gleichem Namen: grau die Hochschule bzw. der Studiengang darunter */
+/* Zwei Profile mit gleichem Namen: grau die Hochschule bzw. der Studiengang darunter */
 .profil-zweite-zeile {
     -fx-font-size: 11px;
     -fx-text-fill: -token-text-grau;
 }
 
-/* Runde 9: Teile von Lifestyle stehen eingerückt unter ihrem Bereich (Einstellungen, Onboarding) */
+/* Teile von Lifestyle stehen eingerückt unter ihrem Bereich (Einstellungen, Onboarding) */
 .unterbereich {
     -fx-padding: 0 0 0 24;
 }
 
-/* Runde 9 (6b): Stammdaten links die Abschnitte (wie Reiter, senkrecht), rechts einer davon ohne Scrollen */
+/* Stammdaten links die Abschnitte (wie Reiter, senkrecht), rechts einer davon ohne Scrollen */
 .stammdaten-abschnitt {
     -fx-alignment: center-left;
     -fx-padding: 6 12;
@@ -4074,7 +4074,7 @@
     -fx-font-weight: bold;
 }
 
-/* Runde 9 (6a, 6c): Bereiche als große Karten (Onboarding, Profil bearbeiten); gewählt = blau mit Rand, nie nur Farbe (Titel fett) */
+/* Bereiche als große Karten (Onboarding, Profil bearbeiten); gewählt = blau mit Rand, nie nur Farbe (Titel fett) */
 .bereich-karte {
     -fx-padding: 10 12;
     -fx-background-color: -token-flaeche;
@@ -4115,13 +4115,13 @@
     -fx-stroke-width: 1.6;
 }
 
-/* Runde 9 (6c): „Profil löschen“ rot (dazu das Wort „löschen“, nie nur Farbe) */
+/* „Profil löschen“ rot (dazu das Wort „löschen“, nie nur Farbe) */
 .knopf-loeschen {
     -fx-background-color: #C62828;
     -fx-text-fill: #FFFFFF;
 }
 
-/* Runde 9 (6W): Wishlist: eine Zeile je Artikel, gewählt = blauer Rand links */
+/* Wishlist: eine Zeile je Artikel, gewählt = blauer Rand links */
 .wunsch-zeile {
     -fx-padding: 6 8;
     -fx-background-radius: 6;
@@ -4139,7 +4139,7 @@
     -fx-border-color: -token-aktiv-text;
 }
 
-/* Runde 10 (Teil 5): Wishlist ▲/▼ seit einer Woche (billiger grün, teurer gedämpft rot; nie nur Farbe) */
+/* Wishlist ▲/▼ seit einer Woche (billiger grün, teurer gedämpft rot; nie nur Farbe) */
 .wunsch-billiger {
     -fx-text-fill: -konto-plus;
     -fx-font-size: 11px;
@@ -4150,7 +4150,7 @@
     -fx-font-size: 11px;
 }
 
-/* Runde 10 (Teil 8) / Runde 11: Startkarte (Preloader): durchsichtige Stage, darauf eine dunkle Karte mit Logo, Name, Status, Ladebalken */
+/* (Teil 8) / Startkarte (Preloader): durchsichtige Stage, darauf eine dunkle Karte mit Logo, Name, Status, Ladebalken */
 .start-wurzel {
     -fx-background-color: transparent;
 }
@@ -4186,7 +4186,7 @@
     -fx-text-fill: -token-akzent;
 }
 
-/* Runde 10: Ladebalken unter der Startanimation (schmal, Cyan auf dunklem Glas) */
+/* Ladebalken unter der Startanimation (schmal, Cyan auf dunklem Glas) */
 .start-balken {
     -fx-pref-height: 4px;
     -fx-max-height: 4px;
@@ -4206,11 +4206,11 @@
 }
 
 .start-logo {
-    /* Runde 15: dezenter violett-blauer Schein um das Original-Icon */
+    /* Dezenter violett-blauer Schein um das Original-Icon */
     -fx-effect: dropshadow(gaussian, rgba(124, 108, 255, 0.5), 24, 0.15, 0, 0);
 }
 
-/* Runde 10 (Teil 9): Startseite (ProfilMenue) ohne setStyle; die Werte wie bisher */
+/* Startseite (ProfilMenue) ohne setStyle; die Werte wie bisher */
 .menue-seite {
     -fx-background-color: -menue-grund;
 }
@@ -4258,7 +4258,7 @@
     -fx-padding: 0 6 0 6;
 }
 
-/* ======== Runde 10 (Teil 9): dunkles Design-System; Flächen als Glas über dem Weltraum, Akzent Cyan aus dem Logo ======== */
+/* ======== (Teil 9): dunkles Design-System; Flächen als Glas über dem Weltraum, Akzent Cyan aus dem Logo ======== */
 
 /* Flächen: Glas über dem Weltraum, feine helle Kante */
 .karte, .konto-karte, .kachel, .bereich-karte, .wunsch-zeile, .stammdaten-abschnitt:selected, .glas, .glas-karte, .uebersicht-kachel {
@@ -4315,7 +4315,7 @@
     -fx-text-fill: -token-text-auf-hell; /* nicht fett: alle Knopfarten gleich breit (KnopfBlasenOptikTest) */
 }
 
-/* Runde 12 (R10-2): Fokus, Hover und Druck bleiben Cyan mit dunkler Schrift (vorher dunkles Türkis aus dem hellen Design, 1,5 : 1);
+/* Fokus, Hover und Druck bleiben Cyan mit dunkler Schrift (vorher dunkles Türkis aus dem hellen Design, 1,5 : 1);
    der Fokus ist ein heller Ring */
 .button.hauptknopf:focused {
     -fx-background-color: -token-text, -token-akzent;
@@ -4330,7 +4330,7 @@
 }
 
 .text-input, .combo-box-base {
-    -fx-background-color: #4A4373, -fx-control-inner-background; /* Runde 10: Feldgrund als Token, damit .fehlerfeld ihn rosa färbt */
+    -fx-background-color: #4A4373, -fx-control-inner-background; /* Feldgrund als Token, damit .fehlerfeld ihn rosa färbt */
     -fx-background-insets: 0, 1;
     -fx-background-radius: 8, 7;
     -fx-text-fill: -token-text;
@@ -4394,12 +4394,12 @@
     -fx-effect: dropshadow(gaussian, -token-glow, 8, 0.0, 0, 0);
 }
 
-/* Runde 10 (Teil 9): Dialoge als erhöhte Fläche */
+/* Dialoge als erhöhte Fläche */
 .dialog-pane {
     -fx-background-color: -dialog-grund;
 }
 
-/* Runde 13c: die eine Rückfrage (Formularbausteine.frageAufbauen): Frage als Titel, höchstens drei kurze Punkte darunter */
+/* Die eine Rückfrage (Formularbausteine.frageAufbauen): Frage als Titel, höchstens drei kurze Punkte darunter */
 .dialog-inhalt {
     -fx-spacing: 8;
     -fx-padding: 8 8 0 8;
@@ -4458,7 +4458,7 @@
     -fx-text-fill: -token-text;
 }
 
-/* Runde 10: eigene Titelleiste (Fenster ohne Windows-Rahmen) und Fußzeile mit Version */
+/* Eigene Titelleiste (Fenster ohne Windows-Rahmen) und Fußzeile mit Version */
 .fenster-rahmen {
     -fx-border-color: -token-rand;
     -fx-border-width: 0 1 1 1;
@@ -4469,7 +4469,7 @@
     -fx-padding: 0 0 0 12;
 }
 
-/* Runde 15: jeder Dialog und jedes Nebenfenster trägt dieselbe Leiste mit seinem Titel (FensterRahmen) */
+/* Jeder Dialog und jedes Nebenfenster trägt dieselbe Leiste mit seinem Titel (FensterRahmen) */
 .fenster-titel {
     -fx-text-fill: -token-text;
     -fx-font-size: 12px;
@@ -4493,7 +4493,7 @@
 .fenster-knopf, .fenster-knopf:focused {
     -fx-background-color: transparent;
     -fx-background-radius: 0;
-    -fx-text-fill: -token-akzent; /* Runde 12 (R11-1): − und ✕ im Cyan der App */
+    -fx-text-fill: -token-akzent; /* − und ✕ im Cyan der App */
     -fx-font-size: 14px;
     -fx-min-width: 46px;
     -fx-pref-width: 46px;
@@ -4516,14 +4516,14 @@
     -fx-text-fill: -token-text-grau;
 }
 
-/* Phase 2 (Gruppe A): nächster Schritt und Lern-Serie im Menü, Erfolge auf der Profilseite, Wochenrückblick */
+/* Nächster Schritt und Lern-Serie im Menü, Erfolge auf der Profilseite, Wochenrückblick */
 .label.menue-schritt {
     -fx-font-size: 13px;
     -fx-padding: 0;
     -fx-text-fill: -token-text-grau;
 }
 
-/* Runde 15: Level und Lern-Serie als Pillen oben rechts im Menü-Kopf (Level auch auf der Profilseite) */
+/* Level und Lern-Serie als Pillen oben rechts im Menü-Kopf (Level auch auf der Profilseite) */
 .badge-pille {
     -fx-font-size: 12px;
     -fx-font-weight: bold;
@@ -4551,7 +4551,7 @@
     -fx-text-fill: -token-text-grau;
 }
 
-/* Runde 15: Erfolge als Album; Karten gleich groß, Pokal und Rand in der Farbe der Stufe (dazu steht die Stufe als Text) */
+/* Erfolge als Album; Karten gleich groß, Pokal und Rand in der Farbe der Stufe (dazu steht die Stufe als Text) */
 .erfolg-karte {
     -fx-padding: 8;
     -fx-background-color: -token-flaeche;
@@ -4636,7 +4636,7 @@
     -fx-text-fill: -konto-minus;
 }
 
-/* ---------- Runde 14, Gruppe B: Klausur-Bereitschaft, Pomodoro, Semester-Rückblick, Notenbedarf (nur bestehende Tokens) ---------- */
+/* Klausur-Bereitschaft, Pomodoro, Semester-Rückblick, Notenbedarf (nur bestehende Tokens) ---------- */
 .bereitschaft-wenig {
     -fx-text-fill: -token-hinweis;
     -fx-font-weight: bold;
@@ -4678,7 +4678,7 @@
     -fx-padding: 4 0 0 0;
 }
 
-/* ---------- Phase 2 (Gruppe C): Schnellsuche (Strg + K) und Monatsabschluss ---------- */
+/* Schnellsuche (Strg + K) und Monatsabschluss ---------- */
 .such-ebene {
     -fx-background-color: -such-grund;
     -fx-padding: 72 0 0 0;
@@ -4720,13 +4720,13 @@
     -fx-text-fill: -token-hinweis;
 }
 
-/* Runde 15 (12): Vertrag, dessen Kündigungsfrist bald endet (orange = Offenes, dazu ⚠) */
+/* Vertrag, dessen Kündigungsfrist bald endet (orange = Offenes, dazu ⚠) */
 .vertrag-bald {
     -fx-text-fill: -meldung-warnung;
     -fx-font-weight: bold;
 }
 
-/* ---------- Runde 15b: Klassenkatalog Design (Glas, Kennzahlen, Badges, Hinweise, Kanban, Heatmap, Diagramme) ---------- */
+/* Klassenkatalog Design (Glas, Kennzahlen, Badges, Hinweise, Kanban, Heatmap, Diagramme) ---------- */
 .glas-karte {
     -fx-padding: 16;
 }
@@ -4924,7 +4924,7 @@
     -fx-wrap-text: true;
 }
 
-/* Runde 15c – Bewerbungen */
+/* Bewerbungen */
 .kanban-scroll,
 .kanban-scroll > .viewport {
     -fx-background-color: transparent;
@@ -4932,7 +4932,7 @@
     -fx-padding: 0;
 }
 
-/* Runde 15c – Lernzeit, Verträge */
+/* Lernzeit, Verträge */
 .kennzahl-kompakt .kennzahl-wert {
     -fx-font-size: 18px;
 }
@@ -4941,12 +4941,12 @@
     -fx-padding: 12;
 }
 
-/* Runde 15c – Reflexion */
+/* Reflexion */
 .reflexion-formular {
     -fx-padding: 8 16 8 16;
 }
 
-/* Runde 15c – Habits */
+/* Habits */
 .toggle-button:selected {
     -fx-background-color: -token-aktiv-grund;
     -fx-border-color: -token-akzent;
@@ -4963,14 +4963,14 @@
     -fx-text-fill: linear-gradient(to bottom, -feuer-gelb, -feuer-orange, -feuer-rot);
 }
 
-/* Runde 15d – Habits: Tageszahl im Heatmap-Feld, Heute und Monatsanfang */
+/* Habits: Tageszahl im Heatmap-Feld, Heute und Monatsanfang */
 .heatmap-zahl { -fx-font-size: 10px; -fx-alignment: center; -fx-text-fill: -token-text; }
 .heatmap-stufe-2.heatmap-zahl { -fx-text-fill: -heat-zahl-hell; }
 .heatmap-stufe-3.heatmap-zahl, .heatmap-stufe-4.heatmap-zahl { -fx-text-fill: -token-text-auf-hell; }
 .heatmap-monatsanfang { -fx-border-color: -token-text-grau transparent transparent transparent; -fx-border-width: 3 0 0 0; }
 .heatmap-heute { -fx-border-color: -token-text; -fx-border-width: 2; -fx-font-weight: bold; }
 
-/* Runde 15d – Akzent */
+/* Akzent */
 .akzent-wahl-tuerkis {
     -avatar-farbe: #5EE6F2;
 }
@@ -5007,14 +5007,14 @@
     -fx-cursor: hand;
 }
 
-/* Runde 15d – Dein Jahr */
+/* Dein Jahr */
 .badge.stufe-text-bronze { -fx-text-fill: -stufe-bronze; -fx-border-color: -stufe-bronze; }
 .badge.stufe-text-silber { -fx-text-fill: -stufe-silber; -fx-border-color: -stufe-silber; }
 .badge.stufe-text-gold { -fx-text-fill: -stufe-gold; -fx-border-color: -stufe-gold; }
 .badge.stufe-text-diamant { -fx-text-fill: -stufe-diamant; -fx-border-color: -stufe-diamant; }
 .jahr-raster, .jahr-raster > .viewport { -fx-background-color: transparent; }
 
-/* Runde 16 – Arbeit-Übersicht */
+/* Arbeit-Übersicht */
 .arbeit-verlauf {
     -fx-background-color: -token-flaeche;
     -fx-background-radius: 12;
@@ -5044,9 +5044,9 @@
     -fx-background-radius: 4;
 }
 
-/* Runde 16 – Profil */
+/* Profil */
 
-/* Runde 17 – Arbeit-Übersicht: Säulendiagramm */
+/* Arbeit-Übersicht: Säulendiagramm */
 .arbeit-balken-alt {
     -fx-background-color: -token-text-grau;
     -fx-opacity: 0.45;
@@ -5058,7 +5058,7 @@
     -fx-text-fill: -token-text;
 }
 
-/* Runde 17 – Profil: Level-Karte unter dem Bild (Glas ohne Schatten, damit sie eng unter dem Bild sitzt) */
+/* Profil: Level-Karte unter dem Bild (Glas ohne Schatten, damit sie eng unter dem Bild sitzt) */
 .level-karte {
     -fx-padding: 8 12 8 12;
     -fx-effect: null;

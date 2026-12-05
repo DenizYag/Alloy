@@ -32,7 +32,7 @@ public final class MeldungsAblauf {
         return art == Art.ERFOLG ? DAUER_ERFOLG_MS : DAUER_SONST_MS;
     }
 
-    /** Lesezeit je Zeichen (etwa 15 Zeichen je Sekunde): Eine lange Meldung bleibt so lange stehen, dass man sie ganz lesen kann (Runde 8). */
+    /** Lesezeit je Zeichen (etwa 15 Zeichen je Sekunde): Eine lange Meldung bleibt so lange stehen, dass man sie ganz lesen kann. */
     static final long MS_JE_ZEICHEN = 70;
 
     /** Wie {@link #dauer(Art)}, aber nie kürzer als die Lesezeit des Textes. */

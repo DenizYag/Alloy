@@ -148,7 +148,7 @@ final class TermineAnsicht extends HBox {
         switch (folge) {
             case NICHTS -> {
             }
-            // Runde 13c (Master-Detail): ein einfacher Klick lädt den anderen Einsatz ins offene Formular
+            // Ein einfacher Klick lädt den anderen Einsatz ins offene Formular
             case LADEN, FRAGEN_UND_LADEN -> FormularAuswahl.ladenOderZurueck(() -> bearbeitetSchluessel, () -> formularOeffnen(neu),
                     this::auswahlSetzen);
             case ZURUECKSETZEN -> formularSchliessen();
@@ -296,7 +296,7 @@ final class TermineAnsicht extends HBox {
                 return null;
             }
         });
-        filterAuswahl.setPrefWidth(200); // Runde 10: der Name des Job-Profils bleibt ganz sichtbar
+        filterAuswahl.setPrefWidth(200); // Der Name des Job-Profils bleibt ganz sichtbar
         filterAuswahl.valueProperty().addListener((o, alt, neu) -> {
             if (ignoriere || neu == null) {
                 return;

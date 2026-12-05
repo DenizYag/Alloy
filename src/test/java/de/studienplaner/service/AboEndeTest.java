@@ -10,7 +10,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** P7: Eine monatliche Buchung mit „Läuft bis“ wiederholt sich bis einschließlich dieses Monats, danach nicht mehr (reine Logik). */
+/** Eine monatliche Buchung mit „Läuft bis“ wiederholt sich bis einschließlich dieses Monats, danach nicht mehr (reine Logik). */
 class AboEndeTest {
 
     private static final Buchung ABO = new Buchung(1L, LocalDate.of(2026, 1, 31), new BigDecimal("9.99"), false, "Abo", "Streaming", true,

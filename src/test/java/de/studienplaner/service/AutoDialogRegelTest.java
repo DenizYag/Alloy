@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 14: höchstens ein automatischer Dialog je Öffnen, der Monatsabschluss vor dem Wochenrückblick. */
+/** Höchstens ein automatischer Dialog je Öffnen, der Monatsabschluss vor dem Wochenrückblick. */
 class AutoDialogRegelTest {
 
     @Test

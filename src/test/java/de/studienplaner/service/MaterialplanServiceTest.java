@@ -28,7 +28,7 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** B6: Materialplan speichern, ersetzen, abhaken, löschen; die Einträge im Kalender. Erfundene Daten, feste Uhr 25.01.2027. */
+/** Materialplan speichern, ersetzen, abhaken, löschen; die Einträge im Kalender. Erfundene Daten, feste Uhr 25.01.2027. */
 @DataJpaTest
 @Import({MaterialplanService.class, LernplanService.class, KalenderService.class, KlausurService.class, ModulService.class, FehlversuchService.class,
         StudiengangService.class, EinstellungService.class, ModulbereichService.class, MaterialplanServiceTest.Uhr.class})
@@ -123,7 +123,7 @@ class MaterialplanServiceTest {
             assertThat(Verteilerregeln.verstoesse(kontext.optionen(), kontext.belegt(), andere, e)).as(e.toString()).isEmpty();
         }
         Kalendereintrag folie1 = eintraege().stream().filter(x -> "Folien 1 durcharbeiten".equals(x.getTitel())).findFirst().orElseThrow();
-        // Lauf Wiederkehr: Das Fenster beginnt mit dem Freigabe-Zeitpunkt (1.2. 10:00), wie im Lern-Planer; vorher erst am Folgetag.
+        // Lauf Das Fenster beginnt mit dem Freigabe-Zeitpunkt (1.2. 10:00), wie im Lern-Planer; vorher erst am Folgetag.
         assertThat(folie1.getStartdatum().atTime(folie1.getBeginn())).as("nicht vor der Freigabe am 1.2. 10:00").isAfterOrEqualTo(MONTAG.atTime(10, 0));
     }
 

@@ -172,7 +172,7 @@ final class VonBisFelder {
         zeitPaar(beginn, ende, beginnName, endeName, aktiv, false);
     }
 
-    /** P7: Mit {@code ueberNacht} (Arbeit) darf das Ende vor dem Beginn liegen (Folgetag); dann zieht nur Ende gleich Beginn mit. */
+    /** Mit {@code ueberNacht} (Arbeit) darf das Ende vor dem Beginn liegen (Folgetag); dann zieht nur Ende gleich Beginn mit. */
     static void zeitPaar(TextField beginn, TextField ende, String beginnName, String endeName, BooleanSupplier aktiv, boolean ueberNacht) {
         Duration[] dauer = {null};
         Runnable merken = () -> dauer[0] = ueberNacht ? Duration.ofMinutes(ArbeitRechnung.minuten(zeit(beginn), zeit(ende)))

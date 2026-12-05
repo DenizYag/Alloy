@@ -31,7 +31,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * Runde 15 (5): der Reiter „Habits“. Oben der Stand von heute, links die Liste (Haken für heute, Serie, ✎ ✕), rechts das Formular
+ * Der Reiter „Habits“. Oben der Stand von heute, links die Liste (Haken für heute, Serie, ✎ ✕), rechts das Formular
  * (Name, Wiederholung: täglich, bestimmte Tage oder X-mal pro Woche) und darunter die Heatmap der letzten {@value ZieleRechnung#WOCHEN} Wochen. Alle Regeln stehen im {@link ZieleService}.
  */
 final class GewohnheitenAnsicht extends BorderPane implements Verlassbar {

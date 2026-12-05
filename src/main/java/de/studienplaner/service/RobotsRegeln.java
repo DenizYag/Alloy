@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Runde 10 (Teil 5): darf die Wishlist eine Seite lesen? Nach der robots.txt des Shops (rein, ohne Netz; RFC 9309 vereinfacht): es zählen die
+ * Darf die Wishlist eine Seite lesen? Nach der robots.txt des Shops (rein, ohne Netz; RFC 9309 vereinfacht): es zählen die
  * Gruppe mit dem eigenen Namen, sonst die Gruppe {@code *}; die längste passende Regel gewinnt, bei Gleichstand Allow. {@code *} und {@code $}
  * in Pfaden werden beachtet.
  */

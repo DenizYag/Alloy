@@ -24,7 +24,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Fix-Runde nach Block B: Abhaken von Lerneinheiten im Kalender (so wie die Oberfläche abhakt, über {@code KalenderTermin#ursprungStart()})
+ * Fortschritt nach dem Abhaken von Lerneinheiten im Kalender (so wie die Oberfläche abhakt, über {@code KalenderTermin#ursprungStart})
  * muss Plan-Fortschritt, Menü-Box, Lernbilanz und "Heute" erhöhen. Ursache des Fehlers: Das Halbjahr des Plans wurde bei jedem Lesen aus dem
  * aktuellen Fachsemester des Profils neu gerechnet; änderte sich dieses, lagen die abgehakten Einheiten außerhalb (Fortschritt 0).
  * Erfundene Daten, feste Uhr mitten im Semester.

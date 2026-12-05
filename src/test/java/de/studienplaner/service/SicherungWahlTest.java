@@ -18,7 +18,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 16 B2: einen bestimmten Export selbst wählen und vormerken. Nur @TempDir und erfundene Zeilen. */
+/** Einen bestimmten Export selbst wählen und vormerken. Nur @TempDir und erfundene Zeilen. */
 class SicherungWahlTest {
 
     private static final LocalDateTime ALT = LocalDateTime.of(2026, 11, 1, 10, 0, 0);

@@ -358,7 +358,7 @@ public final class ArbeitsstundenPdf {
         }
     }
 
-    // ---------- Text (Runde 15: auch für den Lebenslauf, LebenslaufPdf) ----------
+    // Text (auch für den Lebenslauf, LebenslaufPdf) ----------
 
     static float breiteText(String t, PDFont f, float groesse) throws IOException {
         return f.getStringWidth(reinText(t, f)) / 1000f * groesse;

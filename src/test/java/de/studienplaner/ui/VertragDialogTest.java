@@ -38,7 +38,7 @@ import java.time.ZoneId;
 import static de.studienplaner.ui.ImportAblaufTest.imFx;
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 17: das Vertragsfenster mit dem Beispielprofil (heute 21.11.2026): anlegen, Frist sehen, bearbeiten, eine Buchung in den Finanzen. */
+/** Das Vertragsfenster mit dem Beispielprofil (heute 21.11.2026): anlegen, Frist sehen, bearbeiten, eine Buchung in den Finanzen. */
 @DataJpaTest
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({BeispielProfil.class, LebenService.class, LifestyleService.class, MaterialplanService.class, LernplanService.class,

@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Runde 15: Die Kategorie „Job“ in der Finanz-Auswahl (rein, ohne JavaFX und Spring). „Job“ ist keine eigene Wahl mehr, sondern der ausklappbare
+ * Die Kategorie „Job“ in der Finanz-Auswahl (rein, ohne JavaFX und Spring). „Job“ ist keine eigene Wahl mehr, sondern der ausklappbare
  * Eintrag „Job ›“ mit den Job-Profilen darunter; eine Wahl ergibt Kategorie „Job“ plus Job-Profil. Gibt es den Bereich Arbeit nicht
  * ({@code mitJobs} false), bleibt „Job“ eine Kategorie wie jede andere.
  */

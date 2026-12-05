@@ -58,21 +58,21 @@ public class BeispielProfil {
     private final de.studienplaner.repository.FinanzMerkerRepository merker;
     private final de.studienplaner.repository.WunschRepository wuensche;
     private final de.studienplaner.repository.WunschPreisRepository wunschPreise;
-    // Runde 11: erst bei Bedarf (nur anlegenMitFinanzen); viele Tests laden das Beispielprofil ohne LebenService
+    // Erst bei Bedarf (nur anlegenMitFinanzen); viele Tests laden das Beispielprofil ohne LebenService
     private final org.springframework.beans.factory.ObjectProvider<LebenService> leben;
-    // Runde 15: ebenfalls erst bei Bedarf; fehlt ein Dienst, entfällt sein Bereich
+    // Ebenfalls erst bei Bedarf; fehlt ein Dienst, entfällt sein Bereich
     private final org.springframework.beans.factory.ObjectProvider<KarriereService> karriere;
     private final org.springframework.beans.factory.ObjectProvider<ZieleService> ziele;
     private final org.springframework.beans.factory.ObjectProvider<KarteikartenService> karteikarten;
     private final org.springframework.beans.factory.ObjectProvider<LernTimerService> lernTimer;
     private final org.springframework.beans.factory.ObjectProvider<ProduktivService> produktiv;
 
-    /** Runde 9: die zwei Konten des Beispielprofils mit erfundenen IBAN-Teilen (Umbuchungen zwischen ihnen zählen nirgends mit). */
+    /** Die zwei Konten des Beispielprofils mit erfundenen IBAN-Teilen (Umbuchungen zwischen ihnen zählen nirgends mit). */
     public static final String GIROKONTO = "Beispiel Girokonto";
     public static final String GEMEINSAM = "Beispiel Gemeinsames Konto";
-    /** Runde 15: das Sparkonto (eine Umbuchung im Vormonat). */
+    /** Das Sparkonto (eine Umbuchung im Vormonat). */
     public static final String SPARKONTO = "Beispiel Sparkonto";
-    /** Runde 15: Text des Gehalts der Werkstudenten-Stelle (erfunden), dem Job-Profil „Beispielhilfskraft“ zugeordnet. */
+    /** Text des Gehalts der Werkstudenten-Stelle (erfunden), dem Job-Profil „Beispielhilfskraft“ zugeordnet. */
     public static final String GEHALT_TEXT = "Gehalt Beispielinstitut";
 
     public BeispielProfil(StudiengangService studiengangService, ModulbereichService bereichService, ModulService modulService, KalenderService kalender,
@@ -133,7 +133,7 @@ public class BeispielProfil {
     private Long pid;
 
     /**
-     * Runde 9: das Beispielprofil, wie die App es anlegt: {@link #anlegen()} und dazu die Lifestyle-Finanzen (zwei Konten mit IBAN-Teil,
+     * Das Beispielprofil, wie die App es anlegt: {@link #anlegen} und dazu die Lifestyle-Finanzen (zwei Konten mit IBAN-Teil,
      * Umbuchungen, Sparen). Die Tests bauen weiter auf {@link #anlegen()} ohne Finanzen auf und legen ihre eigenen Buchungen an.
      */
     @Transactional
@@ -147,7 +147,7 @@ public class BeispielProfil {
         return e;
     }
 
-    // ---------------------------------------------------------------- Runde 15: Karriere, Ziele, Lernen, Notizen, Sparziel
+    // Karriere, Ziele, Lernen, Notizen, Sparziel
 
     /** Nur diese Dienste kennt das Beispielprofil erst bei Bedarf; fehlt einer (kleine Tests), entfällt sein Bereich. */
     private void runde15Daten() {
@@ -509,7 +509,7 @@ public class BeispielProfil {
                 montag.plusWeeks(10), "Hörsaal B");
         einmalig(KalenderArt.SONSTIGES_TERMIN, "Beispielsprechstunde", null, heute, LocalTime.of(15, 0), LocalTime.of(16, 0), "Büro 12");
         einmalig(KalenderArt.SONSTIGES_TERMIN, "Beispieltreffen Lerngruppe", null, heute.plusDays(3), LocalTime.of(17, 0), LocalTime.of(18, 30), "Bibliothek");
-        einmalig(KalenderArt.SPORT, "Beispieltraining", null, heute.plusDays(1), LocalTime.of(18, 0), LocalTime.of(19, 0), "Sporthalle"); // Block H
+        einmalig(KalenderArt.SPORT, "Beispieltraining", null, heute.plusDays(1), LocalTime.of(18, 0), LocalTime.of(19, 0), "Sporthalle");
         // Aufgaben mit Frist: abgehakt, überfällig, heute, anstehend
         aufgabe(KalenderArt.ONLINE_TEST, "Beispieltest Eins", a, heute.minusDays(20), heute.minusDays(12));
         aufgabe(KalenderArt.ONLINE_TEST, "Beispieltest Zwei", b, heute.minusDays(6), heute.minusDays(1));
@@ -553,9 +553,9 @@ public class BeispielProfil {
     // ---------------------------------------------------------------- Arbeit
 
     /**
-     * Runde 9: zwei Konten mit erfundenen IBAN-Teilen, je Monat Gehalt, Miete, eine Umbuchung vom Girokonto aufs gemeinsame Konto (beide Seiten
+     * Zwei Konten mit erfundenen IBAN-Teilen, je Monat Gehalt, Miete, eine Umbuchung vom Girokonto aufs gemeinsame Konto (beide Seiten
      * „Umbuchung“, grau mit ⇄) und eine Sparplan-Rate (Sparen).
-     * Runde 15: die letzten drei vollen Monate und der laufende bis heute, wie bei einer Werkstudentin: das Gehalt am Monatsanfang ist dem
+     * Die letzten drei vollen Monate und der laufende bis heute, wie bei einer Werkstudentin: das Gehalt am Monatsanfang ist dem
      * Job-Profil „Beispielhilfskraft“ zugeordnet (der Abgleich setzt den Vormonat jeweils auf Erhalten), dazu Lebensmittel, Deutschlandticket,
      * zwei Abos (eines gekündigt, mit „Läuft bis“), eine Umbuchung aufs Sparkonto und Budgets für drei Kategorien (Mobilität ist jeden Monat
      * überschritten: das Ticket kostet mehr als geplant). Die Finanzseite öffnet beim laufenden Monat. Alles erfunden.
@@ -584,7 +584,7 @@ public class BeispielProfil {
         buchung(SPARKONTO, vormonat.atDay(20), "150.00", true, FinanzKategorien.UMBUCHUNG, "Übertrag Beispiel Sparkonto");
         java.time.YearMonth start = java.time.YearMonth.from(heute).minusMonths(3);
         Long stream = abo(start.atDay(15), "13.99", "Beispielstream Abo", null);
-        // Runde 15 (12): das Abo ist ein Vertrag (12 Monate, 1 Monat Frist), kündbar in drei Wochen: ⚠ in der Liste „Verträge“
+        // Das Abo ist ein Vertrag (12 Monate, 1 Monat Frist), kündbar in drei Wochen: ⚠ in der Liste „Verträge“
         leben.vertragSetzen(stream, heute.plusDays(21).minusMonths(11), 12, 1, 1);
         abo(start.atDay(16), "10.99", "Beispielmusik Abo", java.time.YearMonth.from(heute).plusMonths(1).atDay(1)); // gekündigt
         Long cloud = abo(start.atDay(17), "4.99", "Beispiel-Cloud Abo", null); // zweiter Vertrag: 24 Monate, Frist 3 Monate, noch lange gebunden
@@ -594,14 +594,14 @@ public class BeispielProfil {
         leben.gehaltAbgleichen(pid);
     }
 
-    /** Runde 15: Buchungen im laufenden Monat nur bis heute (nichts in der Zukunft). */
+    /** Buchungen im laufenden Monat nur bis heute (nichts in der Zukunft). */
     private void bisHeute(String konto, LocalDate tag, String betrag, boolean einnahme, String kategorie, String text) {
         if (!tag.isAfter(heute)) {
             buchung(konto, tag, betrag, einnahme, kategorie, text);
         }
     }
 
-    /** Runde 15: die Kategorie der Abos (eine eigene, keine Standard-Kategorie). */
+    /** Die Kategorie der Abos (eine eigene, keine Standard-Kategorie). */
     public static final String ABOS = "Abos";
 
     private Long abo(LocalDate ab, String betrag, String text, LocalDate laeuftBis) {
@@ -616,7 +616,7 @@ public class BeispielProfil {
     }
 
     /**
-     * Runde 11: erfundene Trainingsdaten, damit die Diagramme (Laufen, Kraft, Gewicht) im Beispielprofil etwas zeigen: acht Wochen je ein Lauf,
+     * Erfundene Trainingsdaten, damit die Diagramme (Laufen, Kraft, Gewicht) im Beispielprofil etwas zeigen: acht Wochen je ein Lauf,
      * zwei Kraftübungen mit langsam steigendem Gewicht und ein sinkendes Körpergewicht.
      */
     private void training() {
@@ -629,13 +629,13 @@ public class BeispielProfil {
             leben.satzSpeichern(pid, tag, "Beispiel-Bankdrücken", 45 + fortschritt * 1.25, 8, 3, 45);
             leben.gewichtSpeichern(pid, null, tag, 78.0 - fortschritt * 0.3);
         }
-        // Runde 12 (R11-6): die letzte Woche täglich, damit der Standard-Zeitraum „Woche“ einen Verlauf zeigt (75,8 bis 75,2 kg)
+        // Die letzte Woche täglich, damit der Standard-Zeitraum „Woche“ einen Verlauf zeigt (75,8 bis 75,2 kg)
         for (int d = 6; d >= 0; d--) {
             leben.gewichtSpeichern(pid, null, heute.minusDays(d), 75.2 + d * 0.1);
         }
     }
 
-    /** Runde 9 (6e): ein gezeichnetes Profilbild (kein Foto) und erfundene Stammdaten, passend zu allen Bereichen (alle an). */
+    /** Ein gezeichnetes Profilbild (kein Foto) und erfundene Stammdaten, passend zu allen Bereichen (alle an). */
     private void profilUndStammdaten() {
         Studiengang p = studiengangService.alleProfile().stream().filter(x -> x.getId().equals(pid)).findFirst().orElseThrow();
         studiengangService.profilSetzen(pid, p.getNutzerName(), p.getAvatarFarbe(), ProfilBild.beispiel());
@@ -644,7 +644,7 @@ public class BeispielProfil {
                 Stammdaten.Studienart.ERST, Stammdaten.Beschaeftigung.WERKSTUDENT, null, "Beispielstadt", 6.0, 9.0, Stammdaten.Verkehrsmittel.OEPNV,
                 3, 2, 0, 330.0, false, null, false);
         s.alsTexte().forEach((feld, wert) -> einstellung.datenSetzen(pid, Stammdaten.PRAEFIX + feld, wert));
-        // Wishlist (Runde 10): zwei erfundene Artikel, ohne Link (kein Netz), der Verlauf wie aus dem täglichen Abruf
+        // Wishlist: zwei erfundene Artikel, ohne Link (kein Netz), der Verlauf wie aus dem täglichen Abruf
         wunsch("Beispiel-Kopfhörer", "249.00", null, null, new int[] {289, 279, 279, 269, 259, 249});
         wunsch("Beispiel-Rucksack", "89.00", null, null, new int[] {89});
     }
@@ -667,15 +667,15 @@ public class BeispielProfil {
         wuensche.save(w);
     }
 
-    /** Runde 13c: Text der Café-Einnahme (erfunden); der Absender „Café Beispiel“ ist der, den die App für das Job-Profil lernt. */
+    /** Text der Café-Einnahme (erfunden); der Absender „Café Beispiel“ ist der, den die App für das Job-Profil lernt. */
     public static final String CAFE_LOHN_TEXT = "Café Beispiel Lohnabrechnung";
 
     /**
-     * Runde 13c: Den Lohn-Abgleich ausprobieren. Die letzten drei Café-Einsätze des vorletzten Monats sind gearbeitet, aber noch nicht bezahlt (die
+     * Den Lohn-Abgleich ausprobieren. Die letzten drei Café-Einsätze des vorletzten Monats sind gearbeitet, aber noch nicht bezahlt (die
      * zwei älteren Abgeschickt, der jüngste Fertig); am 10. des Vormonats kam eine Einnahme „Job“ vom Café über genau zwei davon (2 × 54 € =
      * 108 €), noch ohne Job-Profil. Wer ihr das Job-Profil „Beispielcafé“ gibt, bekommt die zwei Abgeschickten vorgeschlagen. Die Finanzseite öffnet
      * beim laufenden Monat; der Eingang steht einen Monat davor (‹).
-     * Runde 15: Der Lohn für die Einsätze drei Monate zurück kam am 10. des Monats danach, ist „Beispielcafé“ zugeordnet und abgeglichen (die
+     * Der Lohn für die Einsätze drei Monate zurück kam am 10. des Monats danach, ist „Beispielcafé“ zugeordnet und abgeglichen (die
      * Einsätze sind Erhalten).
      */
     private void lohnAbgleich() {

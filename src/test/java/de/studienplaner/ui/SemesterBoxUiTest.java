@@ -45,7 +45,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 13 (P4): die Menü-Box „Dieses Semester“ bei 1280 x 820 (heute 26.11.2026, WiSe), nur erfundene Daten. */
+/** Die Menü-Box „Dieses Semester“ bei 1280 x 820 (heute 26.11.2026, WiSe), nur erfundene Daten. */
 @DataJpaTest
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({NachholenService.class, de.studienplaner.service.LernplanService.class, de.studienplaner.service.KalenderService.class,
@@ -157,9 +157,9 @@ class SemesterBoxUiTest {
             assertThat(heute.getHeight()).as("die Box Heute behält Platz für einige Zeilen").isGreaterThanOrEqualTo(180);
             List<String> texte = box.texteFuerTest();
             assertThat(texte).contains(SemesterBoxText.TITEL, "S3 WiSe 26/27", LernHeuteText.BOX_TITEL)
-                    .contains(SemesterBoxText.neuesSemester(4)) // Runde 13c: kurz, der ganze Satz im Tooltip
+                    .contains(SemesterBoxText.neuesSemester(4)) // Kurz, der ganze Satz im Tooltip
                     .noneMatch(t -> t.startsWith("⚠"));
-            // Runde 13c: Kürzel statt Namen (wie überall), sortiert nach Termin, nur drei; der volle Name im Tooltip
+            // Kürzel statt Namen (wie überall), sortiert nach Termin, nur drei; der volle Name im Tooltip
             java.util.Map<Long, String> kuerzel = modulService.anzeigeNamen(p.getId());
             List<de.studienplaner.service.ModulBestand> module = modulService.bestandVon(p.getId());
             java.util.function.Function<String, String> kurz = n -> kuerzel.get(module.stream().filter(m -> m.name().equals(n)).findFirst().orElseThrow().id());
@@ -185,7 +185,7 @@ class SemesterBoxUiTest {
     }
 
     /**
-     * Runde 13c: das ganze Menü bei 1280 x 820 wie in StudienplanerFx (Leiste oben, Kopf mit Zitat, rechts „Heute“ über „Dieses Semester“) mit
+     * Das ganze Menü bei 1280 x 820 wie in StudienplanerFx (Leiste oben, Kopf mit Zitat, rechts „Heute“ über „Dieses Semester“) mit
      * sechs Terminen heute und der vollen Semester-Box: „Heute“ zeigt mindestens vier Einträge ganz, die Seite scrollt nicht.
      */
     @Test
@@ -235,7 +235,7 @@ class SemesterBoxUiTest {
         });
     }
 
-    /** Phase 2 (A1, A4): mit „Nächster Schritt“ und Lern-Serie im Kopf zeigt „Heute“ weiter mindestens vier Einträge, das Menü scrollt nicht. */
+    /** Mit „Nächster Schritt“ und Lern-Serie im Kopf zeigt „Heute“ weiter mindestens vier Einträge, das Menü scrollt nicht. */
     @Test
     void mitNaechstemSchrittUndSerieBleibtHeuteBeiVierEintraegen() throws Exception {
         Studiengang p = volles();
@@ -281,7 +281,7 @@ class SemesterBoxUiTest {
         });
     }
 
-    /** Runde 13c: Ohne Prüfungstermin steht „Termin eintragen“; der Klick öffnet den Klausur-Planer mit dem Modul (und seinem Versuch). */
+    /** Ohne Prüfungstermin steht „Termin eintragen“; der Klick öffnet den Klausur-Planer mit dem Modul (und seinem Versuch). */
     @Test
     void ohneTerminFuehrtTerminEintragenZumPlanerMitDemModul() throws Exception {
         Studiengang p = studiengangService.profilAnlegen("Beispielstudium", Abschluss.BACHELOR, 3, 180, 6, 0, 4, Semesterlage.WINTER);
@@ -303,7 +303,7 @@ class SemesterBoxUiTest {
         assertThat(kontext.zurueckKnopf()).isFalse();
     }
 
-    /** Runde 15: an einem abgeschlossenen Semester steht im Klausur-Planer rechts „Rückblick ›“; am aktuellen nicht. */
+    /** An einem abgeschlossenen Semester steht im Klausur-Planer rechts „Rückblick ›“; am aktuellen nicht. */
     @Test
     void abgeschlosseneSemesterHabenDenLinkZumRueckblick() throws Exception {
         Studiengang p = studiengangService.profilAnlegen("Beispielstudium", Abschluss.BACHELOR, 3, 180, 6, 0, 4, Semesterlage.WINTER);
@@ -342,7 +342,7 @@ class SemesterBoxUiTest {
         modulService.ergebnisAendern(versuch, de.studienplaner.model.Versuchsergebnis.NICHT_BESTANDEN, null);
     }
 
-    /** Runde 15: der echte Weg Link „Termin eintragen“ → Klausur-Planer: im Formular ist das Modul gewählt, Semester und Termin stehen. */
+    /** Der echte Weg Link „Termin eintragen“ → Klausur-Planer: im Formular ist das Modul gewählt, Semester und Termin stehen. */
     @Test
     void terminEintragenOeffnetDasFormularMitDemModul() throws Exception {
         Studiengang p = studiengangService.profilAnlegen("Beispielstudium", Abschluss.BACHELOR, 3, 180, 6, 0, 4, Semesterlage.WINTER);
@@ -386,7 +386,7 @@ class SemesterBoxUiTest {
         });
     }
 
-    /** Runde 15: EIN Chip in der Bereichsfarbe mit dem Kürzel (Name und Bereich im Tooltip), kein eigenes Kürzel-Label; Trennlinie vor dem Lernplan. */
+    /** EIN Chip in der Bereichsfarbe mit dem Kürzel (Name und Bereich im Tooltip), kein eigenes Kürzel-Label; Trennlinie vor dem Lernplan. */
     @Test
     void derChipZeigtDasKuerzelInDerBereichsfarbe() throws Exception {
         Studiengang p = volles();
@@ -464,7 +464,7 @@ class SemesterBoxUiTest {
         });
     }
 
-    /** Runde 14 (B5): die Klausur-Bereitschaft steht im Tooltip der Badge (ohne Lernzeit 0 %, ohne Warnzeichen in der Box); keine eigene Zeile. */
+    /** Die Klausur-Bereitschaft steht im Tooltip der Badge (ohne Lernzeit 0 %, ohne Warnzeichen in der Box); keine eigene Zeile. */
     @Test
     void dieBadgeZeigtDieKlausurBereitschaftImTooltip() throws Exception {
         Studiengang p = volles();
@@ -472,7 +472,7 @@ class SemesterBoxUiTest {
             SemesterBox box = new SemesterBox(studiengangService, nachholen, p.getId(), () -> { }, () -> { }, x -> { });
             VBox leiste = spalte(box, new Region());
             assertThat(box.lookupAll(".termin-badge")).isNotEmpty().allSatisfy(n -> assertThat(n.getProperties().values())
-                    .anyMatch(v -> v instanceof javafx.scene.control.Tooltip t && t.getText().startsWith("Bereit: 0 %"))); // Runde 15: kürzerer Tooltip
+                    .anyMatch(v -> v instanceof javafx.scene.control.Tooltip t && t.getText().startsWith("Bereit: 0 %"))); // Kürzerer Tooltip
             assertThat(box.texteFuerTest()).noneMatch(t -> t.startsWith("⚠"));
             leiste.getChildren().clear();
             return null;

@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Runde 10 (4.7): Warnungen zu den Stammdaten (rein, ohne JavaFX und Spring). Unmögliches ist ein FEHLER und steht in
+ * Warnungen zu den Stammdaten (rein, ohne JavaFX und Spring). Unmögliches ist ein FEHLER und steht in
  * {@link Stammdaten#fehler} (blockiert das Speichern); alles hier ist eine WARNUNG (⚠, blockiert nie). Grenzen nur aus {@link SteuerWerte}.
  */
 public final class StammdatenPlausibilitaet {

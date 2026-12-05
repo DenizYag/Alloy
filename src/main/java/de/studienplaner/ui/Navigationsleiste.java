@@ -204,7 +204,7 @@ public class Navigationsleiste extends HBox {
     }
 
     /**
-     * Baut die Gruppen-Pillen nach dem Bereich-Register, wenn sich die sichtbaren Gruppen geändert haben. Platz (gemessen, Plan Block E):
+     * Baut die Gruppen-Pillen nach dem Bereich-Register, wenn sich die sichtbaren Gruppen geändert haben. Platz:
      * heute 219 px für drei Gruppen, mit drei weiteren 492 px; die Tipp-Zeile nimmt den Rest und zeigt nur einen Tipp, der ganz passt.
      */
     private void gruppenAufbauen() {
@@ -228,7 +228,7 @@ public class Navigationsleiste extends HBox {
             knopf.setMinWidth(Region.USE_PREF_SIZE); // Gruppen nie schmaler als der Text: kein "…", auch nicht bei vielen Gruppen
         }
         knopf.setOnAction(event -> {
-            // Runde 15b: jede Gruppe öffnet beim Klick ihre Bereichs-Übersicht; die Liste klappt beim Überfahren auf (und per Tastatur)
+            // Jede Gruppe öffnet beim Klick ihre Bereichs-Übersicht; die Liste klappt beim Überfahren auf (und per Tastatur)
             java.util.Optional<Navigationsziel> hin = art.istProfil() ? java.util.Optional.empty() : art.gruppe().uebersicht();
             if (hin.isPresent()) {
                 eintragWaehlen(hin.get());
@@ -275,7 +275,7 @@ public class Navigationsleiste extends HBox {
 
     private Label levelBadge;
 
-    /** Runde 15d: das Level-Badge steht links neben dem Profil-Knopf; ein Klick öffnet „Profil bearbeiten“ (dort stehen Level und Erfolge). */
+    /** Das Level-Badge steht links neben dem Profil-Knopf; ein Klick öffnet „Profil bearbeiten“ (dort stehen Level und Erfolge). */
     void level(de.studienplaner.service.AccountLevel.Stand stand) {
         getChildren().remove(levelBadge);
         levelBadge = ProfilMenue.badge(de.studienplaner.service.MotivationText.level(stand.level()),
@@ -309,7 +309,7 @@ public class Navigationsleiste extends HBox {
         zeitgeber.stop();
         sofortSchliessen();
         gruppenAufbauen(); // die Bereiche des Profils können sich geändert haben
-        profil().setText(de.studienplaner.service.ProfilName.kopf(profil) + NavigationText.PROFIL_PFEIL); // Runde 9: Name der Person
+        profil().setText(de.studienplaner.service.ProfilName.kopf(profil) + NavigationText.PROFIL_PFEIL); // Name der Person
         profil().setGraphic(AvatarKreis.klein().setzen(profil.getNutzerName(), profil.getAvatarFarbe(), profil.getProfilbild()));
         boolean gruppenZeigen = NavigationsModell.zeigtGruppen(ziel);
         Formularbausteine.sichtbar(zumMenue, gruppenZeigen);
@@ -576,7 +576,7 @@ public class Navigationsleiste extends HBox {
     }
 
     private Node profilEintrag(ProfilAktion aktion) {
-        // Runde 9: Symbole im Profilmenü (✎ bearbeiten, ⚙ Einstellungen, ⇄ wechseln), aus der zentralen Stelle
+        // Symbole im Profilmenü (✎ bearbeiten, ⚙ Einstellungen, ⇄ wechseln), aus der zentralen Stelle
         String symbol = switch (aktion) {
             case BEARBEITEN -> Symbole.BEARBEITEN;
             case OPTIONEN -> Symbole.EINSTELLUNGEN;

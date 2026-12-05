@@ -21,7 +21,7 @@ public enum Option {
     /** Zeigt die kurzen Tipps in der Leiste: 1 = ein (Standard), 0 = aus. */
     TIPPS_ANZEIGEN("tipps_anzeigen", Gruppe.ANZEIGE, 1, List.of(1, 0)),
     /** Animationen an oder aus (Startanimation, Sternenhimmel, Übergänge).
-     *  Runde 10: global (die Startanimation läuft, bevor ein Profil geladen ist). */
+     *  Global (die Startanimation läuft, bevor ein Profil geladen ist). */
     ANIMATION("animation", Gruppe.ALLGEMEIN, 1, List.of(1, 0)),
     /** Lernplaner: Länge der Intensivphase vor der Klausur in Wochen. */
     LERN_INTENSIV_WOCHEN("lern_intensiv_wochen", Gruppe.LERNPLANER, 4, List.of(2, 3, 4, 5, 6)),
@@ -39,27 +39,27 @@ public enum Option {
     LERN_FREIE_TAGE("lern_freie_tage", Gruppe.LERNPLANER, 0, java.util.stream.IntStream.range(0, 128).boxed().toList()),
     /** Lernplaner: Standard-Ziel-Stufe (0 Rookie, 1 Boss, 2 Nerd). */
     LERN_ZIEL_STUFE("lern_ziel_stufe", Gruppe.LERNPLANER, 1, List.of(0, 1, 2)),
-    // ---------- Runde 14 (B6): Pomodoro und Tagesziel im Lern-Timer ({@link Pomodoro})
+    // Pomodoro und Tagesziel im Lern-Timer ({@link Pomodoro})
     /** Fokuszeit einer Pomodoro-Runde in Minuten. */
     POMODORO_FOKUS("pomodoro_fokus", Gruppe.LERNPLANER, 25, List.of(15, 20, 25, 30, 45, 50)),
     /** Kurze Pause nach einer Runde in Minuten. */
     POMODORO_PAUSE("pomodoro_pause", Gruppe.LERNPLANER, 5, List.of(3, 5, 10, 15)),
     /** Lange Pause nach vier Runden in Minuten. */
     POMODORO_LANGE_PAUSE("pomodoro_lange_pause", Gruppe.LERNPLANER, 15, List.of(10, 15, 20, 30)),
-    /** Runde 15: so viele Fokusrunden bis zur langen Pause. */
+    /** So viele Fokusrunden bis zur langen Pause. */
     POMODORO_RUNDEN("pomodoro_runden", Gruppe.LERNPLANER, 4, List.of(2, 3, 4, 5, 6)),
     /** Tagesziel des Lern-Timers in Minuten (0 = aus). */
     LERN_TAGESZIEL("lern_tagesziel", Gruppe.LERNPLANER, 120, List.of(0, 30, 60, 90, 120, 180, 240, 300)),
     /** Automatisch zwischenspeichern: 1 = ein (Standard), 0 = aus. Gilt für die ganze App, nicht je Profil. */
     AUTO_SPEICHERN("auto_speichern", Gruppe.ALLGEMEIN, 1, List.of(1, 0)),
-    /** Runde 9 (6W): Preise der Wishlist von der Shop-Seite lesen; seit Runde 10 Standard an (aus: die App geht nie ins Netz). */
+    /** Preise der Wishlist von der Shop-Seite lesen; inzwischen Standard an (aus: die App geht nie ins Netz). */
     PREISE_ABRUFEN("preise_abrufen", Gruppe.ALLGEMEIN, 1, List.of(1, 0)),
     /**
-     * Phase 2 (12): Erinnerungen im Tray (Klausur, Frist, Einsätze ohne Status) für das offene Profil: 1 = an, 0 = aus (Standard; Runde 14:
-     * das Tray-Symbol ist seit Runde 10 entfernt und erscheint nur nach aktivem Einschalten).
+     * Erinnerungen im Tray (Klausur, Frist, Einsätze ohne Status) für das offene Profil: 1 = an, 0 = aus (Standard;
+     * das Tray-Symbol ist inzwischen entfernt und erscheint nur nach aktivem Einschalten).
      */
     ERINNERUNGEN("erinnerungen", Gruppe.ANZEIGE, 0, List.of(1, 0));
-    // Runde 10 (26.11.): das Widget ist entfernt; ein gespeicherter Wert „widget_beim_minimieren“ bleibt in der Datenbank und wird nicht gelesen.
+    // Das Widget ist entfernt; ein gespeicherter Wert „widget_beim_minimieren“ bleibt in der Datenbank und wird nicht gelesen.
 
     /** Abschnitt der Seite, in der die Option steht (die Reihenfolge ist die der Seite). ALLGEMEIN gilt für alle Profile. */
     public enum Gruppe { ANZEIGE, LERNPLANER, ALLGEMEIN }

@@ -37,7 +37,7 @@ public final class DoppelteVersucheText {
             + "the duplicate is on the right. Nothing is deleted until you confirm.");
 
     /** Bestätigungsfrage vor dem Löschen. */
-    /** Runde 13c: die Frage ist der Titel, die Sicherung ein leiser Nachsatz. */
+    /** Die Frage ist der Titel, die Sicherung ein leiser Nachsatz. */
     public static DialogFrage frage(int anzahl) {
         String titel = Sprache.englisch()
                 ? (anzahl == 1 ? "Delete one duplicate attempt?" : "Delete " + anzahl + " duplicate attempts?")

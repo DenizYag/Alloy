@@ -12,7 +12,7 @@ public final class KlausurTerminText {
 
     /** Die Tipp-Zeile unter Klausur-Planer, Klausurübersicht und Versuchstabelle: Datum, Uhrzeit und Ort ändert man nur im Formular. */
     public static final String TABELLE_TIPP = Sprache.t("Doppelklick auf eine Zeile öffnet alle Angaben.", "Double-click a row to open all details.");
-    /** Runde 15: Klausurübersicht mit Lern-Planer: wo die Klausur-Bereitschaft steht. */
+    /** Klausurübersicht mit Lern-Planer: wo die Klausur-Bereitschaft steht. */
     public static final String UEBERSICHT_TIPP = TABELLE_TIPP + Sprache.t(" Ist keine Klausur gewählt, steht rechts die Bereitschaft.",
             " If no exam is selected, readiness shows on the right.");
 
@@ -93,7 +93,7 @@ public final class KlausurTerminText {
     public static final String QUICK_ANLEGEN = Sprache.t("Anlegen", "Create");
     public static final String QUICK_PUNKTE_FEHLT = Sprache.t("Trage die Punkte als ganze Zahl ein.", "Enter the points as a whole number.");
 
-    public static final String ART_WARNUNG_TITEL = Sprache.t("Modul-Art anpassen?", "Adjust module type?"); // Runde 13c: die Frage ist der Titel
+    public static final String ART_WARNUNG_TITEL = Sprache.t("Modul-Art anpassen?", "Adjust module type?"); // Die Frage ist der Titel
     public static final String ART_WEITER = Sprache.t("Weiter (Modul-Art wird angepasst)", "Next (module type is adjusted)");
     public static final String ART_NOCHMAL = Sprache.t("Nochmal bearbeiten", "Edit again");
 
@@ -137,7 +137,7 @@ public final class KlausurTerminText {
     public static final String SEMESTER_TIPP = Sprache.t("In dieses Semester kommen alle Termine. Die Prüfungsphase des Semesters bestimmt, welche Tage wählbar sind.",
             "All dates go into this semester. The semester's exam period decides which days can be chosen.");
 
-    public static final String UEBERSCHREIBEN_TITEL = Sprache.t("Diese Einträge ändern?", "Change these entries?"); // Runde 13c: die Frage ist der Titel
+    public static final String UEBERSCHREIBEN_TITEL = Sprache.t("Diese Einträge ändern?", "Change these entries?"); // Die Frage ist der Titel
     public static final String UEBERSCHREIBEN_KOPF = Sprache.t("Überschrieben, ersetzt oder Nicht bestanden:", "Overwritten, replaced or Failed:");
     public static final String UEBERSCHREIBEN_WEITER = Sprache.t("Weiter", "Next");
     public static final String UEBERSCHREIBEN_NOCHMAL = Sprache.t("Nochmal bearbeiten", "Edit again");

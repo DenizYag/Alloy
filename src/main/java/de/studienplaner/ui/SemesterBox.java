@@ -18,10 +18,10 @@ import javafx.scene.layout.VBox;
 import java.util.function.Consumer;
 
 /**
- * Runde 13 (P4): Die Menü-Box „Dieses Semester“ unter der Box „Heute“ (früher „Lernfortschritt“): Kopf mit dem Semesternamen, bei Bedarf
- * der Hinweis „Ein neues Semester hat begonnen …“ mit „Erhöhen“, die Module des aktuellen Semesters (Runde 15: ein Chip in der Bereichsfarbe mit dem
+ * Die Menü-Box „Dieses Semester“ unter der Box „Heute“ (früher „Lernfortschritt“): Kopf mit dem Semesternamen, bei Bedarf
+ * der Hinweis „Ein neues Semester hat begonnen …“ mit „Erhöhen“, die Module des aktuellen Semesters (ein Chip in der Bereichsfarbe mit dem
  * Kürzel, voller Name und Bereich im Tooltip; nächster Prüfungstermin als Badge oder „Termin eintragen“; höchstens {@link DiesesSemester#HOECHSTENS}, der Rest als Link im Kopf)
- * und der Fortschritt des aktiven Lernplans. Runde 13c: kompakt, damit „Heute“ darüber mindestens vier Einträge zeigt. Überfälliges steht nur in der Box „Heute“. Nur Anzeige: die Daten liefern {@link StudiengangService#diesesSemester} und
+ * und der Fortschritt des aktiven Lernplans. Kompakt, damit „Heute“ darüber mindestens vier Einträge zeigt. Überfälliges steht nur in der Box „Heute“. Nur Anzeige: die Daten liefern {@link StudiengangService#diesesSemester} und
  * {@link NachholenService#fortschritt}. Sie rechnet sich neu, sobald sich etwas ändert ({@link Fortschrittsmelder}).
  */
 final class SemesterBox extends VBox {
@@ -45,7 +45,7 @@ final class SemesterBox extends VBox {
         this(studium, nachholen, profilId, planer, lernplaner, nachErhoehen, planer == null ? null : modulId -> planer.run());
     }
 
-    /** @param terminEintragen Runde 13c: „Termin eintragen“ bei einem Modul ohne Prüfungstermin (bekommt die Modulnummer) */
+    /** @param terminEintragen „Termin eintragen“ bei einem Modul ohne Prüfungstermin (bekommt die Modulnummer) */
     SemesterBox(StudiengangService studium, NachholenService nachholen, Long profilId, Runnable planer, Runnable lernplaner,
                 Consumer<Studiengang> nachErhoehen, Consumer<Long> terminEintragen) {
         super(2);
@@ -79,7 +79,7 @@ final class SemesterBox extends VBox {
         HBox kopf = new HBox(8, titel, name, luecke);
         kopf.setAlignment(Pos.BASELINE_LEFT);
         if (planer != null && d.weitere() > 0) {
-            kopf.getChildren().add(HilfeLink.aktion(SemesterBoxText.weitere(d.weitere()), planer)); // Runde 13c: im Kopf statt einer eigenen Zeile
+            kopf.getChildren().add(HilfeLink.aktion(SemesterBoxText.weitere(d.weitere()), planer)); // Im Kopf statt einer eigenen Zeile
         }
         getChildren().add(kopf);
         d.hinweis().ifPresent(satz -> hinweis(satz, d.semester()));
@@ -91,7 +91,7 @@ final class SemesterBox extends VBox {
         }
     }
 
-    /** Runde 13c: kurz in einer Zeile („Neues Semester: auf 4 erhöhen?“), der ganze Satz im Tooltip. */
+    /** Kurz in einer Zeile („Neues Semester: auf 4 erhöhen?“), der ganze Satz im Tooltip. */
     private void hinweis(String satz, int semester) {
         Label text = new Label(SemesterBoxText.neuesSemester(semester + 1));
         text.setTooltip(TooltipFabrik.geteilt(satz));
@@ -114,12 +114,12 @@ final class SemesterBox extends VBox {
             getChildren().addAll(leer, HilfeLink.aktion(SemesterBoxText.ZUM_PLANER, planer));
             return;
         }
-        // Runde 14 (B5): Klausur-Bereitschaft als Zeichen in der Badge (nur mit Lern-Planer), keine eigene Zeile
+        // Klausur-Bereitschaft als Zeichen in der Badge (nur mit Lern-Planer), keine eigene Zeile
         java.util.Map<Long, de.studienplaner.service.KlausurBereitschaft> bereit = nachholen == null ? java.util.Map.of() : nachholen.bereitschaft(profilId);
         for (DiesesSemester.ModulTermin m : d.ersteModule()) {
             HBox zeile = new HBox(8);
             zeile.setAlignment(Pos.CENTER_LEFT);
-            // Runde 15: EIN Chip in der Bereichsfarbe (ohne Bereich grau) mit dem Kürzel; voller Name und Bereich im Tooltip
+            // EIN Chip in der Bereichsfarbe (ohne Bereich grau) mit dem Kürzel; voller Name und Bereich im Tooltip
             Label chip = BereichsChip.neu(m.kuerzel(), m.bereichFarbe());
             chip.setMinWidth(Region.USE_PREF_SIZE);
             chip.setTooltip(TooltipFabrik.geteilt(SemesterBoxText.modulTipp(m.name(), m.bereichName())));
@@ -130,7 +130,7 @@ final class SemesterBox extends VBox {
         }
     }
 
-    /** Runde 13c: der Prüfungstermin als Badge, „15.01.“ fett und „in 49 Tagen“ grau; bald (höchstens sieben Tage) mit Akzent und fett. */
+    /** Der Prüfungstermin als Badge, „15.01.“ fett und „in 49 Tagen“ grau; bald (höchstens sieben Tage) mit Akzent und fett. */
     private static HBox badge(DiesesSemester.ModulTermin m, de.studienplaner.service.KlausurBereitschaft bereitschaft) {
         Label tag = new Label(m.tag());
         tag.getStyleClass().add("termin-badge-tag");
@@ -143,7 +143,7 @@ final class SemesterBox extends VBox {
         if (m.bald()) {
             badge.getStyleClass().add("termin-badge-bald");
         }
-        if (bereitschaft != null) { // Runde 14 (B5): Prozent und Stunden im Tooltip; ● / ✓ vorn (⚠ nur in der Klausurübersicht, die Box zeigt keine Warnzeichen)
+        if (bereitschaft != null) { // Prozent und Stunden im Tooltip; ● / ✓ vorn (⚠ nur in der Klausurübersicht, die Box zeigt keine Warnzeichen)
             if (bereitschaft.stufe() != de.studienplaner.service.KlausurBereitschaft.Stufe.WENIG) {
                 Label zeichen = new Label(bereitschaft.stufe().zeichen());
                 zeichen.getStyleClass().add(bereitschaft.stufe().klasse());
@@ -155,7 +155,7 @@ final class SemesterBox extends VBox {
         return badge;
     }
 
-    /** Runde 13c: ohne Prüfungstermin ein Link, der den Klausur-Planer mit dem Modul öffnet. */
+    /** Ohne Prüfungstermin ein Link, der den Klausur-Planer mit dem Modul öffnet. */
     private javafx.scene.control.Hyperlink terminLink(DiesesSemester.ModulTermin m) {
         javafx.scene.control.Hyperlink link = HilfeLink.aktion(SemesterBoxText.TERMIN_EINTRAGEN, () -> terminEintragen.accept(m.modulId()));
         link.setTooltip(TooltipFabrik.geteilt(SemesterBoxText.TERMIN_EINTRAGEN_TIPP));
@@ -166,12 +166,12 @@ final class SemesterBox extends VBox {
     private void lernplan() {
         Label titel = new Label(LernHeuteText.BOX_TITEL);
         titel.getStyleClass().add("semester-box-teil");
-        NachholenService.Fortschritt f = nachholen.fortschritt(profilId, false); // P5: die Box zeigt keine Überfällig-Zahl, also nicht rechnen
+        NachholenService.Fortschritt f = nachholen.fortschritt(profilId, false); // Die Box zeigt keine Überfällig-Zahl, also nicht rechnen
         Region luecke = new Region();
         HBox.setHgrow(luecke, Priority.ALWAYS);
-        HBox kopf = new HBox(8, titel, luecke, HilfeLink.aktion(LernHeuteText.BOX_OEFFNEN, lernplaner)); // Runde 13c: der Link im Kopf
+        HBox kopf = new HBox(8, titel, luecke, HilfeLink.aktion(LernHeuteText.BOX_OEFFNEN, lernplaner)); // Der Link im Kopf
         kopf.setAlignment(Pos.BASELINE_LEFT);
-        if (planer != null) { // Runde 15: dezente Linie zwischen Modulliste und Lernplan-Teil
+        if (planer != null) { // Dezente Linie zwischen Modulliste und Lernplan-Teil
             kopf.getStyleClass().add("semester-box-trenner");
         }
         Label plan = new Label(f.text());

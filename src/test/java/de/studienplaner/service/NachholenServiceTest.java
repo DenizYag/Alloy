@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** B3: Überfälliges und Nachholen (Vorschau ohne Wirkung, Verschieben nur bestätigter Vorschläge, Regeln des Verteilers, Fortschritt). Bewegliche Uhr. */
+/** Überfälliges und Nachholen (Vorschau ohne Wirkung, Verschieben nur bestätigter Vorschläge, Regeln des Verteilers, Fortschritt). Bewegliche Uhr. */
 @DataJpaTest
 @Import({NachholenService.class, LernplanService.class, KalenderService.class, KlausurService.class, ModulService.class, FehlversuchService.class,
         StudiengangService.class, EinstellungService.class, ModulbereichService.class, NachholenServiceTest.Uhr.class})

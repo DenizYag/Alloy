@@ -16,7 +16,7 @@ import java.time.LocalTime;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Runde 13 (P4): die Box „Dieses Semester“ im Menü ({@link StudiengangService#diesesSemester}) und der Filter „Dieses Semester“ der
+ * Die Box „Dieses Semester“ im Menü ({@link StudiengangService#diesesSemester}) und der Filter „Dieses Semester“ der
  * Modulseite ({@link ModulService#modulListe(Long, boolean)}). „Heute“ ist der 26.11.2026 (WiSe 26/27), nur erfundene Daten.
  */
 @DataJpaTest
@@ -75,7 +75,7 @@ class DiesesSemesterTest {
         assertThat(d.module()).extracting(DiesesSemester.ModulTermin::name)
                 .as("nach Termin, ohne Termin zuletzt; ohne bestandene und ohne andere Semester")
                 .containsExactly("Beispielfach Früh", "Beispielfach Spät", "Beispielfach Ohne Termin");
-        // Runde 13c: Badge aus Tag und Rest; ohne Termin beides leer (die Box zeigt dann „Termin eintragen“)
+        // Badge aus Tag und Rest; ohne Termin beides leer (die Box zeigt dann „Termin eintragen“)
         assertThat(d.module().get(0).tag()).isEqualTo("10.02.");
         assertThat(d.module().get(0).rest()).isEqualTo("in 76 Tagen");
         assertThat(d.module().get(0).bald()).isFalse();
@@ -83,14 +83,14 @@ class DiesesSemesterTest {
         assertThat(d.module().get(1).bereichFarbe()).isNotBlank();
         assertThat(d.module().get(2).tag()).isNull();
         assertThat(d.module().get(2).rest()).isNull();
-        // Runde 13c: das Kürzel wie überall (ModulService.anzeigeNamen), der Name bleibt für den Tooltip
+        // Das Kürzel wie überall (ModulService.anzeigeNamen), der Name bleibt für den Tooltip
         assertThat(d.module()).allSatisfy(m -> assertThat(m.kuerzel()).isEqualTo(modulService.anzeigeNamen(profil).get(m.modulId())));
         assertThat(d.module().get(0).kuerzel()).isNotEqualTo(d.module().get(0).name());
         assertThat(d.module().get(2).bereichName()).isNull();
         assertThat(d.weitere()).isZero();
     }
 
-    /** Runde 13c: bis sieben Tage vor der Prüfung ist der Termin „bald“. */
+    /** Bis sieben Tage vor der Prüfung ist der Termin „bald“. */
     @Test
     void baldSindHoechstensSiebenTage() {
         assertThat(DiesesSemester.bald(0)).isTrue();

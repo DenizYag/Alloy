@@ -235,7 +235,7 @@ class KlausurWarnzellenTest {
             modulService.planungVerschieben(m, 3, 4);
             return v;
         }, 4));
-        // 11. Keine Uhrzeit: keine Warnung mehr (A2-B3)
+        // 11. Keine Uhrzeit: keine Warnung mehr
         ist.add("Keine Uhrzeit: " + markiert(p -> {
             Long v = einplanen(modul(p, "A11"), 3, 1);
             klausurService.terminSetzen(v, IN_S3, null, null);

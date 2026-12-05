@@ -141,7 +141,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
                     return s == null ? PanelInhalte.bereichUebersicht(deinStudium, this::neuerBereich)
                             : PanelInhalte.bereich(BereichFortschritt.von(s), this::neuerBereich);
                 });
-        steuerung.beiAuswahlBearbeiten(this::bereichBearbeiten); // Runde 13c: Master-Detail
+        steuerung.beiAuswahlBearbeiten(this::bereichBearbeiten); // Master-Detail
         formular = formularBauen();
         VBox.setVgrow(tabelle, Priority.ALWAYS);
         HBox.setHgrow(tabelle, Priority.ALWAYS);

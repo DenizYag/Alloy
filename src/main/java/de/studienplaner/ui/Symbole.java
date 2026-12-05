@@ -1,7 +1,7 @@
 package de.studienplaner.ui;
 
 /**
- * Runde 9: alle Text-Symbole der Oberfläche an einer Stelle. Nur Zeichen, die die Schrift sauber zeigt (keine bunten Emoji); Symbole stehen nur
+ * Alle Text-Symbole der Oberfläche an einer Stelle. Nur Zeichen, die die Schrift sauber zeigt (keine bunten Emoji); Symbole stehen nur
  * dort, wo sie wirklich helfen (Menüs, Reiter-Köpfe, Leerzustände, Aktionsknöpfe), nie als Schmuck in Fließtext oder Tabellenzellen.
  * Die Bild-Symbole der Bereiche stehen in {@code service/MenueSymbol}.
  */
@@ -21,11 +21,11 @@ final class Symbole {
     static final String HINZUFUEGEN = "+";
     static final String WARNUNG = "⚠";
     static final String ERLEDIGT = "✓";
-    /** Phase 2: ein offener Punkt einer Checkliste (Monatsabschluss). */
+    /** Ein offener Punkt einer Checkliste (Monatsabschluss). */
     static final String OFFEN = "○";
     static final String START = "▶";
     static final String PAUSE = "❚❚";
     static final String ZURUECK = "↺";
-    /** Runde 10: eigene Titelleiste */
+    /** Eigene Titelleiste */
     static final String MINIMIEREN = "−";
 }

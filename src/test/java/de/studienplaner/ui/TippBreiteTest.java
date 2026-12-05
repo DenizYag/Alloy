@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * B7: Wie viele der Tipps passen bei 1280 px in die freie Fläche der Leiste (die Leiste blendet einen zu langen Tipp aus und wählt einen anderen)?
+ * Wie viele der Tipps passen bei 1280 px in die freie Fläche der Leiste (die Leiste blendet einen zu langen Tipp aus und wählt einen anderen)?
  * Mindestens drei Viertel sollen passen, sonst sähe man nur einen Teil der Liste.
  */
 @Tag("ui")

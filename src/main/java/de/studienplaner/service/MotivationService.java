@@ -31,7 +31,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Phase 2 (Gruppe A): liefert dem Menü und der Profilseite Lern-Serie, Erfolge, Wochenrückblick und nächsten Schritt als fertige Records.
+ * Liefert dem Menü und der Profilseite Lern-Serie, Erfolge, Wochenrückblick und nächsten Schritt als fertige Records.
  * Die Regeln stehen in {@link LernSerie}, {@link Erfolge}, {@link WochenRueckblick} und {@link NaechsterSchritt}. Gemerkt wird unter
  * {@code DATEN_…} (Rekord, Datum je Erfolg, geschlossene Woche).
  */
@@ -51,7 +51,7 @@ public class MotivationService {
     public record MenueDaten(LernSerie.Ergebnis serie, NaechsterSchritt.Schritt schritt, List<String> neueErfolge, WochenRueckblick.Inhalt rueckblick,
                              AccountLevel.Stand level, boolean aufgestiegen) { }
 
-    /** Runde 15: Album und Level für die Profilseite. */
+    /** Album und Level für die Profilseite. */
     public record ProfilDaten(List<Erfolge.Abzeichen> erfolge, AccountLevel.Stand level) { }
 
     static final String LEVEL = "ACCOUNT_LEVEL";
@@ -66,7 +66,7 @@ public class MotivationService {
     private final JobService jobs;
     private final NachholenService nachholen;
     private final LebenService leben;
-    // Runde 15: per ObjectProvider, so bleibt der Dienst ohne diese Bereiche (und in kleinen Tests) lauffähig
+    // Per ObjectProvider, so bleibt der Dienst ohne diese Bereiche (und in kleinen Tests) lauffähig
     private final ObjectProvider<ZieleService> ziele;
     private final ObjectProvider<ErsteSchritte> ersteSchritte;
     private final ObjectProvider<KarriereService> karriere;
@@ -110,7 +110,7 @@ public class MotivationService {
         }
         WochenRueckblick.Inhalt rueckblick = WochenRueckblick.zeigen(heute, einstellungen.datenLesen(profilId, WOCHE).orElse(null))
                 ? rueckblick(profilId, daten, heute) : null;
-        // Runde 15: ein Aufstieg wird einmal gemeldet; beim ersten Merken nicht (sonst meldete jedes alte Profil einen Aufstieg)
+        // Ein Aufstieg wird einmal gemeldet; beim ersten Merken nicht (sonst meldete jedes alte Profil einen Aufstieg)
         AccountLevel.Stand level = AccountLevel.stand(AccountLevel.xp(abzeichen, lerntage(daten, heute)));
         java.util.Optional<Integer> gemerkt = einstellungen.datenLesen(profilId, LEVEL).map(MotivationService::zahl);
         if (gemerkt.isEmpty() || level.level() > gemerkt.get()) {
@@ -175,7 +175,7 @@ public class MotivationService {
         return LernSerie.berechnen(daten.lernen(), heute, einstellungen.datenLesen(profilId, REKORD).map(MotivationService::zahl).orElse(0));
     }
 
-    /** Runde 15: misst die Größen nur sichtbarer Bereiche; die Regeln (Ziele, Stufen, Zählen) stehen in {@link Erfolge}. */
+    /** Misst die Größen nur sichtbarer Bereiche; die Regeln (Ziele, Stufen, Zählen) stehen in {@link Erfolge}. */
     private List<Erfolge.Abzeichen> erfolge(Long profilId, Erledigt daten, LernSerie.Ergebnis serie, LocalDate heute) {
         Set<Erfolge.Bereich> sichtbar = EnumSet.noneOf(Erfolge.Bereich.class);
         Map<Erfolge.Groesse, Integer> w = new EnumMap<>(Erfolge.Groesse.class);
@@ -286,7 +286,7 @@ public class MotivationService {
         return new WochenRueckblick.Woche(montag, lern, erledigt, arbeit, WochenRueckblick.ausgaben(buchungen, montag, sonntag), budget);
     }
 
-    /** Runde 15b: nur der nächste Schritt (ohne etwas zu merken), für die Bereichs-Übersichten. */
+    /** Nur der nächste Schritt (ohne etwas zu merken), für die Bereichs-Übersichten. */
     @Transactional(readOnly = true)
     public NaechsterSchritt.Schritt naechsterSchritt(Long profilId) {
         return naechsterSchritt(profilId, kalender.heute());
@@ -318,9 +318,9 @@ public class MotivationService {
                     .filter(z -> z.monatsZeile() ? z.status() != ArbeitStatus.ERHALTEN
                             : z.status() != null && StatusRegeln.wartetAufGeld(z.status(), z.datum(), heute)).count();
         }
-        VertragsFrist.Stand vertrag = AppBereiche.sichtbar(Navigationsziel.FINANZEN) // Runde 15 (12)
+        VertragsFrist.Stand vertrag = AppBereiche.sichtbar(Navigationsziel.FINANZEN)
                 ? VertragsFrist.naechsterBald(leben.vertraege(profilId), heute).orElse(null) : null;
-        KarriereService k = AppBereiche.sichtbar(Navigationsziel.BEWERBUNGEN) ? karriere.getIfAvailable() : null; // Runde 15: Bewerbungsfrist
+        KarriereService k = AppBereiche.sichtbar(Navigationsziel.BEWERBUNGEN) ? karriere.getIfAvailable() : null; // Bewerbungsfrist
         BewerbungZeile frist = k == null ? null : k.dringendeFrist(profilId).orElse(null);
         String bewerbungsZiel = k == null ? null : k.fortschritt(profilId).filter(f -> !f.erreicht())
                 .map(f -> KarriereText.zielRest(f.rest(), f.ziel().zeitraum())).orElse(null);

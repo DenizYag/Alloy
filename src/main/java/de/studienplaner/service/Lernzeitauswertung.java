@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Runde 15 (10, 11): Auswertung der gespeicherten Lernzeit (rein, ohne JavaFX und Spring). Heatmap: je Tag des Semesters die Minuten und eine
+ * Auswertung der gespeicherten Lernzeit (rein, ohne JavaFX und Spring). Heatmap: je Tag des Semesters die Minuten und eine
  * Stufe 0 bis 4 (0 = nichts, dann bis 30, bis 60, bis 120, darüber). Beste Lernzeiten: Minuten je Tageszeit und je Wochentag, der stärkste
  * Wochentag mit seiner stärksten Tageszeit und ein Vorschlag für den Wochenplan.
  */

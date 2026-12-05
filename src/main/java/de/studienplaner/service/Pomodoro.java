@@ -1,14 +1,14 @@
 package de.studienplaner.service;
 
 /**
- * Runde 14 (B6): Pomodoro im Lern-Timer (rein, Zeit als Parameter). Fokus und Pause wechseln sich ab, nach {@value #RUNDEN} Runden kommt die
+ * Pomodoro im Lern-Timer (rein, Zeit als Parameter). Fokus und Pause wechseln sich ab, nach {@value #RUNDEN} Runden kommt die
  * lange Pause. Gezählt wird nur die Fokuszeit: In der Pause ist der {@link LernTimer} pausiert, darum folgen die Runden allein aus seiner
  * gezählten Zeit, und nach einem Absturz bleibt nur gezählte Fokuszeit übrig.
  *
  * @param fokusMin      Fokuszeit in Minuten ({@link Option#POMODORO_FOKUS})
  * @param pauseMin      kurze Pause in Minuten ({@link Option#POMODORO_PAUSE})
  * @param langePauseMin lange Pause nach {@code runden} Runden ({@link Option#POMODORO_LANGE_PAUSE})
- * @param runden        Runde 15: so viele Runden bis zur langen Pause ({@link Option#POMODORO_RUNDEN}, Standard {@value #RUNDEN})
+ * @param runden so viele Runden bis zur langen Pause ({@link Option#POMODORO_RUNDEN}, Standard {@value #RUNDEN})
  */
 public record Pomodoro(int fokusMin, int pauseMin, int langePauseMin, int runden) {
 

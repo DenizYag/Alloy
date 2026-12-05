@@ -21,7 +21,7 @@ import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
 /**
- * Runde 15: Heatmap im Raster Wochen (Spalten) mal Wochentage (Zeilen, Montag oben, Monatsnamen oben) für eine Zahl je Tag, etwa erledigte Gewohnheiten oder
+ * Heatmap im Raster Wochen (Spalten) mal Wochentage (Zeilen, Montag oben, Monatsnamen oben) für eine Zahl je Tag, etwa erledigte Gewohnheiten oder
  * Lernminuten. Die Stufe 0 bis 4 rechnet {@link HeatmapStufen}; das Feld trägt die CSS-Klassen {@code heatmap-feld} und {@code heatmap-stufe-N}
  * (Farben nur dort). Tage vor {@code von} und nach {@code bis} bleiben leer. Der Tooltip kommt aus {@code tooltip(Tag, Wert)}.
  */

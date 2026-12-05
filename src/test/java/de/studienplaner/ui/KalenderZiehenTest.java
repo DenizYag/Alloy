@@ -260,7 +260,7 @@ class KalenderZiehenTest {
         // Lauf Regeln-Anzeigen: die Prüfung kommt aus Verteilerregeln.abstandsverstoss (eine Funktion für alle Wege), nicht mehr aus KalenderZiehen
         KalenderTermin b = termine(DI).get(0);
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> lernplan.kalenderVerschieben(profil, b, MO, LocalTime.of(20, 30)))
-                // Nachbesserung 6: dieselbe Sperre, der Satz nennt jetzt die Lerneinheit (Kürzel und Beginn)
+                // Dieselbe Sperre, der Satz nennt jetzt die Lerneinheit (Kürzel und Beginn)
                 .hasMessage(de.studienplaner.service.VerteilerText.ueberschneidetEinheit(modulService.anzeigeNamen(profil).get(modul), LocalTime.of(20, 0)));
     }
 

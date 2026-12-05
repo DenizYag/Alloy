@@ -14,7 +14,7 @@ import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Zwischen-Export (Runde 16, B1): nur bei geändertem Stand, verdächtig getrennt benannt. Nur @TempDir und erfundene Inhalte. */
+/** Zwischen-Export: nur bei geändertem Stand, verdächtig getrennt benannt. Nur @TempDir und erfundene Inhalte. */
 class ZwischenExportTest {
 
     private static final LocalDateTime JETZT = LocalDateTime.of(2026, 12, 3, 10, 0, 0);

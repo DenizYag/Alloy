@@ -13,7 +13,7 @@ import java.time.LocalDate;
 
 /**
  * Markiert in einem Diagramm den aktuellen Zeitraum (heute, diese Woche, dieser Monat oder dieses Jahr, je nach Achse) als hellblaues Band
- * hinter den Linien und Balken, oben mit dem Wort „heute“ (nie nur Farbe; Runde 7: vorher „jetzt“). Eine Stelle für alle Lifestyle-Diagramme; die Farbe ist dieselbe
+ * hinter den Linien und Balken, oben mit dem Wort „heute“ (nie nur Farbe; vorher „jetzt“). Eine Stelle für alle Lifestyle-Diagramme; die Farbe ist dieselbe
  * wie beim aktuellen Monat in den Einsätzen (CSS {@code -monat-aktuell-grund}). Liegt der Zeitraum außerhalb der Achse, erscheint nichts.
  */
 final class JetztMarke {
@@ -62,7 +62,7 @@ final class JetztMarke {
         wort.setManaged(false);
         wort.setMouseTransparent(true);
         diagramm.getProperties().put(TEXT, band);
-        diagramm.getStyleClass().add("mit-jetzt"); // Runde 8: Platz über der Fläche für das Wort (CSS), dort verdeckt es keine Linie
+        diagramm.getStyleClass().add("mit-jetzt"); // Platz über der Fläche für das Wort (CSS), dort verdeckt es keine Linie
         Node flaeche = diagramm.lookup(".chart-plot-background");
         if (flaeche == null || !(flaeche.getParent() instanceof javafx.scene.Parent eltern)) {
             return;

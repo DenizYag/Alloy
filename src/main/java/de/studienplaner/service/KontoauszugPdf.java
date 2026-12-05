@@ -54,7 +54,7 @@ public final class KontoauszugPdf {
         BigDecimal betrag = null;
         StringBuilder zweck = new StringBuilder();
         int folge = 0;
-        StringBuilder vorspann = new StringBuilder(); // Runde 12: dort steht die IBAN des eigenen Kontos
+        StringBuilder vorspann = new StringBuilder(); // Dort steht die IBAN des eigenen Kontos
         for (String roh : text.split("\\R")) {
             String zeile = roh.replace(' ', ' ').strip();
             Matcher m = BUCHUNG.matcher(zeile);

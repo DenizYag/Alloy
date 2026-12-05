@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  * Die Profil-Nummer ist keine Verknüpfung (wie bei {@link Einstellung}); der StudiengangService löscht die Zeilen mit dem Profil.
  */
 @Entity
-@Table(name = "notiz", indexes = @Index(name = "ix_notiz_profil", columnList = "studiengang_id")) // P5: jede Seite liest nach Profil
+@Table(name = "notiz", indexes = @Index(name = "ix_notiz_profil", columnList = "studiengang_id")) // Jede Seite liest nach Profil
 public class Notiz {
 
     @Id

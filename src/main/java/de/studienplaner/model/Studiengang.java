@@ -34,7 +34,7 @@ public class Studiengang {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Runde 9: Name, Gesamt-LP und Regelstudienzeit prüft der StudiengangService, sobald ein Studium angelegt wird. Ein Profil ohne Studium
+    // Name, Gesamt-LP und Regelstudienzeit prüft der StudiengangService, sobald ein Studium angelegt wird. Ein Profil ohne Studium
     // hat einen leeren Namen und 0 (keine Fantasie-Werte; die Spalten bleiben, wie sie sind).
     private String name;
 
@@ -42,11 +42,11 @@ public class Studiengang {
 
     private int regelstudienzeit;
 
-    /** Runde 9: false = Profil ohne Studium („Studium noch nicht angelegt“); null = alte Profile, die immer ein Studium haben. */
+    /** False = Profil ohne Studium („Studium noch nicht angelegt“); null = alte Profile, die immer ein Studium haben. */
     @Column(name = "studium_angelegt")
     private Boolean studiumAngelegt;
 
-    /** Runde 9: Profilbild als PNG (höchstens 256 × 256, {@code ProfilBild}); null = Initialen und Farbe. Bleibt lokal. */
+    /** Profilbild als PNG (höchstens 256 × 256, {@code ProfilBild}); null = Initialen und Farbe. Bleibt lokal. */
     @jakarta.persistence.Lob
     @Column(name = "profilbild")
     private byte[] profilbild;
@@ -94,7 +94,7 @@ public class Studiengang {
     @Column(length = MAX_NUTZERNAME_LAENGE)
     private String nutzerName;
 
-    // Persönliche Angaben und Studienverlauf (A2.1b). Alle nullable und additiv: null = nicht angegeben, Verhalten wie vorher.
+    // Persönliche Angaben und Studienverlauf. Alle nullable und additiv: null = nicht angegeben, Verhalten wie vorher.
     // Kein Enum, damit keine CHECK-Regel in bestehenden Datenbanken entsteht.
     public static final int MAX_HOCHSCHULE_LAENGE = 100;
     /** Anzahl der Akzentfarben für den Initialen-Kreis (0 bis 5); null = Standardgrau. */
@@ -211,7 +211,7 @@ public class Studiengang {
      * Lage eines Fachsemesters bei gegebener Lage des 1. Semesters: Ungerade Semester (1, 3, 5 ...) haben dieselbe Lage
      * wie das 1. Semester, gerade (2, 4, 6 ...) die andere. Beispiel: 1. Semester im Winter → Semester 2 ist ein Sommersemester.
      * Nur für die gespeicherte bzw. eine NEUE Lage (Lagenwechsel, Semester-Hinweis); die Lage im Planer kommt aus
-     * {@code SemesterDatum.lage} (P2: eine Quelle, die Instanz-Methode ist entfallen).
+     * {@code SemesterDatum.lage} (eine Quelle, die Instanz-Methode ist entfallen).
      */
     public static Semesterlage semesterlage(Semesterlage ersteLage, int semester) {
         // % 2 ist der Rest bei Division durch 2: 1 bei ungeraden, 0 bei geraden Zahlen.
@@ -222,7 +222,7 @@ public class Studiengang {
     /** Anzeigename mit Abschluss-Kürzel, z. B. "B.Sc. Wirtschaftsinformatik". */
     public String getProfilName() {
         if (!isStudiumAngelegt()) {
-            return de.studienplaner.service.Sprache.t("kein Studium", "no degree program"); // Runde 9: Profil ohne Studium
+            return de.studienplaner.service.Sprache.t("kein Studium", "no degree program"); // Profil ohne Studium
         }
         return abschluss.getKuerzel() + " " + name;
     }

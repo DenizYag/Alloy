@@ -308,7 +308,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         // Das Warn-Band gehört zu einem Knoten, den sektionenAktualisieren() ein- und ausblendet.
         getProperties().put("warnBox", warnBox);
         // Von-Bis-Paare (VonBisFelder): Beginn/Ende, "Wiederholt von/bis" und die drei Daten der Status.
-        VonBisFelder.zeitPaar(beginn, ende, Sprache.t("Beginn", "Start"), Sprache.t("Ende", "End"), () -> true, true); // P7: Nachtschicht erlaubt
+        VonBisFelder.zeitPaar(beginn, ende, Sprache.t("Beginn", "Start"), Sprache.t("Ende", "End"), () -> true, true); // Nachtschicht erlaubt
         VonBisFelder.datumsPaar(wiederholtVon, wiederholtBis, Sprache.t("Wiederholt von", "Repeats from"), Sprache.t("Wiederholt bis", "Repeats until"), () -> true);
         VonBisFelder.statusPaar(fertigAm, abgeschicktAm, erhaltenAm);
         neu(null, service.heute());

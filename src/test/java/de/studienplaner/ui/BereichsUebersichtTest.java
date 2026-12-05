@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 15b: die Bereichs-Übersicht zeigt die Seiten der Gruppe als Kacheln und die Frist nur in der Gruppe, zu der sie gehört. */
+/** Die Bereichs-Übersicht zeigt die Seiten der Gruppe als Kacheln und die Frist nur in der Gruppe, zu der sie gehört. */
 @Tag("ui")
 class BereichsUebersichtTest {
 
@@ -84,7 +84,7 @@ class BereichsUebersichtTest {
         assertThat(seite.lookupAll(".arbeit-balken-aktuell")).hasSize(1);
     }
 
-    /** Runde 17: festes Raster – alle Karten einer Zeile gleich breit und hoch, Säulen senkrecht und proportional. */
+    /** Festes Raster – alle Karten einer Zeile gleich breit und hoch, Säulen senkrecht und proportional. */
     @Test
     void rasterIstGleichBreitUndSaeulenSindSenkrecht() throws Exception {
         var hinweise = new ArrayList<de.studienplaner.service.LifestyleKennzahlen.Hinweis>();

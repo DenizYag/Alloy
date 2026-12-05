@@ -44,7 +44,7 @@ public final class DatenOrtText {
 
     // ---------- Dialog: Datenordner wechseln ----------
 
-    public static final String DIALOG_TITEL_DATEN = Sprache.t("Datenordner ändern?", "Change data folder?"); // Runde 13c: die Frage ist der Titel
+    public static final String DIALOG_TITEL_DATEN = Sprache.t("Datenordner ändern?", "Change data folder?"); // Die Frage ist der Titel
     public static final String VERWENDEN_TITEL = Sprache.t("Vorhandene Datenbank verwenden?", "Use existing database?");
     public static final String KOPIEREN_TITEL = Sprache.t("Datenbank in den neuen Ordner kopieren?", "Copy database to the new folder?");
     public static final String DIALOG_TITEL_SICHERUNG = Sprache.t("Sicherungsordner ändern?", "Change backup folder?");

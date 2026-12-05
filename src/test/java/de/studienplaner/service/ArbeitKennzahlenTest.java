@@ -9,7 +9,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 15d: „Auf einen Blick“ und „Deine Werte“ der Arbeit-Übersicht (synthetische Werte). */
+/** „Auf einen Blick“ und „Deine Werte“ der Arbeit-Übersicht (synthetische Werte). */
 class ArbeitKennzahlenTest {
 
     private static final LocalDate HEUTE = LocalDate.of(2026, 12, 3);
@@ -44,7 +44,7 @@ class ArbeitKennzahlenTest {
     void plusSaldoMonatsvergleichUndErreichtesZiel() {
         var ziel = Optional.of(new KarriereRegeln.Fortschritt(new KarriereRegeln.Ziel(3, KarriereRegeln.Zeitraum.WOCHE), 3));
         var blick = BereichKennzahlen.arbeitBlick(eingabe(600, 300, 900, List.of(), ziel));
-        // Runde 17: der Monatsvergleich steht nur noch als Kachel „Einsätze“ (nichts doppelt)
+        // Der Monatsvergleich steht nur noch als Kachel „Einsätze“ (nichts doppelt)
         assertThat(blick).extracting(LifestyleKennzahlen.Hinweis::art)
                 .containsExactly(LifestyleKennzahlen.Art.INFO, LifestyleKennzahlen.Art.GUT);
     }
@@ -119,7 +119,7 @@ class ArbeitKennzahlenTest {
     void offeneAuszahlungUndBlickGrenze() {
         var e = mitZusatz(zusatz(null, 0, 0, null, 0, 80, null), List.of());
         var blick = BereichKennzahlen.arbeitBlick(e);
-        // Runde 17: die offene Auszahlung ist ein Wert, kein Hinweis (vorher stand sie in beiden Abschnitten)
+        // Die offene Auszahlung ist ein Wert, kein Hinweis (vorher stand sie in beiden Abschnitten)
         assertThat(blick).extracting(LifestyleKennzahlen.Hinweis::titel).doesNotContain("Offene Auszahlung");
         assertThat(BereichKennzahlen.arbeitKarten(e)).extracting(LifestyleKennzahlen.Karte::titel).contains("Offene Auszahlung");
         assertThat(blick.size()).isLessThanOrEqualTo(6);

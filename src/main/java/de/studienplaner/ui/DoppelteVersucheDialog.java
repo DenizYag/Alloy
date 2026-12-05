@@ -100,7 +100,7 @@ final class DoppelteVersucheDialog {
         Scene szene = new Scene(new javafx.scene.layout.StackPane(wurzel, Sprechblase.installieren()), 1000, 420);
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
-        FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
+        FensterRahmen.einrichten(fenster); // Eigene Titelleiste statt der Windows-Leiste
         fenster.setTitle(DoppelteVersucheText.TITEL);
         fenster.initOwner(besitzer);
         fenster.initModality(Modality.WINDOW_MODAL);

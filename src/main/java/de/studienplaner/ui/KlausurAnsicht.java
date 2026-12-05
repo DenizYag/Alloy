@@ -119,11 +119,11 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
 
     private boolean bilanzGebunden;
 
-    /** Runde 14 (B5): Klausur-Bereitschaft der aktuellen Klausuren (Modul-ID → Bereitschaft); ohne Setter (Lern-Planer aus) keine. */
+    /** Klausur-Bereitschaft der aktuellen Klausuren (Modul-ID → Bereitschaft); ohne Setter (Lern-Planer aus) keine. */
     private java.util.function.Supplier<Map<Long, de.studienplaner.service.KlausurBereitschaft>> bereitschaft = Map::of;
     private Map<Long, de.studienplaner.service.KlausurBereitschaft> bereitschaftJetzt = Map.of();
 
-    // Die Tipp-Zeile unter der Tabelle; mit Bereitschaft nennt sie, wo die steht (Runde 15)
+    // Die Tipp-Zeile unter der Tabelle; mit Bereitschaft nennt sie, wo die steht
     private javafx.scene.layout.HBox tipp;
 
     void bereitschaftSetzen(java.util.function.Supplier<Map<Long, de.studienplaner.service.KlausurBereitschaft>> quelle) {
@@ -310,7 +310,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         Formularbausteine.spaltenBreiten(tabelle);
         // Endgültige Breiten (px): ⚠ 36 | Modul fest nach Kürzel (höchstens 140) | Termin 70 | Datum 105 | Uhrzeit 55 | Ort flexibel (mindestens 80) |
         // Verbleibend 90 | Versuch 60 | Ergebnis 72 | Lernplan 72 | Aktionen 72. Nur "Ort" wächst; Gemessenes steht in
-        // KlausurLernplanSpalteTest und docs/REGELN-DETAIL.md (A2-B4).
+        // KlausurLernplanSpalteTest und docs/REGELN-DETAIL.md.
         for (TableColumn<Eintrag, ?> spalte : tabelle.getColumns()) {
             // if/equals statt switch: die Spaltennamen sind je Sprache verschieden (keine konstanten case-Labels)
             String name = String.valueOf(spalte.getText());
@@ -398,7 +398,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
             return;
         }
         if (folge == FormularAuswahl.Folge.LADEN || folge == FormularAuswahl.Folge.FRAGEN_UND_LADEN) {
-            // Runde 13c (Master-Detail): ein einfacher Klick lädt den anderen Versuch ins offene Formular
+            // Ein einfacher Klick lädt den anderen Versuch ins offene Formular
             FormularAuswahl.ladenOderZurueck(() -> bearbeiteteZeile == null ? null : bearbeiteteZeile.versuchId(),
                     () -> formularOeffnen(neu.zeile(), false), id -> auswahlSetzen(bearbeiteteZeile));
             return;
@@ -582,7 +582,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         VBox rechtsSpalte = new VBox(1, rest);
         rechtsSpalte.setAlignment(javafx.geometry.Pos.TOP_RIGHT);
         de.studienplaner.service.KlausurBereitschaft b = bereitschaftJetzt.get(z.modulId());
-        if (b != null) { // Runde 14 (B5): „✓ 85 %“ unter den Resttagen, Stunden im Tooltip
+        if (b != null) { // „✓ 85 %“ unter den Resttagen, Stunden im Tooltip
             Label bereit = new Label(de.studienplaner.service.LernbilanzText.bereitschaft(b));
             bereit.getStyleClass().add(b.stufe().klasse());
             bereit.setMinWidth(Region.USE_PREF_SIZE);

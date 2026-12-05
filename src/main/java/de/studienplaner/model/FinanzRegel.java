@@ -13,7 +13,7 @@ import jakarta.persistence.Table;
  * Profil-Nummer ist keine Verknüpfung; die Zeilen gehen mit dem Profil (ProfilDaten).
  */
 @Entity
-@Table(name = "finanz_regel", indexes = @Index(name = "ix_finanz_regel_profil", columnList = "studiengang_id")) // P5: jede Seite liest nach Profil
+@Table(name = "finanz_regel", indexes = @Index(name = "ix_finanz_regel_profil", columnList = "studiengang_id")) // Jede Seite liest nach Profil
 public class FinanzRegel {
 
     @Id

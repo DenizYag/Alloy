@@ -9,7 +9,7 @@ public final class GeplantText {
     private GeplantText() {
     }
 
-    public static final String TITEL = Sprache.t("Fehlversuch eintragen?", "Record a failed attempt?"); // Runde 13c: die Frage ist der Titel
+    public static final String TITEL = Sprache.t("Fehlversuch eintragen?", "Record a failed attempt?"); // Die Frage ist der Titel
     public static final String WEITER = Sprache.t("Weiter", "Continue");
     public static final String ALTEN_ABSCHLIESSEN = Sprache.t("Alten auf Nicht bestanden setzen", "Mark the old one as failed");
     public static final String BEIDE_LASSEN = Sprache.t("Beide geplant lassen", "Keep both planned");

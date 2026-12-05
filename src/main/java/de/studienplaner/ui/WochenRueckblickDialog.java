@@ -11,7 +11,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 
 /**
- * Phase 2 (A3): der einmalige Dialog „Deine Woche“ beim Öffnen des Menüs (nicht blockierend). Schließen merkt die Kalenderwoche;
+ * Der einmalige Dialog „Deine Woche“ beim Öffnen des Menüs (nicht blockierend). Schließen merkt die Kalenderwoche;
  * die Zahlen und Sätze kommen fertig aus {@link WochenRueckblick}.
  */
 final class WochenRueckblickDialog {
@@ -21,7 +21,7 @@ final class WochenRueckblickDialog {
 
     static Dialog<Void> zeigen(Window fenster, WochenRueckblick.Inhalt inhalt, Runnable geschlossen) {
         Dialog<Void> dialog = new Dialog<>();
-        Formularbausteine.stylen(dialog.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
+        Formularbausteine.stylen(dialog.getDialogPane()); // Dunkles Design auch im Dialog
         if (fenster != null) {
             dialog.initOwner(fenster);
         }

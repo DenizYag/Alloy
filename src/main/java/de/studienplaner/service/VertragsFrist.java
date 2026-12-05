@@ -16,8 +16,8 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Runde 15 (12): Verträge und Kündigungsfristen, rein (ohne JavaFX und Spring; heute als Parameter). Ein Vertrag ist eine monatliche Buchung mit
- * Beginn, Mindestlaufzeit bis (Runde 17 als Datum; Altdaten: Monate), Kündigungsfrist und Verlängerung. Kündbar ist bis
+ * Verträge und Kündigungsfristen, rein (ohne JavaFX und Spring; heute als Parameter). Ein Vertrag ist eine monatliche Buchung mit
+ * Beginn, Mindestlaufzeit bis, Kündigungsfrist und Verlängerung. Kündbar ist bis
  * „Ende − Frist“. Ist das vorbei, verlängert sich der Vertrag um die Verlängerung, bis die nächste Frist in der Zukunft liegt. Ein Vertrag mit
  * „Läuft bis“ gilt als gekündigt (keine Warnung, keine Erinnerung).
  */
@@ -33,7 +33,7 @@ public final class VertragsFrist {
     private VertragsFrist() {
     }
 
-    /** Runde 17: die Auswahl „Rhythmus“ im Vertragsfenster. */
+    /** Die Auswahl „Rhythmus“ im Vertragsfenster. */
     public static final List<FinanzMuster.Rhythmus> RHYTHMEN = List.of(FinanzMuster.Rhythmus.MONATLICH, FinanzMuster.Rhythmus.VIERTELJAEHRLICH,
             FinanzMuster.Rhythmus.JAEHRLICH);
 
@@ -44,13 +44,13 @@ public final class VertragsFrist {
      * @param gekuendigt    „Läuft bis“ der Buchung (null = läuft weiter)
      */
     public record Vertrag(Long id, String name, LocalDate beginn, LocalDate mindestBis, Period frist, int verlaengerung, LocalDate gekuendigt) {
-        /** Altdaten (Runde 15): Laufzeit und Frist in Monaten; Mindestlaufzeit bis = Tag vor „Beginn + Laufzeit“. */
+        /** Altdaten: Laufzeit und Frist in Monaten; Mindestlaufzeit bis = Tag vor „Beginn + Laufzeit“. */
         public Vertrag(Long id, String name, LocalDate beginn, int laufzeit, int frist, int verlaengerung, LocalDate gekuendigt) {
             this(id, name, beginn, beginn.plusMonths(laufzeit).minusDays(1), Period.ofMonths(frist), verlaengerung, gekuendigt);
         }
     }
 
-    /** Runde 17: die Werte des Vertragsfensters; {@code betrag} je Zahlung im {@code rhythmus}. */
+    /** Die Werte des Vertragsfensters; {@code betrag} je Zahlung im {@code rhythmus}. */
     public record Daten(String name, BigDecimal betrag, FinanzMuster.Rhythmus rhythmus, String kategorie, LocalDate beginn, LocalDate mindestBis,
                         VertragKuendigung kuendigung, VertragDanach danach) { }
 
@@ -62,7 +62,7 @@ public final class VertragsFrist {
                     : Sprache.t("kündbar bis ", "cancellable until ") + TT_MM.format(kuendbarBis);
         }
 
-        /** Runde 17: der Tag, ab dem sich der Vertrag ohne Kündigung verlängert. */
+        /** Der Tag, ab dem sich der Vertrag ohne Kündigung verlängert. */
         public LocalDate naechsteVerlaengerung() {
             return laufzeitEnde.plusDays(1);
         }
@@ -102,7 +102,7 @@ public final class VertragsFrist {
         return ende.plusDays(1).minus(frist).minusDays(1);
     }
 
-    // ---------- Runde 17: Vertragsfenster (Auswahl ↔ Dauer, Altdaten, Rhythmus, Prüfung)
+    // Vertragsfenster (Auswahl ↔ Dauer, Altdaten, Rhythmus, Prüfung)
 
     public static Period dauer(VertragKuendigung k) {
         return switch (k) {

@@ -1,6 +1,6 @@
 package de.studienplaner.service;
 
-/** Runde 16 (C1): feste Texte der Ansichten und Fenster (Knöpfe, Beschriftungen, leere Listen), die zu keiner anderen *Text-Klasse passen. */
+/** Feste Texte der Ansichten und Fenster (Knöpfe, Beschriftungen, leere Listen), die zu keiner anderen *Text-Klasse passen. */
 public final class AnsichtText {
 
     private AnsichtText() {

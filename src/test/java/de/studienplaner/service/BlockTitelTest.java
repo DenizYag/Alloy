@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Nachbesserung 7, Fehler B: kurze Blocktitel für die Wochenansichten (Reine Logik, erfundene Namen). */
+/** Kurze Blocktitel für die Wochenansichten (Reine Logik, erfundene Namen). */
 class BlockTitelTest {
 
     @Test

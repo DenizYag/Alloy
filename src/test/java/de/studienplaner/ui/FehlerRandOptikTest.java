@@ -88,7 +88,7 @@ class FehlerRandOptikTest {
     void dieKontrasteSindGerechnet() {
         String rand = token("-fehler-rand");
         String feldGrund = token("-fehler-feld-grund");
-        // Runde 10 (Anforderung geändert): Felder liegen auf dunkler Fläche statt auf Weiß
+        // Felder liegen auf dunkler Fläche statt auf Weiß
         assertThat(KontrastHilfe.kontrast(rand, Tokenfarbe.hex("-token-flaeche"))).as("Rand auf der Fläche").isGreaterThanOrEqualTo(3.0);
         assertThat(KontrastHilfe.kontrast(rand, Tokenfarbe.hex("-fx-background"))).as("Rand auf dem Fenstergrund").isGreaterThanOrEqualTo(3.0);
         assertThat(KontrastHilfe.kontrast(rand, feldGrund)).as("Rand auf dem rosa Feldgrund").isGreaterThanOrEqualTo(3.0);

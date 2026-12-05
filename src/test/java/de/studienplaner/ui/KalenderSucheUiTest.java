@@ -59,7 +59,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Nachbesserung 3, P9 (Oberfläche): Die Kalender-Suche findet beim Tippen, springt zum Tag, ✕ und Esc leeren sie; Render-Proben der Karte "Heute", der Box und des
+ * Die Kalender-Suche findet beim Tippen, springt zum Tag, ✕ und Esc leeren sie; Render-Proben der Karte "Heute", der Box und des
  * Kalenders mit Suche bei 1280 x 820. Erfundene Daten, feste Uhr (09.11.2026, 12:00).
  */
 @DataJpaTest
@@ -183,7 +183,6 @@ class KalenderSucheUiTest {
         }
     }
 
-    // ---------------------------------------------------------------- P9
 
     @Test
     void dieKalenderSucheFindetBeimTippenSpringtZumTagUndXUndEscLeerenSieWieder() throws Exception {
@@ -234,7 +233,7 @@ class KalenderSucheUiTest {
         fx(() -> {
             TagesBox karte = new TagesBox(kalender, p.getId(), tag -> { }, termin -> { }, new KachelSymbole(kalender, jobService));
             karte.ueberfaelligSetzen(() -> nachholen.ueberfaelligeZeilen(p.getId()));
-            SemesterBox box = new SemesterBox(studiengangService, nachholen, p.getId(), () -> { }, () -> { }, x -> { }); // Runde 13 (P4): neue Box
+            SemesterBox box = new SemesterBox(studiengangService, nachholen, p.getId(), () -> { }, () -> { }, x -> { }); // Neue Box
             VBox menue = new VBox(12, karte, box);
             SeitenPruefung.pruefe("Karte Heute und Box mit Überfälligem", menue);
             assertThat(SeitenPruefung.gekuerzt(menue)).as("nichts abgeschnitten").isEmpty();

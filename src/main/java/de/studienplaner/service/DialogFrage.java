@@ -6,7 +6,7 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- * Runde 13c: der Inhalt jeder Rückfrage. Der Titel ist die Frage selbst ("Modul BDB löschen?"), darunter stehen höchstens drei
+ * Der Inhalt jeder Rückfrage. Der Titel ist die Frage selbst ("Modul BDB löschen?"), darunter stehen höchstens drei
  * kurze Punkte; ein Punkt kann eine Zahl tragen, die als Badge hervorgehoben wird ("● 55 offene Lerneinheiten"), oder leise (grau)
  * sein ("Erledigte bleiben im Kalender."). Reine Daten ohne JavaFX; gezeichnet wird in {@code Formularbausteine}.
  */

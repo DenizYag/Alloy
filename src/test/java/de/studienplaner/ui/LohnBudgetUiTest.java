@@ -103,7 +103,7 @@ class LohnBudgetUiTest {
     void statistikZeigtDenEingangLautKontoUndDerLinkMarkiertAlsErhalten() throws Exception {
         Long p = beispiel.anlegenMitFinanzen().profilId();
         Long gehalt = jobs.jobsListe(p).stream().filter(j -> j.name().equals("Beispielhilfskraft")).findFirst().orElseThrow().id();
-        // Runde 15: das Beispielprofil ordnet das Gehalt schon zu (September Erhalten); für den Link wieder ohne Zuordnung und Fertig
+        // Das Beispielprofil ordnet das Gehalt schon zu (September Erhalten); für den Link wieder ohne Zuordnung und Fertig
         Long oktober = leben.buchungen(p).stream().filter(b -> b.einnahme() && b.datum().equals(LocalDate.of(2026, 10, 1))).findFirst()
                 .orElseThrow().id();
         leben.jobZuordnen(p, oktober, null);
@@ -143,7 +143,7 @@ class LohnBudgetUiTest {
         });
     }
 
-    /** Runde 13b: Die Text-Füllfarbe der gerenderten Betragszellen (nicht nur die CSS-Klasse): Plus grün, Minus rot. */
+    /** Die Text-Füllfarbe der gerenderten Betragszellen (nicht nur die CSS-Klasse): Plus grün, Minus rot. */
     private static void betragFarbenPruefen(javafx.scene.layout.Region seite, javafx.scene.control.TableView<?> tabelle, String spalte) {
         Label plus = new Label("+1");
         plus.getStyleClass().add("leben-plus");
@@ -185,13 +185,13 @@ class LohnBudgetUiTest {
         });
     }
 
-    /** Runde 13b: Feld „Job-Profil“ nur bei Einnahme der Kategorie „Job“; der Abgleich-Dialog wählt vor, rechnet mit und übernimmt. */
+    /** Feld „Job-Profil“ nur bei Einnahme der Kategorie „Job“; der Abgleich-Dialog wählt vor, rechnet mit und übernimmt. */
     @Test
     void jobProfilFeldUndAbgleichDialog() throws Exception {
         Long p = beispiel.anlegenMitFinanzen().profilId();
         Long cafe = jobs.jobsListe(p).stream().filter(j -> j.name().equals("Beispielcafé")).findFirst().orElseThrow().id();
         LocalDate tag = LocalDate.of(2026, 11, 10);
-        // Runde 13c: nur Fertig und Abgeschickt sind offene Posten; drei Oktober-Einsätze als Fertig markieren
+        // Nur Fertig und Abgeschickt sind offene Posten; drei Oktober-Einsätze als Fertig markieren
         jobs.termineImMonat(p, YearMonth.of(2026, 10), JobFilter.job(cafe)).stream().filter(z -> !z.monatsZeile()).limit(3)
                 .forEach(z -> jobs.statusMitDatenSetzen(z.eintragId(), z.ursprung(), ArbeitStatus.FERTIG, new StatusDaten(z.datum(), null, null)));
         Long id = leben.buchungSpeichern(p, null, tag, new java.math.BigDecimal("108.00"), true, LohnAbgleich.KATEGORIE, "Café Beispiel Lohn", false);
@@ -199,7 +199,7 @@ class LohnBudgetUiTest {
         de.studienplaner.service.LohnTeilsumme.Vorschlag v = leben.lohnVorschlag(p, id).orElseThrow();
         List<de.studienplaner.service.LohnTeilsumme.Posten> uebernommen = new ArrayList<>();
         imFx(() -> {
-            // Runde 15: kein eigenes Feld mehr; „Job ›“ klappt die Job-Profile aus, für Ausgaben nur ein Hinweis
+            // Kein eigenes Feld mehr; „Job ›“ klappt die Job-Profile aus, für Ausgaben nur ein Hinweis
             FinanzAnsicht seite = new FinanzAnsicht(leben, p);
             assertThat(seite.kategorieFuerTest().getItems()).contains("Job ›").doesNotContain(LohnAbgleich.KATEGORIE);
             assertThat(seite.formJobMenueFuerTest().getItems()).singleElement().matches(javafx.scene.control.MenuItem::isDisable);
@@ -211,7 +211,7 @@ class LohnBudgetUiTest {
             assertThat(d.zeilenFuerTest()).hasSize(v.offen().size());
             assertThat(d.zeilenFuerTest().stream().filter(z -> z.gewaehlt)).as("Vorschlag 54 € + 54 € vorgewählt").hasSize(2);
             assertThat(d.summeFuerTest().getText()).isEqualTo("Gewählt: 108,00 € von 108,00 €");
-            // Runde 13c: neueste oben; vorgewählt sind die zwei ältesten (unten)
+            // Neueste oben; vorgewählt sind die zwei ältesten (unten)
             assertThat(d.zeilenFuerTest()).extracting(z -> z.posten.datum()).isSortedAccordingTo(java.util.Comparator.reverseOrder());
             assertThat(d.zeilenFuerTest().get(0).gewaehlt).isFalse();
             assertThat(d.alleFuerTest().isSelected()).isFalse();
@@ -238,7 +238,7 @@ class LohnBudgetUiTest {
         assertThat(leben.lohnOffen(p)).isEmpty();
     }
 
-    /** Runde 13c: Master-Detail in Finanzen (ein Klick lädt die nächste Zeile, wenn schon eine im Formular ist), Job-Profil im Formular und an der Zelle. */
+    /** Master-Detail in Finanzen (ein Klick lädt die nächste Zeile, wenn schon eine im Formular ist), Job-Profil im Formular und an der Zelle. */
     @Test
     void finanzenLaedtZeilenInsFormularUndOrdnetJobProfileZu() throws Exception {
         Long p = beispiel.anlegenMitFinanzen().profilId();
@@ -246,8 +246,8 @@ class LohnBudgetUiTest {
         List<de.studienplaner.service.LebenRechnung.Buchung> eingaenge = leben.buchungen(p).stream()
                 .filter(b -> b.einnahme() && LohnAbgleich.KATEGORIE.equals(b.rubrik()) && b.notiz().startsWith("Gehalt")).toList();
         de.studienplaner.service.LebenRechnung.Buchung miete = leben.buchungen(p).stream().filter(b -> "Miete".equals(b.rubrik())).findFirst().orElseThrow();
-        assertThat(eingaenge).as("Runde 15: August bis November").hasSize(4);
-        // Runde 15: das Beispielprofil ordnet die Gehälter zu; zwei wieder ohne Profil (Altbestand), um die Wahl zu prüfen
+        assertThat(eingaenge).as("August bis November").hasSize(4);
+        // Das Beispielprofil ordnet die Gehälter zu; zwei wieder ohne Profil (Altbestand), um die Wahl zu prüfen
         leben.jobZuordnen(p, eingaenge.get(0).id(), null);
         leben.jobZuordnen(p, eingaenge.get(1).id(), null);
         imFx(() -> {
@@ -258,7 +258,7 @@ class LohnBudgetUiTest {
             assertThat(seite.bearbeitetFuerTest()).isEqualTo(miete.id());
             seite.zeileGeklickt(eingaenge.get(0), 1);
             assertThat(seite.bearbeitetFuerTest()).as("Master-Detail: ein Klick lädt die andere Zeile").isEqualTo(eingaenge.get(0).id());
-            // Runde 15: Altbestand ohne Profil heißt „Job (ohne Profil)“; die Wahl unter „Job ›“ zeigt den Profilnamen
+            // Altbestand ohne Profil heißt „Job (ohne Profil)“; die Wahl unter „Job ›“ zeigt den Profilnamen
             assertThat(seite.kategorieFuerTest().getEditor().getText()).isEqualTo("Job (ohne Profil)");
             seite.formJobMenueFuerTest().getItems().stream().filter(i -> i.getText().equals("Beispielhilfskraft")).findFirst().orElseThrow().fire();
             assertThat(seite.kategorieFuerTest().getEditor().getText()).isEqualTo("Beispielhilfskraft");
@@ -279,7 +279,7 @@ class LohnBudgetUiTest {
         assertThat(leben.jobVon(p, eingaenge.get(1).id())).as("Wahl an der Zelle ordnet zu").isEqualTo(gehalt);
     }
 
-    /** Runde 15: Filter mit „Job“ als Gruppe und je Profil; die Zelle zeigt den Namen des Profils. */
+    /** Filter mit „Job“ als Gruppe und je Profil; die Zelle zeigt den Namen des Profils. */
     @Test
     void finanzFilterJeJobProfil() throws Exception {
         Long p = beispiel.anlegenMitFinanzen().profilId();
@@ -324,14 +324,14 @@ class LohnBudgetUiTest {
         assertThat(leben.budgets(p)).containsEntry("Essen", new java.math.BigDecimal("60.00"));
         imFx(() -> {
             FinanzAnsicht seite = new FinanzAnsicht(leben, p);
-            // Runde 15: die Seite öffnet beim laufenden Monat (November bis zum 21.)
+            // Die Seite öffnet beim laufenden Monat (November bis zum 21.)
             assertThat(texte(seite.budgetZeileFuerTest())).contains("⚠ Essen: 136,90 € von 60,00 € (76,90 € drüber)", "Miete: 520,00 € von 600,00 €");
             Label essen = (Label) seite.budgetZeileFuerTest().getChildren().stream()
                     .filter(n -> n instanceof Label l && l.getText().contains("Essen")).findFirst().orElseThrow();
             assertThat(essen.getStyleClass()).contains("leben-minus");
             assertThat(BudgetFenster.fuerTest(leben, p, () -> { }).feldFuerTest("Essen").getText()).isEqualTo("60,00");
         });
-        // Runde 15: November (laufender Monat): Essen und Mobilität sind drüber, ein Satz in der Übersicht
+        // November (laufender Monat): Essen und Mobilität sind drüber, ein Satz in der Übersicht
         assertThat(lifestyle.budgetHinweise(p)).hasSize(1);
     }
 }

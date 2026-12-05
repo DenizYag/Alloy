@@ -6,7 +6,7 @@ import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 10 (4.7): Warnungen zu den Stammdaten, mit erfundenen Werten. */
+/** Warnungen zu den Stammdaten, mit erfundenen Werten. */
 class StammdatenPlausibilitaetTest {
 
     private static final LocalDate HEUTE = LocalDate.of(2026, 11, 21);

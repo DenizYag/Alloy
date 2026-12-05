@@ -5,7 +5,7 @@ import java.time.format.TextStyle;
 
 /**
  * Alle Texte der Seite "Einstellungen" an einer Stelle (rein, mit Test gegen Auslassungspunkte und Kopien).
- * Klartext, kurze Sätze, keine Fachwörter. Runde 17: Vorbild für die Übersetzung, jeder Text über {@link Sprache#t}.
+ * Klartext, kurze Sätze, keine Fachwörter. Vorbild für die Übersetzung, jeder Text über {@link Sprache#t}.
  */
 public final class OptionenText {
 
@@ -19,7 +19,7 @@ public final class OptionenText {
             + "Jede Änderung wird sofort gespeichert.",
             "Options under “General” apply to all profiles, the others only to this one. Every change is saved right away.");
 
-    public static final String RUECKFRAGE_TITEL = Sprache.t("Alle Optionen zurücksetzen?", "Reset all options?"); // Runde 13c: die Frage ist der Titel
+    public static final String RUECKFRAGE_TITEL = Sprache.t("Alle Optionen zurücksetzen?", "Reset all options?"); // Die Frage ist der Titel
     public static final String RUECKFRAGE_TEXT = Sprache.t("Deine eigenen Einstellungen in diesem Profil gehen verloren.",
             "Your own settings in this profile will be lost.");
     public static final String RUECKFRAGE_JA = Sprache.t("Zurücksetzen", "Reset");
@@ -37,7 +37,7 @@ public final class OptionenText {
     /** Der Knopf jeder Import-Karte (der Name steht als Titel darüber). */
     public static final String KARTE_KNOPF = Sprache.t("Öffnen", "Open");
 
-    // Runde 17: Sprache der App. Die Zeile heißt in beiden Sprachen gleich, damit man sie immer findet; die Sprachen nennen sich selbst.
+    // Sprache der App. Die Zeile heißt in beiden Sprachen gleich, damit man sie immer findet; die Sprachen nennen sich selbst.
     public static final String SPRACHE = "Sprache / Language";
     public static final String DEUTSCH = "Deutsch";
     public static final String ENGLISCH = "English";
@@ -60,7 +60,7 @@ public final class OptionenText {
     public static final String REITER_ALLGEMEIN = Sprache.t("Allgemein", "General");
     public static final String REITER_ANZEIGE = Sprache.t("Anzeige", "Display");
     public static final String REITER_LERNPLANER = Sprache.t("Lern-Planer", "Study planner");
-    /** Runde 8: Angaben zur Person für Jobs, Finanzen, Steuern und Lifestyle. */
+    /** Angaben zur Person für Jobs, Finanzen, Steuern und Lifestyle. */
     public static final String REITER_STAMMDATEN = Sprache.t("Stammdaten", "Personal data");
 
     public static String bezeichnung(Option option) {

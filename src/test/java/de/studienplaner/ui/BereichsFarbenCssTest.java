@@ -30,7 +30,7 @@ class BereichsFarbenCssTest {
         return m.group(1);
     }
 
-    /** sRGB-Hex nach CIE-Lab (D65). */
+    /** sRGB-Hex nach CIE-Lab. */
     private static double[] lab(String hex) {
         double[] c = new double[3];
         for (int i = 0; i < 3; i++) {

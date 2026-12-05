@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 
 /**
  * Liest Name und Preis aus einer Shop-Seite (rein, ohne Netz), nur aus den strukturierten Daten, die Shops für Suchmaschinen mitliefern.
- * Runde 10 (Teil 5): zuerst JSON-LD ({@code Product} mit {@code offers}, auch als Liste, {@code AggregateOffer.lowPrice}, {@code @graph}),
+ * Zuerst JSON-LD ({@code Product} mit {@code offers}, auch als Liste, {@code AggregateOffer.lowPrice}, {@code @graph}),
  * dann Meta-Angaben ({@code product:price:amount}, {@code og:price:amount}, {@code itemprop="price"}), der Name aus Product, sonst
  * {@code og:title}, sonst {@code <title>} ohne Shop-Zusatz. Deutsche und englische Zahlen („1.299,00“, „1,299.00“). Kein Raten im Fließtext.
  */
@@ -31,7 +31,7 @@ public final class PreisLeser {
             Pattern.compile("itemprop=[\"']price[\"'][^>]*content=[\"']" + ZAHL + "[\"']"),
             Pattern.compile("content=[\"']" + ZAHL + "[\"'][^>]*itemprop=[\"']price[\"']"),
             Pattern.compile("itemprop=[\"']price[\"'][^>]*>\\s*" + ZAHL));
-    /** Runde 10 (Prüfung 22.11.): große Shops ohne JSON-LD: Preis als Zahl im eingebetteten JSON oder im unsichtbaren Preistext. */
+    /** große Shops ohne JSON-LD: Preis als Zahl im eingebetteten JSON oder im unsichtbaren Preistext. */
     private static final List<Pattern> AUFBAU_PREIS = List.of(
             Pattern.compile("\"priceAmount\"\\s*:\\s*\"?([0-9]+(?:\\.[0-9]+)?)"),
             Pattern.compile("class=[\"']a-offscreen[\"'][^>]*>\\s*([0-9][^<]*)"));

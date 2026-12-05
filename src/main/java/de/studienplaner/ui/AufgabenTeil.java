@@ -88,7 +88,7 @@ class AufgabenTeil extends Pane {
         String textFarbe = KalenderMonatsansicht.textFarbe(teil.termin().art());
         titel = new Label(teil.termin().titel());
         titel.setFont(Font.font(null, FontWeight.BOLD, 11));
-        // Runde 10: als Inline-Stil (setTextFill überstimmt das Stylesheet), dunkle Schrift auf der Pastellfläche
+        // Als Inline-Stil (setTextFill überstimmt das Stylesheet), dunkle Schrift auf der Pastellfläche
         titel.setStyle("-fx-text-fill: " + textFarbe + ";");
         titel.setEllipsisString("…");
         titel.setMinWidth(0);
@@ -116,7 +116,7 @@ class AufgabenTeil extends Pane {
         getChildren().addAll(rahmen, luecke, form, texte);
         // Erledigte Klausuren und abgehakte Aufgaben: Fläche gedämpft; abgehakte zusätzlich durchgestrichen;
         // das Symbol (Haken) bleibt voll sichtbar.
-        // Runde 10 (dunkles Design): nur die Fläche wird blasser, die Schrift bleibt voll (sonst unter 4,5 : 1 auf dunklem Grund)
+        // Nur die Fläche wird blasser, die Schrift bleibt voll (sonst unter 4,5 : 1 auf dunklem Grund)
         if (teil.termin().erledigt() || teil.termin().abgehakt()) {
             form.setOpacity(DAEMPFUNG);
         }

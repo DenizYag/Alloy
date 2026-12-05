@@ -8,7 +8,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * Phase 2 (A1): die Lern-Serie (rein, ohne JavaFX und Spring). Ein Tag zählt, wenn an ihm eine Lerneinheit aus einem Plan erledigt ist
+ * Die Lern-Serie (rein, ohne JavaFX und Spring). Ein Tag zählt, wenn an ihm eine Lerneinheit aus einem Plan erledigt ist
  * oder die erledigte Lernzeit (Lern-Timer, eigene Lerneinheiten) mindestens {@link #MIN_MINUTEN} Minuten beträgt. Die Serie zählt die Tage
  * in Folge bis heute; ist heute noch nicht erfüllt, zählt sie bis gestern (sie bricht erst, wenn auch gestern fehlt).
  */

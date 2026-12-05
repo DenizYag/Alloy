@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AppBereicheTest {
 
     /** Ein Bereich, den es nur in diesem Test gibt (eigene Gruppe, eine Seite und eine Kachel aus dem Bestand). */
-    // Block G/H: "Leben" ist jetzt ein echter Bereich; der Testbereich heißt "Reserve" (dieselbe Prüfung, anderer Name)
+    // /H: "Leben" ist jetzt ein echter Bereich; der Testbereich heißt "Reserve" (dieselbe Prüfung, anderer Name)
     static final AppBereich TEST_LEBEN = new AppBereich("RESERVE", "Reserve", MenueSymbol.KALENDER, "Nur im Test.", true,
             new NavigationsGruppe("Reserve"), List.of(PROGNOSE),
             List.of(new AppBereich.Kachel(PROGNOSE, "Reserve", "Nur im Test", MenueSymbol.KALENDER)), Set.of(), Set.of(), Set.of());
@@ -29,7 +29,7 @@ class AppBereicheTest {
         for (Navigationsziel z : List.of(MODULBEREICHE, MODULE, KLAUSUREN, PLANER, PROGNOSE, SEMESTERPLANER, KLAUSUR_IMPORT)) {
             assertThat(AppBereiche.besitzer(z)).as(z.name()).contains(AppBereiche.STUDIUM);
         }
-        // Runde 10 (Anforderung geändert): Planung ersetzt Lernen und Produktivität; Lifestyle ist ein Schalter
+        // Planung ersetzt Lernen und Produktivität; Lifestyle ist ein Schalter
         assertThat(AppBereiche.besitzer(LERNPLANER)).contains(AppBereiche.PLANUNG);
         assertThat(AppBereiche.besitzer(NOTIZEN)).contains(AppBereiche.PLANUNG);
         for (Navigationsziel z : List.of(ARBEIT_EINSAETZE, ARBEIT_JOBPROFILE, ARBEIT_STUNDENKONTO)) {
@@ -45,34 +45,34 @@ class AppBereicheTest {
             long besitzer = AppBereiche.alle().stream().filter(b -> b.enthaelt(z)).count();
             assertThat(besitzer).as(z.name()).isEqualTo(List.of(MENUE, OPTIONEN, PROFIL_BEARBEITEN).contains(z) ? 0 : 1);
         }
-        assertThat(AppBereiche.abschaltbare()).extracting(AppBereich::name).containsExactly("Studium", "Planung", "Arbeit", "Lifestyle", "Karriere", "Ziele"); // Runde 15: Karriere und Ziele
+        assertThat(AppBereiche.abschaltbare()).extracting(AppBereich::name).containsExactly("Studium", "Planung", "Arbeit", "Lifestyle", "Karriere", "Ziele"); // Karriere und Ziele
         assertThat(AppBereiche.festeNamen()).containsExactly("Kalender");
     }
 
     @Test
     void allesAnZeigtDieGruppenWieHeute() {
-        // Runde 10 (Anforderung geändert): Planung ersetzt Lernen und Produktivität; Lifestyle ist ein Schalter
+        // Planung ersetzt Lernen und Produktivität; Lifestyle ist ein Schalter
         assertThat(AppBereiche.gruppen(Set.of())).containsExactly(NavigationsGruppe.STUDIUM, NavigationsGruppe.PLANUNG, NavigationsGruppe.ARBEIT,
                 NavigationsGruppe.LEBEN);
-        // Runde 13 (P4): Semester- und Klausur-Planer stehen jetzt in „Planung“
+        // Semester- und Klausur-Planer stehen jetzt in „Planung“
         assertThat(AppBereiche.eintraege(NavigationsGruppe.PLANUNG, Set.of())).containsExactly(PLANUNG_UEBERSICHT, KALENDER, SEMESTERPLANER, PLANER,
-                LERNPLANER, NOTIZEN, LERN_TIMER, ZIELE); // Runde 15: Ziele und Gewohnheiten; Runde 15b: Übersicht zuerst
+                LERNPLANER, NOTIZEN, LERN_TIMER, ZIELE); // Ziele und Gewohnheiten; Übersicht zuerst
         // Reihenfolge nach Wunsch des Nutzers (17.11.2026): Zeile für Zeile, drei Spalten
         assertThat(AppBereiche.kacheln(Set.of())).extracting(AppBereich.Kachel::titel).containsExactly("Notizen", "Lifestyle", "Kalender",
                 "Modulbereiche", "Module", "Klausurübersicht", "Klausur-Planer", "Lern-Planer", "Semester-Planer", "Prognose", "Arbeit",
-                "Lern-Timer", "Karriere", "Ziele"); // Runde 13 (P4): Lern-Timer als zwölfte Kachel; Runde 15: Karriere und Ziele am Ende
-        assertThat(KachelRaster.zeilen(AppBereiche.kacheln(Set.of()).size())).containsExactly(3, 3, 3, 3, 2); // Runde 15: 14 Kacheln, in der letzten Zeile zwei
+                "Lern-Timer", "Karriere", "Ziele"); // Lern-Timer als zwölfte Kachel; Karriere und Ziele am Ende
+        assertThat(KachelRaster.zeilen(AppBereiche.kacheln(Set.of()).size())).containsExactly(3, 3, 3, 3, 2); // 14 Kacheln, in der letzten Zeile zwei
         // Wunsch des Nutzers (19.11.2026): Lifestyle klappt beim Hover auf wie die anderen Gruppen; die Themen öffnen die Seite beim Reiter
         assertThat(NavigationsGruppe.LEBEN.direkt()).isEmpty();
         assertThat(AppBereiche.eintraege(NavigationsGruppe.LEBEN, Set.of())).startsWith(LIFESTYLE).contains(Navigationsziel.FINANZEN);
         assertThat(NavigationsGruppe.PLANUNG.direkt()).isEmpty();
     }
 
-    /** Runde 13 (P4): Klausur- und Semester-Planer stehen in der Gruppe „Planung“, Ein/Aus bleibt beim Bereich Studium. */
+    /** Klausur- und Semester-Planer stehen in der Gruppe „Planung“, Ein/Aus bleibt beim Bereich Studium. */
     @Test
     void klausurUndSemesterPlanerStehenInPlanungUndHaengenAmStudium() {
         assertThat(AppBereiche.eintraege(NavigationsGruppe.PLANUNG, Set.of())).containsExactly(PLANUNG_UEBERSICHT, KALENDER, SEMESTERPLANER, PLANER,
-                LERNPLANER, NOTIZEN, LERN_TIMER, ZIELE); // Runde 15: Ziele und Gewohnheiten; Runde 15b: Übersicht zuerst
+                LERNPLANER, NOTIZEN, LERN_TIMER, ZIELE); // Ziele und Gewohnheiten; Übersicht zuerst
         assertThat(AppBereiche.eintraege(NavigationsGruppe.STUDIUM, Set.of())).containsExactly(STUDIUM_UEBERSICHT, MODULBEREICHE, MODULE, KLAUSUREN, PROGNOSE);
         assertThat(PLANER.getGruppe()).isEqualTo(NavigationsGruppe.PLANUNG);
         assertThat(SEMESTERPLANER.getGruppe()).isEqualTo(NavigationsGruppe.PLANUNG);
@@ -92,11 +92,11 @@ class AppBereicheTest {
     @Test
     void arbeitAusVerschwindetUeberall() {
         Set<String> aus = Set.of("ARBEIT");
-        // Runde 10 (Anforderung geändert): Planung ersetzt Lernen und Produktivität; Lifestyle ist ein Schalter
-        // Runde 15: die Gruppe „Arbeit“ bleibt, solange Karriere an ist (eigener Schalter)
+        // Planung ersetzt Lernen und Produktivität; Lifestyle ist ein Schalter
+        // Die Gruppe „Arbeit“ bleibt, solange Karriere an ist (eigener Schalter)
         assertThat(AppBereiche.gruppen(aus)).containsExactly(NavigationsGruppe.STUDIUM, NavigationsGruppe.PLANUNG, NavigationsGruppe.LEBEN,
                 NavigationsGruppe.ARBEIT);
-        assertThat(AppBereiche.kacheln(aus)).extracting(AppBereich.Kachel::titel).doesNotContain("Arbeit").hasSize(13); // Runde 13 (P4): mit Lern-Timer
+        assertThat(AppBereiche.kacheln(aus)).extracting(AppBereich.Kachel::titel).doesNotContain("Arbeit").hasSize(13); // Mit Lern-Timer
         assertThat(AppBereiche.sichtbar(ARBEIT_STUNDENKONTO, aus)).isFalse();
         assertThat(AppBereiche.sichtbar(KALENDER, aus)).isTrue();
         assertThat(AppBereiche.sichtbar(MENUE, aus)).isTrue();
@@ -108,7 +108,7 @@ class AppBereicheTest {
         Set<String> aus = Set.of("STUDIUM");
         assertThat(AppBereiche.wirksamAn(AppBereiche.LERNEN, aus)).isFalse();
         assertThat(AppBereiche.sichtbar(LERNPLANER, aus)).isFalse();
-        // Runde 10 (Anforderung geändert): Planung ersetzt Lernen und Produktivität; Lifestyle ist ein Schalter
+        // Planung ersetzt Lernen und Produktivität; Lifestyle ist ein Schalter
         assertThat(AppBereiche.gruppen(aus)).containsExactly(NavigationsGruppe.PLANUNG, NavigationsGruppe.ARBEIT, NavigationsGruppe.LEBEN);
         assertThat(AppBereiche.eintraege(NavigationsGruppe.PLANUNG, aus)).as("Lern-Planer braucht Studium").containsExactly(PLANUNG_UEBERSICHT, KALENDER, NOTIZEN, LERN_TIMER, ZIELE);
         assertThat(AppBereiche.sperrgrund(AppBereiche.LERNEN, aus)).contains("Lernen braucht Studium. Schalte zuerst Studium ein.");
@@ -118,7 +118,7 @@ class AppBereicheTest {
 
     @Test
     void mindestensEinBereichBleibtAn() {
-        // Block G/H: Produktivität und Leben sind hier aus, dann gilt die Regel wie bisher für Studium, Lernen, Arbeit
+        // /H: Produktivität und Leben sind hier aus, dann gilt die Regel wie bisher für Studium, Lernen, Arbeit
         assertThat(AppBereiche.sperrgrund(AppBereiche.ARBEIT, Set.of("STUDIUM", "PLANUNG", "LEBEN", "KARRIERE", "ZIELE"))).contains(BereichText.LETZTER);
         assertThat(AppBereiche.sperrgrund(AppBereiche.STUDIUM, Set.of("ARBEIT", "PLANUNG", "LEBEN", "KARRIERE", "ZIELE"))).contains(BereichText.LETZTER);
         assertThat(AppBereiche.sperrgrund(AppBereiche.ARBEIT, Set.of("STUDIUM"))).as("mit Produktivität und Leben ist Arbeit nicht der letzte").isEmpty();
@@ -136,7 +136,7 @@ class AppBereicheTest {
         Set<String> arbeitAus = Set.of("ARBEIT");
         for (TippText.Tipp tipp : TippText.ALLE) {
             boolean zeigtArbeit = tipp.teile().stream().anyMatch(t -> t.ziel() != null && t.ziel().istArbeitReiter())
-                    || (tipp.seite() != null && (tipp.seite().istArbeitReiter() || tipp.seite() == ARBEIT_UEBERSICHT)); // Runde 15b: auch die Übersicht gehört zu Arbeit
+                    || (tipp.seite() != null && (tipp.seite().istArbeitReiter() || tipp.seite() == ARBEIT_UEBERSICHT)); // Auch die Übersicht gehört zu Arbeit
             assertThat(AppBereiche.tippSichtbar(tipp, arbeitAus)).as(tipp.id()).isEqualTo(!zeigtArbeit);
             assertThat(AppBereiche.tippSichtbar(tipp, Set.of())).as(tipp.id()).isTrue();
         }
@@ -152,7 +152,7 @@ class AppBereicheTest {
         List<AppBereich> mitTest = new java.util.ArrayList<>(AppBereiche.STANDARD);
         mitTest.add(TEST_LEBEN);
         try (AutoCloseable zurueck = AppBereiche.fuerTest(mitTest)) {
-            // Runde 10 (Anforderung geändert): ohne Produktivität
+            // Ohne Produktivität
             assertThat(AppBereiche.gruppen()).containsExactly(NavigationsGruppe.STUDIUM, NavigationsGruppe.PLANUNG, NavigationsGruppe.ARBEIT,
                     NavigationsGruppe.LEBEN, new NavigationsGruppe("Reserve"));
             assertThat(NavigationsModell.gruppen()).hasSize(5);
@@ -166,7 +166,7 @@ class AppBereicheTest {
         assertThat(AppBereiche.aus()).isEmpty();
     }
 
-    /** Runde 10: alte Profile ohne Zeile BEREICH_PLANUNG: aus nur, wenn Lernen UND Produktivität gespeichert aus waren. */
+    /** Alte Profile ohne Zeile BEREICH_PLANUNG: aus nur, wenn Lernen UND Produktivität gespeichert aus waren. */
     @Test
     void planungFolgtDenFrueherenSchaltern() {
         java.util.Map<String, String> gespeichert = new java.util.HashMap<>();
@@ -187,14 +187,14 @@ class AppBereicheTest {
         assertThat(NavigationsModell.wechselt(MENUE, ARBEIT_EINSAETZE)).isFalse();
         assertThat(NavigationsModell.oeffnetNeu(ARBEIT_EINSAETZE, ARBEIT_EINSAETZE)).isFalse();
         assertThat(NavigationsModell.wechselt(MENUE, KALENDER)).isTrue();
-        // Runde 10 (Anforderung geändert): ohne Produktivität
+        // Ohne Produktivität
         assertThat(LeistenListe.values()).containsExactly(LeistenListe.STUDIUM, LeistenListe.PLANUNG,
-                LeistenListe.von(NavigationsGruppe.LEBEN), LeistenListe.von(NavigationsGruppe.ARBEIT), LeistenListe.PROFIL); // Runde 15: Arbeit bleibt mit Karriere
+                LeistenListe.von(NavigationsGruppe.LEBEN), LeistenListe.von(NavigationsGruppe.ARBEIT), LeistenListe.PROFIL); // Arbeit bleibt mit Karriere
         AppBereiche.ausSetzen(Set.of());
         assertThat(NavigationsModell.wechselt(MENUE, ARBEIT_EINSAETZE)).isTrue();
     }
 
-    /** Runde 15b: der Klick auf eine Gruppe führt zu ihrer Übersicht; ohne Übersicht zum ersten Eintrag. */
+    /** Der Klick auf eine Gruppe führt zu ihrer Übersicht; ohne Übersicht zum ersten Eintrag. */
     @Test
     void dieGruppeFuehrtZurUebersichtOderZumErstenEintrag() {
         assertThat(NavigationsGruppe.STUDIUM.uebersicht()).contains(STUDIUM_UEBERSICHT);

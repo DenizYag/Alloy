@@ -273,7 +273,7 @@ public class NachholenService {
     }
 
     /** Fortschritt des aktiven Plans, heute geplante und erledigte Einheiten und die Zahl überfälliger Einheiten. */
-    /** Runde 14 (B5): Klausur-Bereitschaft der eingeplanten Klausuren des aktuellen Semesters ({@link LernplanService#bereitschaft}). */
+    /** Klausur-Bereitschaft der eingeplanten Klausuren des aktuellen Semesters ({@link LernplanService#bereitschaft}). */
     @Transactional(readOnly = true)
     public Map<Long, KlausurBereitschaft> bereitschaft(Long profilId) {
         return lernplanService.bereitschaft(profilId);
@@ -284,7 +284,7 @@ public class NachholenService {
     }
 
     /**
-     * P5: Wie oben; ohne {@code mitUeberfaellig} bleibt die Zahl überfälliger Einträge 0 und die Liste wird nicht gerechnet (die Box „Dieses Semester“
+     * Wie oben; ohne {@code mitUeberfaellig} bleibt die Zahl überfälliger Einträge 0 und die Liste wird nicht gerechnet (die Box „Dieses Semester“
      * zeigt sie nicht, Überfälliges steht nur in der Karte „Heute“).
      */
     public Fortschritt fortschritt(Long profilId, boolean mitUeberfaellig) {

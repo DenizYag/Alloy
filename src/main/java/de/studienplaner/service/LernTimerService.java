@@ -14,7 +14,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Der Lern-Timer (Block G): offene Sachen von heute und überfällige (Lerneinheiten, Übungsblätter, Folien und andere abhakbare Einträge), der
+ * Der Lern-Timer: offene Sachen von heute und überfällige (Lerneinheiten, Übungsblätter, Folien und andere abhakbare Einträge), der
  * laufende Zustand (ein Timer für die ganze App, gespeichert in {@code einstellung} als DATEN_TIMER, damit er einen Absturz überlebt) und das
  * Speichern: Die gelernte Zeit wird als Lerneinheit mit der echten Dauer eingetragen und abgehakt (so zählt sie im Lernfortschritt des Moduls);
  * mit „Fertig“ wird die gewählte Sache abgehakt, mit „Bis Seite/Aufgabe x“ steht der Stand an ihr.
@@ -79,7 +79,7 @@ public class LernTimerService {
         return einstellungen.datenLesen(null, SCHLUESSEL).map(LernTimer::aus);
     }
 
-    /** Runde 15: ohne Modul (freie Lernzeit, Aufgabe ohne Modul) startet er auch; die Sache bringt ihr Modul mit. */
+    /** Ohne Modul (freie Lernzeit, Aufgabe ohne Modul) startet er auch; die Sache bringt ihr Modul mit. */
     public LernTimer starten(Long profilId, Long modulId, OffeneSache sache) {
         LernTimer t = LernTimer.starten(profilId, sache != null && sache.modulId() != null ? sache.modulId() : modulId,
                 sache == null ? null : sache.eintragId(), sache == null ? null : sache.beginn(), jetztMillis());
@@ -96,14 +96,14 @@ public class LernTimerService {
     }
 
     /**
-     * P3: Der Stand beim Start der App. Lief der Timer noch (Absturz; beim normalen Beenden wird er pausiert), zählt er nur bis zum
+     * Der Stand beim Start der App. Lief der Timer noch (Absturz; beim normalen Beenden wird er pausiert), zählt er nur bis zum
      * letzten Sichern und ist danach pausiert.
      */
     public Optional<LernTimer> nachStart() {
         return timer().map(t -> t.laeuft() ? merken(t.bisZuletztGesichert()) : t);
     }
 
-    /** P3: Zwischenstand eines laufenden Timers sichern (jede Minute): die Zeit bis jetzt zählt auch nach einem Absturz. */
+    /** Zwischenstand eines laufenden Timers sichern (jede Minute): die Zeit bis jetzt zählt auch nach einem Absturz. */
     public LernTimer sichern(LernTimer t) {
         long jetzt = jetztMillis();
         return t.laeuft() ? merken(t.pausieren(jetzt).fortsetzen(jetzt)) : t;
@@ -125,7 +125,7 @@ public class LernTimerService {
         return module.alleModule(profilId).stream().filter(m -> m.status() != de.studienplaner.model.ModulStatus.BESTANDEN).toList();
     }
 
-    // ---------- Runde 14 (B6): Pomodoro und Tagesziel
+    // Pomodoro und Tagesziel
 
     /** Die Pomodoro-Zeiten des Profils (Optionen). */
     @Transactional(readOnly = true)
@@ -134,7 +134,7 @@ public class LernTimerService {
                 einstellungen.wert(profilId, Option.POMODORO_LANGE_PAUSE), einstellungen.wert(profilId, Option.POMODORO_RUNDEN));
     }
 
-    /** Runde 15: die Optionen, die das Zahnrad im Lern-Timer einstellt (dieselben wie in den Einstellungen). */
+    /** Die Optionen, die das Zahnrad im Lern-Timer einstellt (dieselben wie in den Einstellungen). */
     public static final List<Option> TIMER_OPTIONEN = List.of(Option.POMODORO_FOKUS, Option.POMODORO_PAUSE, Option.POMODORO_LANGE_PAUSE,
             Option.POMODORO_RUNDEN, Option.LERN_TAGESZIEL);
 
@@ -159,7 +159,7 @@ public class LernTimerService {
 
     /**
      * Heute gespeicherte Lernzeit: alle abgehakten Lerneinheiten mit Beginn heute (vom Timer oder von Hand) und die freie Lernzeit des Timers
-     * (Termin „Lernzeit“ ohne Modul, Runde 15), in Minuten.
+     * in Minuten.
      */
     @Transactional(readOnly = true)
     public int heuteGelerntMinuten(Long profilId) {
@@ -196,11 +196,11 @@ public class LernTimerService {
     }
 
     /**
-     * Trägt gelernte Zeit ein, die am {@code ende} endet: mit Modul je Tag eine abgehakte Lerneinheit, ohne Modul ein Termin „Lernzeit“ (Runde 15).
-     * Der Zustand des Timers bleibt unberührt (Runde 15: auch der Lernmodus der Karteikarten trägt so ein).
+     * Trägt gelernte Zeit ein, die am {@code ende} endet: mit Modul je Tag eine abgehakte Lerneinheit, ohne Modul ein Termin „Lernzeit“.
+     * Der Zustand des Timers bleibt unberührt (auch der Lernmodus der Karteikarten trägt so ein).
      */
     public void lernzeitEintragen(Long profilId, Long modulId, LocalDateTime ende, int minuten) {
-        boolean mitModul = modulId != null; // Runde 15: ohne Modul wird es ein Termin „Lernzeit“ (eine Lerneinheit braucht ein Modul)
+        boolean mitModul = modulId != null; // Ohne Modul wird es ein Termin „Lernzeit“ (eine Lerneinheit braucht ein Modul)
         for (LernTimer.Block b : LernTimer.bloecke(ende, minuten)) {
             EintragZeile e = kalender.eintragAnlegen(profilId, new KalenderEingabe(mitModul ? KalenderArt.LERNEINHEIT : KalenderArt.SONSTIGES_TERMIN,
                     mitModul ? null : ProduktivText.LERNZEIT, modulId, null, null, Set.of(b.datum().getDayOfWeek()), b.von(), b.bis(), b.datum(),
@@ -211,7 +211,7 @@ public class LernTimerService {
         }
     }
 
-    // ---------- Runde 15 (10, 11): Lernzeit über das Semester
+    // Lernzeit über das Semester
 
     /**
      * Die gespeicherte Lernzeit im Zeitraum: alle abgehakten Lerneinheiten (vom Timer, aus Plänen oder von Hand) und die freie Lernzeit

@@ -9,7 +9,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 9 (6W): Wishlist: Rate je Artikel, Preisprognose, Preis aus Shop-Daten (feste HTML-Schnipsel, kein Netz). */
+/** Wishlist: Rate je Artikel, Preisprognose, Preis aus Shop-Daten (feste HTML-Schnipsel, kein Netz). */
 class WunschTest {
 
     private static final LocalDate HEUTE = LocalDate.of(2026, 11, 21);

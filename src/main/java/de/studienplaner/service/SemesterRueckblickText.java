@@ -1,6 +1,6 @@
 package de.studienplaner.service;
 
-/** Runde 14 (B7): die Texte des Semester-Rückblicks nach dem Erhöhen des Semesters; Texte mit Zahlen sind Methoden. */
+/** Die Texte des Semester-Rückblicks nach dem Erhöhen des Semesters; Texte mit Zahlen sind Methoden. */
 public final class SemesterRueckblickText {
 
     private SemesterRueckblickText() {
@@ -8,7 +8,7 @@ public final class SemesterRueckblickText {
 
     public static final String PLANEN = Sprache.t("Neues Semester planen", "Plan new semester");
     public static final String SCHLIESSEN = Sprache.t("Schließen", "Close");
-    /** Runde 15: Link an abgeschlossenen Semestern im Klausur-Planer (Statistik rechts), jederzeit statt nur nach „Erhöhen“. */
+    /** Link an abgeschlossenen Semestern im Klausur-Planer (Statistik rechts), jederzeit statt nur nach „Erhöhen“. */
     public static final String LINK = Sprache.t("Rückblick ›", "Review ›");
     public static final String LINK_TIPP = Sprache.t("Zeigt, wie dieses Semester gelaufen ist: Prüfungen, Noten und Lernzeit.",
             "Shows how this semester went: exams, grades and study time.");

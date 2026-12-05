@@ -113,7 +113,7 @@ class DatenPfadTest {
     }
 
     /**
-     * Runde 11 (Prüfung 26.11.): Aus der gepackten App (Alloy.exe, Spring-Boot-JAR) meldet Java den Ort als „nested:“-Adresse. Daraus wurde
+     * Aus der gepackten App (Alloy.exe, Spring-Boot-JAR) meldet Java den Ort als „nested:“-Adresse. Daraus wurde
      * „/data“ (C:\data) statt des Ordners neben dem Programm: die App zeigte keine Profile. Der Ort ist die JAR-Datei selbst.
      */
     @Test

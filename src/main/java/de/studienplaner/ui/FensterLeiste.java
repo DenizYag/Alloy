@@ -12,8 +12,8 @@ import javafx.stage.Window;
 import javafx.stage.WindowEvent;
 
 /**
- * Runde 10: eigene Titelleiste statt der Windows-Leiste (Fenster ohne Rahmen): nur „−“ (minimieren) und „✕“ (beendet wie bisher mit
- * Rückfrage). Die Leiste selbst zieht das Fenster; die Größe bleibt fest. Runde 15: dieselbe Leiste mit dem Fenstertitel in jedem
+ * Eigene Titelleiste statt der Windows-Leiste (Fenster ohne Rahmen): nur „−“ (minimieren) und „✕“ (beendet wie bisher mit
+ * Rückfrage). Die Leiste selbst zieht das Fenster; die Größe bleibt fest. Dieselbe Leiste mit dem Fenstertitel in jedem
  * Dialog und Nebenfenster ({@link FensterRahmen}).
  */
 final class FensterLeiste extends HBox {

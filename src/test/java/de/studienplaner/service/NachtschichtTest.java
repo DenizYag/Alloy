@@ -25,7 +25,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** P7: Ein Einsatz mit Ende vor dem Beginn endet am Folgetag (nur Arbeit). Jetzt ist der 15.10.2026, 12:00 Uhr. */
+/** Ein Einsatz mit Ende vor dem Beginn endet am Folgetag (nur Arbeit). Jetzt ist der 15.10.2026, 12:00 Uhr. */
 @DataJpaTest
 @Import({KalenderService.class, JobService.class, ModulService.class, FehlversuchService.class,
         StudiengangService.class, KalenderServiceTest.Uhr.class})

@@ -38,7 +38,7 @@ class ErsteSchritteTest {
         }
     }
 
-    /** Runde 15b: das Menü zeigt nur die nächsten offenen Schritte, Erledigtes fällt weg. */
+    /** Das Menü zeigt nur die nächsten offenen Schritte, Erledigtes fällt weg. */
     @Test
     void dasMenueZeigtNurDieNaechstenOffenenSchritte() {
         List<Zeile> zeilen = ErsteSchritte.auswerten(Set.of(Punkt.MODULBEREICHE), z -> true);

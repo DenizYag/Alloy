@@ -105,7 +105,7 @@ public final class TrainingZeitraum {
     }
 
     /**
-     * Runde 6: wie viel stärker (Prozent) du in einem Abschnitt bist als im Abschnitt davor. Je Übung, die in beiden Abschnitten vorkommt, zählt
+     * Wie viel stärker (Prozent) du in einem Abschnitt bist als im Abschnitt davor. Je Übung, die in beiden Abschnitten vorkommt, zählt
      * der beste Satz (geschätztes Maximum nach Epley aus Gewicht und Wiederholungen); das Ergebnis ist das Mittel dieser Veränderungen.
      * @param prozent    Mittel über die Übungen, auf eine Stelle gerundet; null, wenn keine Übung in beiden Abschnitten vorkommt
      * @param jeUebung   Veränderung je Übung in Prozent (gerundet), alphabetisch
@@ -138,7 +138,7 @@ public final class TrainingZeitraum {
         return best;
     }
 
-    /** Runde 6: Dauer je Einheit im Abschnitt in Minuten (Mittel über die Tage mit angegebener Dauer); leer, wenn keine angegeben ist. */
+    /** Dauer je Einheit im Abschnitt in Minuten (Mittel über die Tage mit angegebener Dauer); leer, wenn keine angegeben ist. */
     public static Optional<Integer> dauerJeEinheit(List<LebenRechnung.Satz> saetze, Abschnitt a) {
         java.util.Map<LocalDate, Integer> jeTag = new java.util.HashMap<>();
         for (LebenRechnung.Satz s : saetze) {

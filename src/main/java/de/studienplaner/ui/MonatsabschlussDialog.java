@@ -18,7 +18,7 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 
 /**
- * Phase 2 (11): die Checkliste zum Monatsende als kleines Fenster (das Menü bleibt, wie es ist). Jeder Punkt: ✓ (erledigt) oder ○ (offen),
+ * Die Checkliste zum Monatsende als kleines Fenster (das Menü bleibt, wie es ist). Jeder Punkt: ✓ (erledigt) oder ○ (offen),
  * der Satz, „Öffnen ›“ (führt über den einen Wechselweg hin) und ein Knopf zum Abhaken von Hand. „Für diesen Monat schließen“ merkt sich das;
  * „Später“ fragt beim nächsten Start wieder. Was erledigt ist, entscheidet {@link Monatsabschluss}.
  */
@@ -87,7 +87,7 @@ final class MonatsabschlussDialog {
             }
         });
         fenster.setScene(szene);
-        FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
+        FensterRahmen.einrichten(fenster); // Eigene Titelleiste statt der Windows-Leiste
         fenster.setResizable(false);
         neuZeichnen();
     }

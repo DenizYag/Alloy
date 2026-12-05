@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Runde 15 (9, 10, 11) über dieselben Dienst-Methoden wie die Oberfläche, mit dem Beispielprofil (erfundene Daten), Heute Fr 13.11.2026 10:00:
+ * Über dieselben Dienst-Methoden wie die Oberfläche, mit dem Beispielprofil (erfundene Daten), Heute Fr 13.11.2026 10:00:
  * Karteikarten anlegen, lernen nach Leitner, Lernzeit des Lernmodus zählt heute und in der Semester-Auswertung; Profil löschen nimmt Karten mit.
  */
 @DataJpaTest

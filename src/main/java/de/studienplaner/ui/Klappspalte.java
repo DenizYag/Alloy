@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Rechte Spalte mit einem Formular zum Aufklappen (Runde 5): oben ein Knopf „＋ Satz eintragen“; zu ist das Formular unsichtbar und die
+ * Rechte Spalte mit einem Formular zum Aufklappen: oben ein Knopf „＋ Satz eintragen“; zu ist das Formular unsichtbar und die
  * Abschnitte darunter (z. B. Trainingstage, Sätze) haben den ganzen Platz. Offen steht das Formular unter dem Knopf, die Abschnitte sind auf
  * ihren Titel zugeklappt. Jeder Abschnitt lässt sich auch einzeln mit einem Klick auf den Titel auf- und zuklappen.
  */

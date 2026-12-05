@@ -27,7 +27,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 15: die Seite „Ziele und Gewohnheiten“ baut sich mit allen drei Reitern auf, die Heatmap hat 12 Wochen mal 7 Tage (erfundene Daten). */
+/** Die Seite „Ziele und Gewohnheiten“ baut sich mit allen drei Reitern auf, die Heatmap hat 12 Wochen mal 7 Tage (erfundene Daten). */
 @DataJpaTest
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({ZieleService.class, ZieleSeiteTest.Uhr.class})
@@ -71,7 +71,7 @@ class ZieleSeiteTest {
         dienst.abhaken(gewohnheit, LocalDate.of(2026, 11, 13), true);
         dienst.zielSpeichern(profil, null, "Statistik", LocalDate.of(2026, 12, 31), null, false);
         dienst.reflexionSpeichern(profil, null, LocalDate.of(2026, 11, 12), 4, "gut", "mehr");
-        // Reiter-Beschriftung geändert in Runde 15c: Ziele heißt „Goals“, neu „Dein Jahr“
+        // Reiter-Beschriftung geändert in Ziele heißt „Goals“, neu „Dein Jahr“
 
         CompletableFuture<List<Node>> felder = new CompletableFuture<>();
         Platform.runLater(() -> {
@@ -79,7 +79,7 @@ class ZieleSeiteTest {
                 ZieleSeite seite = new ZieleSeite(dienst, jahr(), profil, List.of(), () -> { });
                 List<Node> treffer = new ArrayList<>();
                 sammeln(seite, "heatmap-feld", treffer);
-                for (int i = 1; i < 4; i++) { // Runde 15c: vier Reiter (Habits, Goals, Tagesreflexion, Dein Jahr)
+                for (int i = 1; i < 4; i++) { // Vier Reiter (Habits, Goals, Tagesreflexion, Dein Jahr)
                     seite.reiterFuerTest().waehlen(i);
                 }
                 assertThat(seite.verlassenErlaubt()).isTrue();
@@ -92,7 +92,7 @@ class ZieleSeiteTest {
         assertThat(felder.get(20, TimeUnit.SECONDS)).hasSize(12 * 7 + 5);
     }
 
-    /** Runde 15d: Habits-Heatmap zeigt Tageszahlen, genau ein Heute-Feld und Monatsanfänge. */
+    /** Habits-Heatmap zeigt Tageszahlen, genau ein Heute-Feld und Monatsanfänge. */
     @Test
     void heatmapZeigtTageszahlHeuteUndMonatsanfang() throws Exception {
         Long profil = 4713L;

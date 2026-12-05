@@ -47,7 +47,7 @@ final class TimerKarte extends VBox {
     private final VBox frage = new VBox(6);
     private final Formularbausteine.GrundKnopf startGrund;
     private final Runnable aktualisieren = this::anzeigen;
-    /** Runde 14 (B6): Pomodoro-Schalter, Phase („Fokus · Runde 2 von 4 · noch 12:30“) und Tagesziel mit Balken. */
+    /** Pomodoro-Schalter, Phase und Tagesziel mit Balken. */
     private final SchalterZelle pomodoroSchalter = new SchalterZelle(ProduktivText.POMODORO);
     private final Label phase = new Label();
     private final Label tageszielText = new Label();
@@ -130,7 +130,7 @@ final class TimerKarte extends VBox {
         tageszielBalken.getStyleClass().add("timer-tagesziel-balken");
         tageszielBalken.setMaxWidth(260);
         tageszielBox.setAlignment(Pos.CENTER);
-        // Runde 15: rechts neben dem Schalter das Zahnrad mit dem kleinen Fenster für Pomodoro und Tagesziel
+        // Rechts neben dem Schalter das Zahnrad mit dem kleinen Fenster für Pomodoro und Tagesziel
         zahnrad.getStyleClass().add("symbol-knopf");
         zahnrad.setTooltip(TooltipFabrik.geteilt(ProduktivText.ZAHNRAD_TIPP));
         zahnrad.setAccessibleText(ProduktivText.ZAHNRAD_TIPP);
@@ -190,7 +190,7 @@ final class TimerKarte extends VBox {
         return sache.getValue() == LERNZEIT;
     }
 
-    /** Runde 15: das kleine Fenster des Zahnrads; danach gelten Tagesziel und (bei eingeschaltetem Pomodoro) die neuen Zeiten sofort. */
+    /** Das kleine Fenster des Zahnrads; danach gelten Tagesziel und (bei eingeschaltetem Pomodoro) die neuen Zeiten sofort. */
     private void einstellungenOeffnen() {
         Long p = profil.get();
         if (p == null || !new TimerEinstellungen(steuerung.dienst(), p).zeigen(getScene() == null ? null : getScene().getWindow())) {
@@ -210,7 +210,7 @@ final class TimerKarte extends VBox {
             return;
         }
         try {
-            // Runde 15: das Modul ist bei „Lernzeit“ freiwillig; eine offene Sache bringt ihr Modul selbst mit
+            // Das Modul ist bei „Lernzeit“ freiwillig; eine offene Sache bringt ihr Modul selbst mit
             steuerung.starten(profil.get(), lernzeit() && modul.getValue() != null ? modul.getValue().id() : null, lernzeit() ? null : sache.getValue());
         } catch (IllegalArgumentException falsch) {
             FehlerKonzept.amKnopf(falsch.getMessage(), startGrund);
@@ -242,7 +242,7 @@ final class TimerKarte extends VBox {
         pomodoroAnzeigen(laeuft);
     }
 
-    /** Runde 14 (B6): Phase und Tagesziel; die laufende (noch nicht gespeicherte) Zeit des Timers zählt im Tagesziel mit. */
+    /** Phase und Tagesziel; die laufende (noch nicht gespeicherte) Zeit des Timers zählt im Tagesziel mit. */
     private void pomodoroAnzeigen(boolean laeuft) {
         if (pomodoroSchalter.isSelected() != steuerung.pomodoro().isPresent()) {
             pomodoroSchalter.setSelected(steuerung.pomodoro().isPresent());

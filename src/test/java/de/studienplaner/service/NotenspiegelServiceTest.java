@@ -257,7 +257,7 @@ class NotenspiegelServiceTest {
         assertThat(modulService.versuchDetail(alle.get(0).id()).nummer()).isEqualTo(1);
     }
 
-    // ---------- Keine Warnung "Keine Uhrzeit" in der Klausurübersicht (A2-B3) ----------
+    // Keine Warnung "Keine Uhrzeit" in der Klausurübersicht ----------
 
     @Test
     void ohneUhrzeitWarntNichtInDerKlausurUebersicht() {

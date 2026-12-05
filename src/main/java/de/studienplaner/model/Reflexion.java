@@ -12,7 +12,7 @@ import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDate;
 
 /**
- * Runde 15: die Tagesreflexion, ein Eintrag je Tag: Stimmung 1 bis 5, „Was lief gut“, „Was mache ich morgen“. Gesundheitsnah: nur lokal,
+ * Die Tagesreflexion, ein Eintrag je Tag: Stimmung 1 bis 5, „Was lief gut“, „Was mache ich morgen“. Gesundheitsnah: nur lokal,
  * nie in Logs oder Meldungen. Die Zeilen gehen mit dem Profil (ProfilDaten).
  */
 @Entity

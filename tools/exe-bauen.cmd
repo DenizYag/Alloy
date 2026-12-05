@@ -1,8 +1,8 @@
 @echo off
-rem Runde 10/11/12: baut die App (ohne Tests) als eigenes Programm im Ordner Alloy\ (jpackage, Wunsch R11-1 und R11-7):
+rem Baut die App (ohne Tests) als eigenes Programm im Ordner Alloy\ (jpackage, Wunsch R11-1 und R11-7):
 rem Alloy\Alloy.exe startet Java im eigenen Prozess, darum zeigen Task-Manager und Taskleiste "Alloy" mit dem Alloy-Symbol (vorher javaw).
 rem Dazu eine eigene Java-Laufzeit (jlink) in Alloy\runtime. Alloy.exe im Hauptordner (tools\Starter.cs) startet Alloy\Alloy.exe.
-rem Schneller Start (Runde 11): die JAR wird entpackt, dazu ein Klassenarchiv (CDS, Alloy\app\alloy.jsa) aus einem Trainingslauf.
+rem Schneller Start: die JAR wird entpackt, dazu ein Klassenarchiv (CDS, Alloy\app\alloy.jsa) aus einem Trainingslauf.
 rem Der Trainingslauf nutzt einen Wegwerf-Datenordner unter %TEMP%; die echte Datenbank (data\) wird nie angefasst. Die App findet data\
 rem weiter ueber die pom.xml im Hauptordner (DatenPfad). Die App darf beim Bauen nicht laufen. Dauert etwa zwei Minuten.
 setlocal
@@ -32,7 +32,7 @@ rem Laufzeit: Java SE und was Spring, Hibernate, JavaFX und deutsche Datumsforma
     --input "%BAU%\eingabe" --main-jar studienplaner.jar --runtime-image "%BAU%\laufzeit" --dest "%BAU%\paket" ^
     --java-options "-XX:SharedArchiveFile=$APPDIR\alloy.jsa" --java-options "-Xshare:auto" --java-options "-XX:TieredStopAtLevel=1" ^
     --java-options "-Dspring.data.jpa.repositories.bootstrap-mode=lazy" || goto fehler
-rem Alloy\ und app\ enthalten nur Gebautes: neu anlegen (app\ war der Ordner bis Runde 11)
+rem Alloy\ und app\ enthalten nur Gebautes: neu anlegen
 if exist Alloy rd /s /q Alloy
 if exist app rd /s /q app
 move "%BAU%\paket\Alloy" Alloy >nul || goto fehler

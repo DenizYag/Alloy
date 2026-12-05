@@ -18,7 +18,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** B1 A: Prüfung der geschlossenen Datei nach dem Beenden (Zahlen auf einer Kopie). Nur @TempDir und erfundene Daten. */
+/** Prüfung der geschlossenen Datei nach dem Beenden (Zahlen auf einer Kopie). Nur @TempDir und erfundene Daten. */
 class DatenPruefungNachBeendenTest {
 
     private static final LocalDateTime JETZT = LocalDateTime.of(2026, 11, 9, 20, 0, 0);

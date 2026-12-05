@@ -80,7 +80,7 @@ public final class VonBisAbgleich {
     }
 
     /**
-     * P7: Der Nutzer hat den Beginn eines Paars geändert, das über Mitternacht gehen darf (Arbeit, {@link ArbeitRechnung#endeAmFolgetag}): Die
+     * Der Nutzer hat den Beginn eines Paars geändert, das über Mitternacht gehen darf (Arbeit, {@link ArbeitRechnung#endeAmFolgetag}): Die
      * bisherige Dauer bleibt, das Ende wandert mit, auch über 24:00 hinaus (09–17 mit Beginn 18:00 wird 18–02 am Folgetag). Ohne bisherige Dauer
      * bleibt das Ende, außer es ist gleich dem Beginn (dann 60 Minuten). Eine Nachtschicht entsteht sonst nur über das Ende.
      */
@@ -92,7 +92,7 @@ public final class VonBisAbgleich {
         return new ZeitPaar(beginn, beginn.plusMinutes(dauerMinuten(dauer)));
     }
 
-    /** P7: Wie {@link #zeitNachEnde} über Mitternacht: Nur bei Ende gleich Beginn wird der Beginn auf Ende minus Dauer gesetzt. */
+    /** Wie {@link #zeitNachEnde} über Mitternacht: Nur bei Ende gleich Beginn wird der Beginn auf Ende minus Dauer gesetzt. */
     public static ZeitPaar zeitNachEndeUeberNacht(LocalTime beginn, LocalTime ende, Duration dauer) {
         if (beginn == null || ende == null || !ende.equals(beginn)) {
             return new ZeitPaar(beginn, ende);

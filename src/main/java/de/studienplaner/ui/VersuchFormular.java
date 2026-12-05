@@ -765,7 +765,7 @@ class VersuchFormular extends VBox {
     }
 
     /**
-     * Aus dem Lern-Planer mit einem Versuch ohne Datum (Nachbesserung 6): Das Feld Sprache.t("Datum", "Date") ist gleich rot markiert, die Blase erscheint nach dem Anzeigen. Bewusste
+     * Aus dem Lern-Planer mit einem Versuch ohne Datum: Das Feld Sprache.t("Datum", "Date") ist gleich rot markiert, die Blase erscheint nach dem Anzeigen. Bewusste
      * Ausnahme von "Rand erst nach Berührung": Der Nutzer kommt genau wegen des fehlenden Datums.
      */
     void datumFehltZeigen(String text) {
@@ -904,7 +904,7 @@ class VersuchFormular extends VBox {
         return modulAuswahl.getValue();
     }
 
-    /** Das Modul, das das Formular zeigt: beim Bearbeiten das feste, sonst das gewählte (Runde 15). */
+    /** Das Modul, das das Formular zeigt: beim Bearbeiten das feste, sonst das gewählte. */
     ModulZeile angezeigtesModulFuerTest() {
         return modus == Modus.BEARBEITEN ? modul : modulAuswahl.getValue();
     }
@@ -1122,7 +1122,7 @@ class VersuchFormular extends VBox {
     private void zaehlerAktualisieren() {
         int laenge = kommentar.getText() == null ? 0 : kommentar.getText().length();
         zaehler.setText(laenge + " / " + Versuch.MAX_KOMMENTAR_LAENGE);
-        zaehler.setTextFill(laenge > Versuch.MAX_KOMMENTAR_LAENGE ? Tokenfarbe.von("-token-fehler") : Tokenfarbe.von("-token-text-grau")); // Runde 10: lesbar auf dunkel
+        zaehler.setTextFill(laenge > Versuch.MAX_KOMMENTAR_LAENGE ? Tokenfarbe.von("-token-fehler") : Tokenfarbe.von("-token-text-grau")); // Lesbar auf dunkel
     }
 
     /** Live-Zeile unter dem Notenspiegel: Teilnehmer, eigene Note und Prozentrang. */
@@ -1498,7 +1498,7 @@ class VersuchFormular extends VBox {
         if (!vorschau.hatFolgen() && !letzter) {
             return vorschau;
         }
-        // Runde 13c: Frage als Titel, darunter je Folge ein Punkt (gelöschte Versuche als Liste, frühere, letzter Versuch).
+        // Frage als Titel, darunter je Folge ein Punkt (gelöschte Versuche als Liste, frühere, letzter Versuch).
         List<String> teile = new ArrayList<>();
         if (!vorschau.geloeschteVersuche().isEmpty()) {
             teile.add(Sprache.t("Gelöscht:", "Deleted:") + "\n" + vorschau.geloeschteVersuche().stream()

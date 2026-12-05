@@ -20,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Nachbesserung 2: 11 Übungsblätter (Montag, Freigabe 10:00, erstes Datum Dienstag 10.11.2026, bis 16.02.2027, jede Woche), Plan mit "Stoff einplanen" An,
+ * 11 Übungsblätter (Montag, Freigabe 10:00, erstes Datum Dienstag 10.11.2026, bis 16.02.2027, jede Woche), Plan mit "Stoff einplanen" An,
  * Lerndauer 90 Minuten. Jedes Blatt bekommt genau eine Einheit zwischen Freigabe und Abgabe, mit allen Regeln; fehlt der Platz, gibt es eine Warnung und keinen
  * Zwang; Plan und Fortschritt rechnen mit derselben Dauer; "Neu mischen" hält die Regeln. Erfundene Daten, feste Uhr (09.11.2026, 12:00).
  */

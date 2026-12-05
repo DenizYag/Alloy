@@ -10,7 +10,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 
 /**
- * P2: feste Uhr im Wintersemester (26.11.2026) für Tests mit Semesterlagen. Die Lage eines Semesters folgt dem Datum
+ * Feste Uhr im Wintersemester (26.11.2026) für Tests mit Semesterlagen. Die Lage eines Semesters folgt dem Datum
  * ({@link SemesterDatum#lage}); mit der Systemuhr hinge das Ergebnis solcher Tests von der Jahreszeit ab.
  */
 @TestConfiguration

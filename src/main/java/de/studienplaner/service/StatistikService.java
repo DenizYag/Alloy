@@ -72,7 +72,7 @@ public class StatistikService {
     }
 
     /**
-     * P2: Die EINE Rechnung für erreichte LP: Startwert des Profils plus CP ALLER bestandenen Module, nachgetragen oder nicht. Der
+     * Die EINE Rechnung für erreichte LP: Startwert des Profils plus CP ALLER bestandenen Module, nachgetragen oder nicht. Der
      * Startwert enthält nur CP, die NICHT als Modul in der App stehen; deshalb zählt jedes Modul mit. Offene und nicht bestandene zählen nicht.
      */
     static int erreichteLp(Studiengang studiengang) {
@@ -109,8 +109,8 @@ public class StatistikService {
         for (Modulbereich bereich : BereichsReihenfolge.sortiert(studiengang.getModulbereiche())) {
             bereiche.add(berechneBereich(bereich, studiengang.getModule()));
         }
-        // Eingeplante CP je Semester: Ein Modul zählt in JEDEM Semester, in dem es eingeplant ist (R6), dort aber nur einmal
-        // (P2: 1. und 2. Termin im selben Semester). TreeMap hält die Semester sortiert; merge addiert die CP pro Semester auf.
+        // Eingeplante CP je Semester: Ein Modul zählt in JEDEM Semester, in dem es eingeplant ist, dort aber nur einmal
+        // (1. und 2. Termin im selben Semester). TreeMap hält die Semester sortiert; merge addiert die CP pro Semester auf.
         Map<Integer, Integer> eingeplanteCp = new TreeMap<>();
         Map<Integer, Integer> bestandeneCp = new TreeMap<>();
         for (Modul modul : studiengang.getModule()) {
@@ -186,7 +186,7 @@ public class StatistikService {
                 OffeneLp.bereich(bereich.getMindestCp(), erreichteCp));
     }
 
-    /** Anteil erreichter LP am Ziel in Prozent, höchstens 100 (P6: auch der Balken im Menü rechnet hier). */
+    /** Anteil erreichter LP am Ziel in Prozent, höchstens 100 (auch der Balken im Menü rechnet hier). */
     public static double fortschritt(int erreichteCp, int gesamtCp) {
         // Schutz vor Division durch 0 (eigentlich verhindert @Min(1) das schon).
         if (gesamtCp <= 0) {

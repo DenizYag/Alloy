@@ -7,7 +7,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 15: Stufen der Heatmap (rein). */
+/** Stufen der Heatmap (rein). */
 class HeatmapStufenTest {
 
     @Test

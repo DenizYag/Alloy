@@ -24,7 +24,7 @@ class VonBisAbgleichTest {
         return LocalTime.of(h, m);
     }
 
-    // ---------- Uhrzeit über Mitternacht (P7, Arbeit) ----------
+    // Uhrzeit über Mitternacht (Arbeit) ----------
 
     @Test
     void nachtschichtBleibtStehenNurGleicheZeitenZiehen() {

@@ -186,7 +186,7 @@ class SchalterZelleTest {
         imFx(() -> {
             SchalterZelle zelle = new SchalterZelle("Beispiel");
             Scene szene = szene(zelle);
-            // Runde 10 (Anforderung geändert): die Seite ist dunkel; -token-flaeche ist der hellste Grund, also der knappste Fall
+            // Die Seite ist dunkel; -token-flaeche ist der hellste Grund, also der knappste Fall
             Color seite = Tokenfarbe.von("-token-flaeche");
             Color aus = farbe(zelle.spurFuerTest());
             Color knopf = farbe(zelle.knopfFuerTest());

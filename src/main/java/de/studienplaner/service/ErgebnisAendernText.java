@@ -8,7 +8,7 @@ public final class ErgebnisAendernText {
     private ErgebnisAendernText() {
     }
 
-    public static final String TITEL = Sprache.t("Ergebnis ändern?", "Change result?"); // Runde 13c: die Frage ist der Titel
+    public static final String TITEL = Sprache.t("Ergebnis ändern?", "Change result?"); // Die Frage ist der Titel
     public static final String WEITER = Sprache.t("Weiter", "Continue");
     public static final String ZEILE_ZURUECKSETZEN = Sprache.t("Zeile zurücksetzen", "Reset row");
     public static final String STATUS_KURZ = Sprache.t("Ergebnis wird gelöscht", "Result will be deleted");

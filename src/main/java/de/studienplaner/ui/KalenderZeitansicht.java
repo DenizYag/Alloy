@@ -229,7 +229,7 @@ class KalenderZeitansicht extends VBox {
     }
 
     /**
-     * Ein gesperrter Zug: die Blase am Block und derselbe Grund unten im Hinweisbalken (Nachbesserung 6: jeder Sperrgrund steht unten, als Hinweis, nicht als
+     * Ein gesperrter Zug: die Blase am Block und derselbe Grund unten im Hinweisbalken (jeder Sperrgrund steht unten, als Hinweis, nicht als
      * Fehler; nichts hat sich geändert).
      */
     private static void gesperrt(Zug z, String grund) {
@@ -725,7 +725,7 @@ class KalenderZeitansicht extends VBox {
             String farbe = KalenderMonatsansicht.textFarbe(block.art());
             Label titel = new Label(titelText);
             titel.setFont(Font.font(null, FontWeight.BOLD, 11));
-            titel.setStyle("-fx-text-fill: " + farbe + ";"); // Runde 10: Inline-Stil, sonst überstimmt das Stylesheet
+            titel.setStyle("-fx-text-fill: " + farbe + ";"); // Inline-Stil, sonst überstimmt das Stylesheet
             titel.setEllipsisString("…");
             titel.setMinWidth(0);
             titel.setMaxWidth(Double.MAX_VALUE);

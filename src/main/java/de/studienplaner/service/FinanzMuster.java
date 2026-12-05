@@ -107,7 +107,7 @@ public final class FinanzMuster {
             "mandat", "mandatsref", "ref", "end", "to", "eref", "kref", "mref", "cred", "svwz", "abwa", "iban", "bic", "inkl", "und", "the", "of",
             "sagt", "danke", "fuer", "für", "ihr", "ihre", "kd", "nr", "kundennr", "rechnung", "vom", "am", "pp", "paypal", "europe", "s.a.r.l",
             "sarl", "bv", "ltd", "inc", "de", "com", "www", "ug", "haftungsbeschränkt",
-            // Runde 6: Rechtsform-Reste („S.à r.l. et Cie, S.C.A.“), Karten- und Referenzwörter
+            // Rechtsform-Reste („S.à r.l. et Cie, S.C.A.“), Karten- und Referenzwörter
             "et", "cie", "sca", "rl", "sa", "nv", "llc", "plc", "limited", "kartennr", "kartennummer", "referenz", "mandatsreferenz", "glaeubiger",
             "gläubiger", "terminal", "folgenr", "verfalld", "verfalldatum", "originalbetrag", "kurs", "umsatz", "buchung", "datum", "uhr", "einkauf",
             "bei", "zahlungsreferenz", "kundenreferenz", "verwendungszweck", "beguenstigter", "auftraggeber");
@@ -165,7 +165,7 @@ public final class FinanzMuster {
 
     /**
      * Wofür, kurz: bis zu vier sprechende Wörter des Verwendungszwecks (ohne Empfänger, Buchungsart, Nummern, Daten, IBAN, Kartennummern,
-     * Referenzen und Kürzel wie EREF); leer, wenn nichts übrig bleibt. Beispiel: „Monatsbeitrag Fitness“. Seit Runde 6 ohne Buchungsart.
+     * Referenzen und Kürzel wie EREF); leer, wenn nichts übrig bleibt. Beispiel: „Monatsbeitrag Fitness“. Inzwischen ohne Buchungsart.
      */
     public static String zweck(String text) {
         if (text == null || text.isBlank()) {
@@ -242,7 +242,7 @@ public final class FinanzMuster {
     }
 
     /**
-     * Runde 7: Der nächste Zeitraum mit Buchungen in Richtung {@code richtung} (−1 zurück, +1 vor); leer, wenn es dort keinen mehr gibt (der
+     * Der nächste Zeitraum mit Buchungen in Richtung {@code richtung} (−1 zurück, +1 vor); leer, wenn es dort keinen mehr gibt (der
      * Pfeil ist dann gesperrt). Leere Monate dazwischen werden übersprungen.
      */
     public static java.util.Optional<YearMonth> naechsterMitBuchungen(Spanne spanne, YearMonth anker, int richtung, List<LebenRechnung.Buchung> alle) {
@@ -303,12 +303,12 @@ public final class FinanzMuster {
     }
 
     /**
-     * Wiederkehrende Zahlungen, die noch laufen (letzte höchstens zwei Abstände her), größter Betrag je Monat zuerst. Runde 6: gleicher Empfänger
+     * Wiederkehrende Zahlungen, die noch laufen (letzte höchstens zwei Abstände her), größter Betrag je Monat zuerst. Gleicher Empfänger
      * ({@link #wer}), Betrag darf um 15 % (mindestens 2 €) schwanken, das Datum um einige Tage (Fenster des Rhythmus); wöchentlich und monatlich
      * ab drei Zahlungen, vierteljährlich, halbjährlich und jährlich schon ab zwei. Der Betrag ist der Durchschnitt.
      */
     public static List<Wiederkehrend> wiederkehrend(List<LebenRechnung.Buchung> alle, LocalDate heute) {
-        // Runde 7: was ganz in einem Fixkosten-Bündel steckt, zeigt die Tabelle als Bündel, nicht noch einmal einzeln
+        // Was ganz in einem Fixkosten-Bündel steckt, zeigt die Tabelle als Bündel, nicht noch einmal einzeln
         return erkannt(alle, heute).stream().filter(e -> e.getValue().stream().anyMatch(b -> b.buendel() == null)).map(Map.Entry::getKey).toList();
     }
 
@@ -317,7 +317,7 @@ public final class FinanzMuster {
         Map<String, List<LebenRechnung.Buchung>> gruppen = new LinkedHashMap<>();
         for (LebenRechnung.Buchung b : alle) {
             String w = wer(b.notiz() != null && !b.notiz().isBlank() ? b.notiz() : b.rubrik());
-            if (!"Ohne Namen".equals(w) && FinanzKategorien.zaehlt(b)) { // Runde 9: Umbuchung und Sparen sind keine festen Zahlungen
+            if (!"Ohne Namen".equals(w) && FinanzKategorien.zaehlt(b)) { // Umbuchung und Sparen sind keine festen Zahlungen
                 gruppen.computeIfAbsent((b.einnahme() ? "+" : "-") + w, k -> new ArrayList<>()).add(b);
             }
         }
@@ -331,7 +331,7 @@ public final class FinanzMuster {
             if (b.stream().anyMatch(LebenRechnung.Buchung::monatlich)) {
                 LebenRechnung.Buchung m = b.stream().filter(LebenRechnung.Buchung::monatlich).reduce((x, y) -> y).orElseThrow();
                 LocalDate naechste = naechsteMonatlich(m.datum(), heute);
-                if (!LebenRechnung.beendetVor(m, YearMonth.from(naechste))) { // P7: ein beendetes Abo kommt nicht wieder
+                if (!LebenRechnung.beendetVor(m, YearMonth.from(naechste))) { // Ein beendetes Abo kommt nicht wieder
                     liste.add(Map.entry(neu(name, m.betrag(), einnahme, Rhythmus.MONATLICH, naechste), b));
                 }
                 continue;
@@ -402,14 +402,14 @@ public final class FinanzMuster {
     }
 
     /**
-     * Wohin in den letzten {@code tage} Tagen am meisten Geld ging: nur einzelne Ausgaben (Runde 7: ohne wiederkehrende Zahlungen und ohne
+     * Wohin in den letzten {@code tage} Tagen am meisten Geld ging: nur einzelne Ausgaben (ohne wiederkehrende Zahlungen und ohne
      * Fixkosten, die stehen schon in der Tabelle darüber).
      */
     public static List<Empfaenger> groessteAusgaben(List<LebenRechnung.Buchung> alle, LocalDate heute, int tage, int anzahl) {
         return groessteAusgaben(alle, heute, tage, anzahl, java.util.Set.of());
     }
 
-    /** Runde 8: wie oben ohne die Namen in {@code ohne} (vom Nutzer entfernt); der nächstgrößte rückt nach. */
+    /** Wie oben ohne die Namen in {@code ohne} (vom Nutzer entfernt); der nächstgrößte rückt nach. */
     public static List<Empfaenger> groessteAusgaben(List<LebenRechnung.Buchung> alle, LocalDate heute, int tage, int anzahl, java.util.Set<String> ohne) {
         java.util.Set<LebenRechnung.Buchung> regelmaessig = new java.util.HashSet<>();
         erkannt(alle, heute).forEach(e -> regelmaessig.addAll(e.getValue()));
@@ -420,7 +420,7 @@ public final class FinanzMuster {
                     || !b.datum().isAfter(heute.minusDays(tage))) {
                 continue;
             }
-            String s = wer(b.notiz() != null && !b.notiz().isBlank() ? b.notiz() : b.rubrik()); // Runde 6: wie „Wer“ in der Liste
+            String s = wer(b.notiz() != null && !b.notiz().isBlank() ? b.notiz() : b.rubrik()); // Wie „Wer“ in der Liste
             summe.merge(s, b.betrag(), BigDecimal::add);
             zahl.merge(s, 1, Integer::sum);
         }
@@ -431,7 +431,7 @@ public final class FinanzMuster {
 
     /**
      * Bilanz über die letzten {@code monate} Monate bis {@code bis} (ab dem ersten Monat mit Buchungen) und eine Prognose über {@code prognose}
-     * Monate. Rechenweg der Prognose (Runde 6) je Monat:
+     * Monate. Rechenweg der Prognose je Monat:
      * <ol>
      *   <li>fest: alle erkannten wiederkehrenden Zahlungen und Einnahmen, die in diesem Monat fällig sind (auch vierteljährliche, halbjährliche und
      *   jährliche genau in ihrem Monat);</li>
@@ -476,7 +476,7 @@ public final class FinanzMuster {
                 YearMonth monat = m;
                 if (e.getValue().stream().filter(LebenRechnung.Buchung::monatlich).reduce((x, y) -> y)
                         .filter(abo -> LebenRechnung.beendetVor(abo, monat)).isPresent()) {
-                    continue; // P7: das Abo ist ausgelaufen
+                    continue; // Das Abo ist ausgelaufen
                 }
                 int anzahl = faelligIn(w, i == 1 ? stand.plusDays(1) : m.atDay(1), m.atEndOfMonth());
                 BigDecimal betrag = w.betrag().multiply(BigDecimal.valueOf(anzahl));
@@ -498,7 +498,7 @@ public final class FinanzMuster {
     public record Genauigkeit(BigDecimal abweichung, int monate) { }
 
     /**
-     * Runde 7: Wie genau ist die Prognose? Nachgerechnet für die letzten bis zu {@code hoechstens} vollen Monate vor {@code stand}: Für jeden
+     * Wie genau ist die Prognose? Nachgerechnet für die letzten bis zu {@code hoechstens} vollen Monate vor {@code stand}: Für jeden
      * Monat rechnet {@link #bilanz} nur mit den Buchungen davor eine Prognose für genau diesen Monat; verglichen wird mit dem echten Saldo.
      * Ergebnis ist der Schnitt der Abweichungen. Leer, wenn sich weniger als zwei Monate nachrechnen lassen.
      */
@@ -563,11 +563,11 @@ public final class FinanzMuster {
         return stand.isBefore(heute.minusDays(31));
     }
 
-    /** Runde 8: die Zeiträume der Auswertung, die man wählen kann. */
+    /** Die Zeiträume der Auswertung, die man wählen kann. */
     public static final List<Integer> LETZTE_MONATE = List.of(3, 6, 12);
 
     /**
-     * Runde 8: Zeiträume der Auswertung, nur mit Buchungen: „Letzte 3/6/12 Monate“ (bis zum Stand, ab dem 1. des ersten Monats), jedes Jahr
+     * Zeiträume der Auswertung, nur mit Buchungen: „Letzte 3/6/12 Monate“ (bis zum Stand, ab dem 1. des ersten Monats), jedes Jahr
      * und jeder Monat mit Buchungen (neueste zuerst). Leer ohne Buchungen.
      */
     public static List<Zeitraeume.Zeitraum> auswertungZeitraeume(List<LebenRechnung.Buchung> alle, LocalDate stand) {
@@ -591,7 +591,7 @@ public final class FinanzMuster {
     }
 
     /**
-     * P6: der gewählte Zeitraum der Auswertung bis zum Stand der Daten.
+     * Der gewählte Zeitraum der Auswertung bis zum Stand der Daten.
      *
      * @param ende    letzter Tag: Ende des Zeitraums, höchstens der Stand
      * @param aktuell der Zeitraum reicht bis in den Monat des Stands (dann mit Prognose)
@@ -619,7 +619,7 @@ public final class FinanzMuster {
         return alle.stream().map(b -> b.datum().getYear()).distinct().sorted(Comparator.reverseOrder()).toList();
     }
 
-    /** Runde 9: was laut Kontoauszug im Schnitt je Monat gespart wird (Kategorie Sparen, raus minus zurück), über dieselben Monate wie {@link #schnitt}. */
+    /** Was laut Kontoauszug im Schnitt je Monat gespart wird (Kategorie Sparen, raus minus zurück), über dieselben Monate wie {@link #schnitt}. */
     public static BigDecimal gespart(List<LebenRechnung.Buchung> alle, YearMonth jetzt, int monate) {
         BigDecimal summe = BigDecimal.ZERO;
         int n = 0;

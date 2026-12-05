@@ -9,7 +9,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Phase 2 (Gruppe A): Lern-Serie, Erfolge, Wochenrückblick und nächster Schritt (reine Logik, feste Tage). */
+/** Lern-Serie, Erfolge, Wochenrückblick und nächster Schritt (reine Logik, feste Tage). */
 class MotivationLogikTest {
 
     private static final LocalDate HEUTE = LocalDate.of(2026, 11, 25); // Mittwoch
@@ -60,7 +60,7 @@ class MotivationLogikTest {
         assertThat(e.rekord()).isEqualTo(9);
     }
 
-    // ---------- Runde 15: Lern-Serie gegengeprüft
+    // Lern-Serie gegengeprüft
 
     @Test
     void nurTimerUeberMitternachtZaehltJeTagGetrennt() {
@@ -97,7 +97,7 @@ class MotivationLogikTest {
 
     // ---------- Erfolge
 
-    // Runde 15: Kennzahlen als Größen je Bereich (vorher feste Felder); Gemerktes mit Anzahl. Inhalt der Prüfungen unverändert.
+    // Kennzahlen als Größen je Bereich (vorher feste Felder); Gemerktes mit Anzahl. Inhalt der Prüfungen unverändert.
     private static Erfolge.Kennzahlen kennzahlen(int bestanden, int lp, int lernMinuten, int serie, int rekord, boolean budget) {
         Map<Erfolge.Groesse, Integer> w = new java.util.EnumMap<>(Erfolge.Groesse.class);
         w.put(Erfolge.Groesse.KLAUSUREN, bestanden);
@@ -147,7 +147,7 @@ class MotivationLogikTest {
                 .allMatch(e -> e.groesse.bereich == Erfolge.Bereich.FINANZEN);
     }
 
-    // ---------- Runde 15: Sammelalbum
+    // Sammelalbum
 
     @Test
     void mindestensDreissigErfolgeInVierStufenAusFuenfBereichen() {
@@ -260,7 +260,7 @@ class MotivationLogikTest {
         assertThat(Erfolge.plusMonate(buchungen, sep, sep.plusMonths(1))).isEqualTo(1);
     }
 
-    // ---------- Runde 15: Account-Level
+    // Account-Level
 
     @Test
     void dieLevelKurveSteigtUndDasAussehenWechseltAlleFuenfLevel() {
@@ -286,7 +286,7 @@ class MotivationLogikTest {
         assertThat(AccountLevel.xp(liste, 10)).isEqualTo(340);
         assertThat(MotivationText.meldung(List.of(), 3)).isEqualTo("Level-Aufstieg: Du bist jetzt Level 3!");
         assertThat(MotivationText.meldung(List.of(), null)).isNull();
-        // Runde 15d (Anforderung geändert): „x / y XP · noch z XP bis Level n“ statt „x von y XP bis Level n“ (unverständlich)
+        // „x / y XP · noch z XP bis Level n“ statt „x von y XP bis Level n“ (unverständlich)
         assertThat(MotivationText.levelFortschritt(AccountLevel.stand(1250))).isEqualTo("250 / 500 XP · noch 250 XP bis Level 6");
     }
 

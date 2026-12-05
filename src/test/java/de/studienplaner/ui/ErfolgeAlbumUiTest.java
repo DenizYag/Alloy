@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 15: das Erfolge-Album blättert in Seiten mit gleich großen Karten, filtert und kürzt keinen Text. Erfundene Zahlen. */
+/** Das Erfolge-Album blättert in Seiten mit gleich großen Karten, filtert und kürzt keinen Text. Erfundene Zahlen. */
 @Tag("ui")
 class ErfolgeAlbumUiTest {
 

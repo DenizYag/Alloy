@@ -78,7 +78,7 @@ public final class Studienverlauf {
      * haben dieselbe Lage wie das erste, gerade die andere (wie {@code Studiengang.semesterlage}).
      */
     public static Semesterlage lageErstesSemester(int fachsemester, LocalDate heute) {
-        return SemesterDatum.lage(1, fachsemester, heute); // P2: dieselbe Rechnung wie überall
+        return SemesterDatum.lage(1, fachsemester, heute); // Dieselbe Rechnung wie überall
     }
 
     /**

@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Runde 10 (Teil 9): Lesbarkeit im dunklen Design. Baut die Seite wie die App (Weltraum hinten, Leiste, Seite) bei 1280 × 820 und rechnet für
+ * Lesbarkeit im dunklen Design. Baut die Seite wie die App (Weltraum hinten, Leiste, Seite) bei 1280 × 820 und rechnet für
  * jeden sichtbaren Text den Kontrast (WCAG) zur tatsächlichen Fläche darunter: die Flächen der Eltern werden von außen nach innen gemischt
  * (Glas über dem Weltraum). Mindestens 4,5 : 1, große Schrift (ab 18 px oder fett ab 14 px) 3 : 1.
  */

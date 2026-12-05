@@ -33,7 +33,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Runde 15 (9): der Reiter „Karteikarten“ im Lern-Planer. Links die Karten (Filter je Modul), rechts das Formular (Modul, Vorder- und
+ * Der Reiter „Karteikarten“ im Lern-Planer. Links die Karten (Filter je Modul), rechts das Formular (Modul, Vorder- und
  * Rückseite). „Fällige lernen“ zeigt die heute fälligen Karten nacheinander: Frage, umdrehen, gewusst oder nicht gewusst (Leitner im
  * {@link KarteikartenService}). Beim Beenden zählt die Zeit als Lernzeit (Modul des Filters, sonst freie Lernzeit).
  */

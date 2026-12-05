@@ -36,7 +36,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** B6: Fenster "Materialplan" und der Link im Modul-Panel; nichts wird gekürzt, Speichern legt die Einträge an. Fester Tag 10.02.2027, erfundene Daten. */
+/** Fenster "Materialplan" und der Link im Modul-Panel; nichts wird gekürzt, Speichern legt die Einträge an. Fester Tag 10.02.2027, erfundene Daten. */
 @DataJpaTest
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({MaterialplanService.class, LernplanService.class, de.studienplaner.service.KalenderService.class, ModulService.class,
@@ -120,7 +120,7 @@ class MaterialplanUiTest {
 
         // Lauf Regeln-Anzeigen: Die Anzahl gilt je Runde; der Zeitraum des Formulars (heute bis in 14 Wochen, jede Woche) hat 15 Runden.
         assertThat(material.fortschritt(modul).orElseThrow().text()).isEqualTo("Folien 0 von 45, Skript 0 von 15, Blätter 0 von 30, Praktikum 0 von 30");
-        assertThat(kalenderRepository.findAll().stream().filter(e -> e.getArt() == KalenderArt.FOLIEN).count()).as("je Runde 3 Folien, 1 Skript, 2 Praktikum").isEqualTo(90);
+        assertThat(kalenderRepository.findAll().stream().filter(e -> e.getArt() == KalenderArt.FOLIEN).count()).as("je Folien, 1 Skript, 2 Praktikum").isEqualTo(90);
         assertThat(kalenderRepository.findAll().stream().filter(e -> e.getArt() == KalenderArt.UEBUNGSBLATT).count()).isEqualTo(30);
     }
 
@@ -161,7 +161,7 @@ class MaterialplanUiTest {
                 double fensterVorher = dialog.fensterFuerTest().getHeight();
                 assertThat(vorher).as("nicht mehr die feste Höhe mit leerer unterer Hälfte").isLessThan(760);
                 assertThat(vorher).as("der Inhalt hat ohne Scrollen Platz").isGreaterThanOrEqualTo(dialog.inhaltHoeheFuerTest());
-                // Runde 15: die Szene enthält jetzt die eigene Fensterleiste
+                // Die Szene enthält jetzt die eigene Fensterleiste
                 assertThat(vorher - FensterLeiste.HOEHE - dialog.inhaltHoeheFuerTest()).as("kaum Leerraum darunter").isLessThan(8);
 
                 for (int i = 0; i < 3; i++) {

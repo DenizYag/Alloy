@@ -24,7 +24,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** B4: Lernbilanz (erledigte von Soll-Einheiten, Rückstand): reine Rechnung und Service mit beweglicher Uhr; erfundene Daten. */
+/** Lernbilanz (erledigte von Soll-Einheiten, Rückstand): reine Rechnung und Service mit beweglicher Uhr; erfundene Daten. */
 @DataJpaTest
 @Import({LernplanService.class, KalenderService.class, KlausurService.class, ModulService.class, FehlversuchService.class,
         StudiengangService.class, EinstellungService.class, ModulbereichService.class, LernbilanzTest.Uhr.class})

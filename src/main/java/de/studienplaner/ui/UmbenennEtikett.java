@@ -14,7 +14,7 @@ import javafx.scene.layout.StackPane;
 import java.util.function.Consumer;
 
 /**
- * Runde 9 (D4): ein Name, den man direkt umbenennt, überall gleich (größte Ausgaben, Bündel). Ein Klick auf den Namen macht ihn zum
+ * Ein Name, den man direkt umbenennt, überall gleich (größte Ausgaben, Bündel). Ein Klick auf den Namen macht ihn zum
  * Eingabefeld; Enter oder ein Klick irgendwo anders im Fenster speichert, Esc bricht ab. Ein leerer Name heißt: zurück zum ursprünglichen
  * (das entscheidet, wer {@code speichern} bekommt; er erhält dann den leeren Text).
  */

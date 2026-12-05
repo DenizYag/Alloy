@@ -27,7 +27,7 @@ import javafx.stage.Window;
 import java.util.List;
 
 /**
- * Runde 8: Das Zahnrad rechts im Kopf „Auf einen Blick“ (Lifestyle › Übersicht). Hier legt der Nutzer fest, was für ihn gut ist: Schlaf von
+ * Das Zahnrad rechts im Kopf „Auf einen Blick“ (Lifestyle › Übersicht). Hier legt der Nutzer fest, was für ihn gut ist: Schlaf von
  * bis, Schritte am Tag, Richtung des Gewichts, Trainingstage je Woche, Sparquote. Karten und Sätze der Übersicht nutzen diese Grenzen
  * ({@link LifestyleKennzahlen.Grenzen}); prüfen und speichern tut {@link LifestyleService}.
  */
@@ -135,7 +135,7 @@ final class GrenzenFenster {
         Scene szene = new Scene(new StackPane(inhalt, Sprechblase.installieren()));
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
-        FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
+        FensterRahmen.einrichten(fenster); // Eigene Titelleiste statt der Windows-Leiste
         fenster.setTitle(Sprache.t("Auf einen Blick", "At a glance"));
         fenster.setOnCloseRequest(e -> {
             e.consume();
@@ -178,7 +178,7 @@ final class GrenzenFenster {
     }
 
     private void pruefen() {
-        // Runde 9 (B1): map(… orElse(null)) machte aus „kein Fehler“ ein leeres Optional und damit immer den Satz „Trag in jedes Feld …“
+        // Map(… orElse(null)) machte aus „kein Fehler“ ein leeres Optional und damit immer den Satz „Trag in jedes Feld …“
         java.util.Optional<Grenzen> g = gelesen();
         speichern.setFehler(g.isEmpty() ? Sprache.t("Trag in jedes Feld eine Zahl ein.", "Enter a number in every field.") : g.get().fehler().orElse(null));
     }

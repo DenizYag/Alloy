@@ -14,7 +14,7 @@ import java.time.ZoneId;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Phase 2 (Gruppe A): Menü-Daten des Beispielprofils (erfundene Daten); Erfolge und geschlossene Woche werden gemerkt. */
+/** Menü-Daten des Beispielprofils (erfundene Daten); Erfolge und geschlossene Woche werden gemerkt. */
 @DataJpaTest
 @Import({BeispielProfil.class, MotivationService.class, StatistikService.class, LebenService.class, MaterialplanService.class, NachholenService.class,
         LernplanService.class, KalenderService.class, JobService.class, ModulService.class, FehlversuchService.class, StudiengangService.class,
@@ -41,7 +41,7 @@ class MotivationServiceTest {
         MotivationService.MenueDaten erstes = dienst.menue(profil);
         assertThat(erstes.schritt().text()).isNotBlank();
         assertThat(erstes.serie()).isNotNull();
-        // Runde 15: Erfolge kommen mit dem Level aus profil() (vorher erfolge())
+        // Erfolge kommen mit dem Level aus profil (vorher erfolge)
         assertThat(dienst.profil(profil).erfolge()).isNotEmpty().noneMatch(Erfolge.Abzeichen::neu);
         // neu erreichte gibt es nur einmal
         MotivationService.MenueDaten zweites = dienst.menue(profil);
@@ -52,7 +52,7 @@ class MotivationServiceTest {
         assertThat(zweites.level()).isEqualTo(dienst.profil(profil).level());
     }
 
-    /** Runde 15: das Beispielprofil sammelt Erfolge aus mehreren Bereichen und steigt dadurch über Level 1. */
+    /** Das Beispielprofil sammelt Erfolge aus mehreren Bereichen und steigt dadurch über Level 1. */
     @Test
     void dasBeispielprofilHatErfolgeAusMehrerenBereichenUndEinLevel() {
         Long profil = beispiel.anlegen().profilId();

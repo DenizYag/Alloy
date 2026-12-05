@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Wishlist (Lifestyle › Finanzen, nach Vermögensaufbau). Runde 10 (Teil 5): man fügt nur einen Link ein; Name und Preis liest die App im
+ * Wishlist (Lifestyle › Finanzen, nach Vermögensaufbau). (Teil 5): man fügt nur einen Link ein; Name und Preis liest die App im
  * Hintergrund (täglich, {@link WunschService#abrufFaellige}). Links die Artikel (Name per Klick umbenennbar, Preis, ▲/▼ seit einer Woche, Stand
  * des Abrufs), rechts für den gewählten Artikel Verlauf, Tief/Schnitt/Hoch (erst mit genug Daten), Prognose und die Sparrate. Die Seite rechnet
  * nichts.
@@ -43,7 +43,7 @@ final class WishlistAnsicht extends BorderPane {
     final TextField link = new TextField();
     private final Formularbausteine.GrundKnopf hinzufuegen;
     private final Label zuletzt = Formularbausteine.grauerText("");
-    /** Runde 10 (Prüfung 22.11.): alle Preise jetzt neu lesen. */
+    /** alle Preise jetzt neu lesen. */
     final Button aktualisieren = new Button(Symbole.AKTUALISIEREN + Sprache.t(" Aktualisieren", " Refresh"));
     private Long gewaehlt;
 

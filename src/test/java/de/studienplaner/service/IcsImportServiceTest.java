@@ -270,7 +270,7 @@ class IcsImportServiceTest {
         }
     }
 
-    // ---------- Block C4: "Anwesenheitspflicht" (intern blockiert); nur die Beschriftung ist neu, das Verhalten bleibt ----------
+    // "Anwesenheitspflicht" (intern blockiert); nur die Beschriftung ist neu, das Verhalten bleibt ----------
 
     @Test
     void anwesenheitspflichtIstStandardAusUndWirdBeimUebernehmenGespeichert() {

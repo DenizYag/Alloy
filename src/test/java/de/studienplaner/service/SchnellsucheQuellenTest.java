@@ -12,7 +12,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** B4 (Runde 16): Karteikarten, Ziele, Bewerbungen, Wünsche und Verträge sind über Strg + K zu finden, solange ihr Bereich an ist. */
+/** Karteikarten, Ziele, Bewerbungen, Wünsche und Verträge sind über Strg + K zu finden, solange ihr Bereich an ist. */
 @DataJpaTest
 @Import({BeispielProfil.class, EffizienzService.class, ProduktivService.class, LebenService.class, MaterialplanService.class, NachholenService.class,
         LernplanService.class, KalenderService.class, JobService.class, ModulService.class, FehlversuchService.class, StudiengangService.class,

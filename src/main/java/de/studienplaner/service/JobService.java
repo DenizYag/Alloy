@@ -396,7 +396,7 @@ public class JobService {
 
     private final org.springframework.beans.factory.ObjectProvider<EinstellungService> einstellungen;
 
-    /** Runde 8: die Art der Beschäftigung aus den Stammdaten (für die Hinweise im Job-Formular); leer = nicht angegeben. */
+    /** Die Art der Beschäftigung aus den Stammdaten (für die Hinweise im Job-Formular); leer = nicht angegeben. */
     @Transactional(readOnly = true)
     public java.util.Optional<Stammdaten.Beschaeftigung> beschaeftigung(Long profilId) {
         EinstellungService e = einstellungen.getIfAvailable();
@@ -413,7 +413,7 @@ public class JobService {
     }
 
     /**
-     * Runde 9 (F1): Brutto eines Steuerjahres aus allen Job-Profilen ({@link JobBrutto}): vergangene Monate tatsächlich (Monatsstatistik des
+     * Brutto eines Steuerjahres aus allen Job-Profilen ({@link JobBrutto}): vergangene Monate tatsächlich (Monatsstatistik des
      * Jobs: Einsätze × Lohn bzw. Gehalt), künftige nach Soll bzw. Gehalt. Leer ohne Job-Profil.
      */
     @Transactional(readOnly = true)
@@ -423,7 +423,7 @@ public class JobService {
             return java.util.Optional.empty();
         }
         YearMonth jetzt = YearMonth.from(kalender.heute());
-        // P5: Jobs und Einsätze des Jahres einmal lesen (früher 12 × Jobs × alle Einsätze)
+        // Jobs und Einsätze des Jahres einmal lesen (früher 12 × Jobs × alle Einsätze)
         Map<Long, Job> nachId = jobsNachId(profilId);
         List<KalenderTermin> imJahr = kalender.arbeitTermine(profilId, LocalDate.of(jahr, 1, 1), LocalDate.of(jahr, 12, 31));
         List<JobBrutto.Job> jobs = new java.util.ArrayList<>();
@@ -435,7 +435,7 @@ public class JobService {
                 MonatsStatistik st = monatsStatistik(nachId, imMonat(imJahr, monat, filter), monat, filter);
                 ist.put(monat, st.gesamt()); // gesamt enthält Geplant, Fertig, Abgeschickt, Erhalten und offenes Gehalt
             }
-            // P1: Gehalt auch künftig aus der Monatsstatistik (ArbeitRechnung.gehaltImMonat: Art, Soll, anteilige Monate); im Feld
+            // Gehalt auch künftig aus der Monatsstatistik (ArbeitRechnung.gehaltImMonat: Art, Soll, anteilige Monate); im Feld
             // „monatsgehalt“ steht bei „nach Stunden“ der Stundenlohn
             boolean gehalt = j.getVerguetung() == Verguetung.GEHALT;
             jobs.add(new JobBrutto.Job(wirksamerBeginn(j), j.getBeschaeftigtBis(), gehalt ? null : j.getStundenlohn(), null,
@@ -444,14 +444,14 @@ public class JobService {
         return java.util.Optional.of(JobBrutto.jahr(jahr, jetzt, jobs));
     }
 
-    /** P1: die Monate des Jahres mit Beschäftigung in mindestens einem Job-Profil ({@link JobBrutto#monate}); 0 ohne. */
+    /** Die Monate des Jahres mit Beschäftigung in mindestens einem Job-Profil ({@link JobBrutto#monate}); 0 ohne. */
     @Transactional(readOnly = true)
     public int bruttoMonate(Long profilId, int jahr) {
         return JobBrutto.monate(jahr, jobRepository.findByStudiengangId(profilId).stream()
                 .map(j -> new JobBrutto.Job(wirksamerBeginn(j), j.getBeschaeftigtBis(), null, null, null, null, Map.of())).toList());
     }
 
-    /** Runde 9 (F2): Hinweise nach den tatsächlichen Stunden als Werkstudent (Vorlesungszeit, 26-Wochen-Regel); leer, wenn nicht Werkstudent. */
+    /** Hinweise nach den tatsächlichen Stunden als Werkstudent (Vorlesungszeit, 26-Wochen-Regel); leer, wenn nicht Werkstudent. */
     @Transactional(readOnly = true)
     public List<String> werkstudentHinweise(Long profilId) {
         if (beschaeftigung(profilId).orElse(null) != Stammdaten.Beschaeftigung.WERKSTUDENT) {
@@ -475,7 +475,7 @@ public class JobService {
                 .toList();
     }
 
-    /** Runde 13c (P5): nur Nummer, Name und Vergütung der Job-Profile, mit einer Abfrage (die Finanzseite braucht keine Statistik je Job). */
+    /** Nur Nummer, Name und Vergütung der Job-Profile, mit einer Abfrage (die Finanzseite braucht keine Statistik je Job). */
     public record JobName(Long id, String name, Verguetung verguetung) { }
 
     @Transactional(readOnly = true)
@@ -579,7 +579,7 @@ public class JobService {
             if (e.zeitVon() == null || e.zeitBis() == null) {
                 throw new IllegalArgumentException(Sprache.t("Gib Beginn und Ende der festen Zeiten an.", "Enter the start and end of the fixed times."));
             }
-            if (ArbeitRechnung.minuten(e.zeitVon(), e.zeitBis()) == 0) { // P7: Ende vor Beginn ist eine Nachtschicht, nur gleich ist ungültig
+            if (ArbeitRechnung.minuten(e.zeitVon(), e.zeitBis()) == 0) { // Ende vor Beginn ist eine Nachtschicht, nur gleich ist ungültig
                 throw new IllegalArgumentException(ArbeitRechnung.ENDE_GLEICH_BEGINN);
             }
         }
@@ -1123,8 +1123,8 @@ public class JobService {
     }
 
     /**
-     * Runde 13b: die offenen Einsätze eines Lohn-Job-Profils bis zu einem Tag ({@link StatusRegeln#wartetAufGeld}: Fertig oder Abgeschickt, nie
-     * Geplant; Runde 13c), nur in der Beschäftigung und mit Verdienst über 0,
+     * Die offenen Einsätze eines Lohn-Job-Profils bis zu einem Tag ({@link StatusRegeln#wartetAufGeld}: Fertig oder Abgeschickt, nie
+     * Geplant;), nur in der Beschäftigung und mit Verdienst über 0,
      * älteste zuerst. Gehalt-Job-Profile haben keine offenen Einsätze (dort zählt der Monat).
      * shortcut: nur die letzten {@link #GEHALT_RUECKBLICK_MONATE} Monate vor dem Tag; ältere Posten bei Bedarf über das Statusmenü.
      */
@@ -1719,7 +1719,7 @@ public class JobService {
     }
 
     /**
-     * Runde 13b: Setzt das Gehalt eines Monats auf Erhalten mit {@code am} als „Erhalten am“ (über {@link #monatsStatusMitDatenSetzen}), wenn
+     * Setzt das Gehalt eines Monats auf Erhalten mit {@code am} als „Erhalten am“ (über {@link #monatsStatusMitDatenSetzen}), wenn
      * das erlaubt ist ({@link #monatPruefen}) und der Monat noch nicht Erhalten ist; sonst bleibt alles. @return ob gesetzt wurde
      */
     public boolean gehaltErhaltenAm(Long jobId, YearMonth monat, LocalDate am) {

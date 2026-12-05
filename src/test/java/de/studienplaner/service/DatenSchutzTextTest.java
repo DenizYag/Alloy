@@ -9,7 +9,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Der geöffnete Ordner aus der URL, die Warntexte mit Pfad und die bleibende Meldung (A4v-4). Nur @TempDir, keine echte Datei. */
+/** Der geöffnete Ordner aus der URL, die Warntexte mit Pfad und die bleibende Meldung. Nur @TempDir, keine echte Datei. */
 class DatenSchutzTextTest {
 
     @TempDir

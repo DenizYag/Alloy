@@ -93,7 +93,7 @@ public class ErsteSchritte {
         return zeilen(profilId).stream().allMatch(Zeile::erledigt);
     }
 
-    /** Runde 15b: so viele offene Schritte zeigt das Menü höchstens (der Rest folgt, wenn diese erledigt sind). */
+    /** So viele offene Schritte zeigt das Menü höchstens (der Rest folgt, wenn diese erledigt sind). */
     public static final int ANGEZEIGT = 3;
 
     /** Rein: die ersten {@code max} offenen Zeilen in der Reihenfolge der Liste; Erledigtes fällt weg. */

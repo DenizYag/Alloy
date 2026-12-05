@@ -18,7 +18,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** B1 C: Angebot und Wiederherstellung aus dem SQL-Export. Nur @TempDir und erfundene Zeilen (kleine Tabellen mit den drei gezählten Namen). */
+/** Angebot und Wiederherstellung aus dem SQL-Export. Nur @TempDir und erfundene Zeilen (kleine Tabellen mit den drei gezählten Namen). */
 class DatenWiederherstellungTest {
 
     private static final LocalDateTime JETZT = LocalDateTime.of(2026, 11, 9, 21, 0, 0);

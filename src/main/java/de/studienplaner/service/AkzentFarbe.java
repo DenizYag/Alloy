@@ -1,7 +1,7 @@
 package de.studienplaner.service;
 
 /**
- * Runde 15d: die wählbaren Akzentfarben (Türkis = Standard). Reine Logik: Speicherwert ↔ Farbe und Name der Style-Klasse;
+ * Die wählbaren Akzentfarben (Türkis = Standard). Reine Logik: Speicherwert ↔ Farbe und Name der Style-Klasse;
  * die Farbwerte stehen nur in studienplaner.css (.root.akzent-&lt;name&gt;).
  */
 public enum AkzentFarbe {

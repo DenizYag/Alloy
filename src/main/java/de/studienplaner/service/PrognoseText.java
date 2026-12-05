@@ -140,7 +140,7 @@ public final class PrognoseText {
     public static final String ZIEL_FRAGE = Sprache.t("Welche Gesamtnote möchtest du am Ende erreichen?", "Which overall grade do you want to end up with?");
     public static final String ZIEL_PLATZHALTER = Sprache.t("Wähle eine Zielnote", "Choose a target grade");
     public static final String ZIEL_TIPP = Sprache.t("Die Rechnung gilt für die angelegten Module.", "The calculation covers the modules you have set up.");
-    /** Runde 15: Hinweis im Reiter Zielnote, wo der Bedarf je Modul steht. */
+    /** Hinweis im Reiter Zielnote, wo der Bedarf je Modul steht. */
     public static final String ZIEL_JE_MODUL = Sprache.t("Was du je Modul brauchst, steht bei Module rechts.", "What you need per module is shown under Modules on the right.");
 
     /** Die Antwort des Zielrechners: ein Satz, die Antwort zuerst, mit Zeichen (✓ sicher, ✕ nicht erreichbar). */
@@ -193,7 +193,7 @@ public final class PrognoseText {
                 : "Beispiel: Mit einer " + stufe(ziel.naechsteStufe()) + " in allen restlichen Modulen schaffst du das.";
     }
 
-    // ---------- Runde 14 (B8): Notenbedarf im Modul-Panel ----------
+    // Notenbedarf im Modul-Panel ----------
 
     public static final String NOTENBEDARF_TIPP = Sprache.t("Aus dem Zielrechner der Prognose: Angenommen, alle offenen Module bekommen dieselbe Note. "
             + "Die Zielnote wählst du in der Prognose.",

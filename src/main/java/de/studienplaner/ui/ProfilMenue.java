@@ -102,11 +102,11 @@ public class ProfilMenue extends StackPane {
     }
 
     /**
-     * Phase 2 (A1, A4): die Zeile „Nächster Schritt“ unter der Begrüßung. Runde 15: Level und Lern-Serie stehen als eigene Badges oben
+     * Die Zeile „Nächster Schritt“ unter der Begrüßung. Level und Lern-Serie stehen als eigene Badges oben
      * rechts im Kopf (früher stand die Serie neben dem Balken und drückte die Studienzeile zusammen).
      *
      * @param hin        was ein Klick auf den Schritt tut; null = nichts zu tun (nur Text)
-     * @param serie      Text der Lern-Serie; null = keine Anzeige (das Level-Badge steht seit Runde 15d in der Navigationsleiste)
+     * @param serie Text der Lern-Serie; null = keine Anzeige
      */
     public record Motivation(String schritt, Runnable hin, String serie, String serieTooltip) {
     }
@@ -114,7 +114,7 @@ public class ProfilMenue extends StackPane {
     /** Wie oben mit nächstem Schritt und Lern-Serie (null = ohne). */
     public ProfilMenue(Studiengang studiengang, int erreichteCp, java.util.function.Function<Navigationsziel, Runnable> aktion,
                        WeisheitText.Zitat weisheit, Node infoBox, Motivation motivation) {
-        getStyleClass().add("menue-seite"); // Runde 10: Farben nur in der CSS
+        getStyleClass().add("menue-seite"); // Farben nur in der CSS
         // Unten die Inhalte (Kopf und Raster), darüber eine eigene Schicht nur für das Zitat: So liegt seine Mitte
         // in der Mitte des ganzen Fensters, unabhängig von Begrüßung und Box, und nichts verschiebt sich.
         VBox inhalt = new VBox(24);
@@ -125,19 +125,19 @@ public class ProfilMenue extends StackPane {
         String nutzerName = studiengang.getNutzerName();
         Label begruessung = new Label(nutzerName == null ? Sprache.t("Willkommen!", "Welcome!") : Sprache.t("Hallo ", "Hello ") + nutzerName + "!");
         begruessung.getStyleClass().add("menue-hallo");
-        // Runde 9: ohne Studium kein LP-Fortschritt, sondern der Zustand in Klartext
-        // Runde 10 (Prüfung 26.11.): Ist der Bereich Studium aus (nur Lifestyle), sagt das Menü nichts über ein fehlendes Studium.
+        // Ohne Studium kein LP-Fortschritt, sondern der Zustand in Klartext
+        // Ist der Bereich Studium aus (nur Lifestyle), sagt das Menü nichts über ein fehlendes Studium.
         Label info = new Label(!studiengang.isStudiumAngelegt() ? (AppBereiche.an(AppBereiche.STUDIUM) ? ProfilText.STUDIUM_FEHLT : "")
                 : studiengang.getAbschluss().getKuerzel() + " " + studiengang.getName() + " · "
                 + semesterMitLage(studiengang) + " · " + Leistungseinheit.name() + " " + erreichteCp + Sprache.t(" von ", " of ") + studiengang.getGesamtCp());
         info.getStyleClass().add("menue-info");
         begruessung.setWrapText(true);
         info.setWrapText(true);
-        // Runde 15: Texte im Kopf brechen um, statt mit „…“ gekürzt zu werden (die Höhe folgt dem Text)
+        // Texte im Kopf brechen um, statt mit „…“ gekürzt zu werden (die Höhe folgt dem Text)
         begruessung.setMinHeight(Region.USE_PREF_SIZE);
         info.setMinHeight(Region.USE_PREF_SIZE);
         VBox kopfLinks = new VBox(6, begruessung);
-        // Runde 15b: ein offener Schritt (Frist, Überfälliges, Offenes) steht als auffällige Karte unter dem Kopf; „Alles erledigt“ bleibt ein ruhiger Satz
+        // Ein offener Schritt (Frist, Überfälliges, Offenes) steht als auffällige Karte unter dem Kopf; „Alles erledigt“ bleibt ein ruhiger Satz
         boolean mitKarte = motivation != null && motivation.hin() != null;
         Region schritt = motivation == null || mitKarte ? null : schrittZeile(motivation);
         schrittKarte = mitKarte ? BereichsUebersicht.schrittKarte(motivation.schritt(), motivation.hin()) : null;
@@ -153,7 +153,7 @@ public class ProfilMenue extends StackPane {
         } else if (!info.getText().isEmpty()) {
             kopfLinks.getChildren().add(info);
         }
-        // Runde 15: Level und Lern-Serie als Badges oben rechts (über der Box „Heute“), nie gekürzt
+        // Level und Lern-Serie als Badges oben rechts (über der Box „Heute“), nie gekürzt
         HBox abzeichen = new HBox(8);
         abzeichen.setAlignment(Pos.TOP_RIGHT);
         abzeichen.setMinWidth(Region.USE_PREF_SIZE);
@@ -279,7 +279,7 @@ public class ProfilMenue extends StackPane {
     }
 
     /**
-     * Die Checkliste „Erste Schritte“ unter dem Kopf (Runde 15). Ist nichts zu tun (alles erledigt oder leer), steht keine da; ein
+     * Die Checkliste „Erste Schritte“ unter dem Kopf. Ist nichts zu tun (alles erledigt oder leer), steht keine da; ein
      * zweiter Aufruf ersetzt die erste.
      *
      * @param aktion was ein Klick auf einen offenen Punkt tut (die Seite öffnen), wie bei den Kacheln
@@ -292,7 +292,7 @@ public class ProfilMenue extends StackPane {
         if (zeilen.isEmpty() || zeilen.stream().allMatch(ErsteSchritte.Zeile::erledigt)) {
             return;
         }
-        // Runde 15b: Titel, Fortschritt als Badge und nur die nächsten offenen Schritte als klickbare Chips (Erledigtes bleibt weg)
+        // Titel, Fortschritt als Badge und nur die nächsten offenen Schritte als klickbare Chips (Erledigtes bleibt weg)
         int erledigt = (int) zeilen.stream().filter(ErsteSchritte.Zeile::erledigt).count();
         javafx.scene.layout.FlowPane reihe = new javafx.scene.layout.FlowPane(12, 6);
         reihe.setAlignment(Pos.CENTER_LEFT);
@@ -313,22 +313,22 @@ public class ProfilMenue extends StackPane {
         inhalt.getChildren().add(schrittKarte == null ? 1 : 2, reihe); // nach Kopf und Karte, vor den Kacheln
     }
 
-    /** Phase 2 (A4): der nächste Schritt als Link (mit Ziel) oder als ruhiger Text („Alles erledigt“). */
+    /** Der nächste Schritt als Link (mit Ziel) oder als ruhiger Text („Alles erledigt“). */
     private static Region schrittZeile(Motivation m) {
         Label zeile = new Label(m.schritt());
         zeile.getStyleClass().add("menue-schritt");
         zeile.setWrapText(true);
-        zeile.setMinHeight(Region.USE_PREF_SIZE); // Runde 15: umbrechen statt kürzen
+        zeile.setMinHeight(Region.USE_PREF_SIZE); // Umbrechen statt kürzen
         zeile.setTooltip(TooltipFabrik.neu(de.studienplaner.service.MotivationText.SCHRITT_TOOLTIP));
         return zeile;
     }
 
-    /** Runde 15: die CSS-Klasse des Level-Aussehens (wechselt alle 5 Level). */
+    /** Die CSS-Klasse des Level-Aussehens (wechselt alle 5 Level). */
     static String levelStil(de.studienplaner.service.AccountLevel.Stand s) {
         return "level-aussehen-" + s.aussehen();
     }
 
-    /** Runde 15: eine kompakte Pille (Level oder Lern-Serie) mit Erklärung im Tooltip; volle Breite, nie gekürzt. */
+    /** Eine kompakte Pille (Level oder Lern-Serie) mit Erklärung im Tooltip; volle Breite, nie gekürzt. */
     static Label badge(String text, String tooltip, String klasse, String stil) {
         Label badge = new Label(text);
         badge.getStyleClass().addAll("badge-pille", klasse);
@@ -382,7 +382,7 @@ public class ProfilMenue extends StackPane {
             SVGPath piktogramm = new SVGPath();
             piktogramm.setContent(icon);
             piktogramm.setFill(Color.TRANSPARENT);
-            piktogramm.setStroke(Tokenfarbe.von("-token-aktiv-text")); // Runde 10: Akzent auf dunkel
+            piktogramm.setStroke(Tokenfarbe.von("-token-aktiv-text")); // Akzent auf dunkel
             piktogramm.setStrokeWidth(1.8);
             // 24 x 24 -> ca. 28 px
             piktogramm.setScaleX(28.0 / 24);
@@ -396,7 +396,7 @@ public class ProfilMenue extends StackPane {
             Label name = new Label(titel);
             name.getStyleClass().add("kachel-name");
             name.setMinWidth(Region.USE_PREF_SIZE);
-            // Symbol neben dem Titel: so sind die Kacheln niedrig genug für fünf Zeilen (Runde 15: 14 Kacheln) und das Menü scrollt nicht doppelt
+            // Symbol neben dem Titel: so sind die Kacheln niedrig genug für fünf Zeilen (14 Kacheln) und das Menü scrollt nicht doppelt
             HBox titelZeile = new HBox(10, symbolPlatz, name);
             titelZeile.setAlignment(Pos.CENTER_LEFT);
             Label text = new Label(beschreibung);

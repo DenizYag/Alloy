@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
  * als Text, beim Import nie der Rohtext des Leistungskontos oder des Modulhandbuchs.
  */
 @Entity
-@Table(name = "entwurf", indexes = @Index(name = "ix_entwurf_profil", columnList = "studiengang_id")) // P5: jede Seite liest nach Profil
+@Table(name = "entwurf", indexes = @Index(name = "ix_entwurf_profil", columnList = "studiengang_id")) // Jede Seite liest nach Profil
 public class Entwurf {
 
     @Id

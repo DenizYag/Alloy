@@ -46,7 +46,7 @@ import java.util.function.Supplier;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Rundlauf mit dem Beispielprofil (Nachbesserung 4, Q10): jede Seite der App wird mit seinen Daten bei 1280 x 820 aufgebaut und gerendert, ohne Ausnahme und
+ * Rundlauf mit dem Beispielprofil: jede Seite der App wird mit seinen Daten bei 1280 x 820 aufgebaut und gerendert, ohne Ausnahme und
  * ohne abgeschnittenen Text; danach löschen und zweimal anlegen. Erfundene Daten, feste Uhr (12.11.2026).
  */
 @DataJpaTest
@@ -148,7 +148,7 @@ class BeispielProfilRundlaufTest {
     }
 
     /**
-     * Runde 15: Zielnote 2,3 in Prognose › Zielnote wählen, dann steht bei JEDEM offenen benoteten Modul rechts im Panel der Notenbedarf
+     * Zielnote 2,3 in Prognose › Zielnote wählen, dann steht bei JEDEM offenen benoteten Modul rechts im Panel der Notenbedarf
      * (der Weg wie in der App: Prognose-Seite, dann Module mit dem Notenbedarf aus dem Dienst).
      */
     @Test
@@ -203,7 +203,7 @@ class BeispielProfilRundlaufTest {
         return texte;
     }
 
-    /** Alle Seiten der App mit dem Beispielprofil (Rundlauf und Runde 10: Lesbarkeit). */
+    /** Alle Seiten der App mit dem Beispielprofil (Rundlauf und Lesbarkeit). */
     private Map<String, Supplier<Node>> seiten(Studiengang p, Long id) {
         Map<String, Supplier<Node>> seiten = new LinkedHashMap<>();
         seiten.put("Menü", () -> new ProfilMenue(p, 12, () -> { }, () -> { }, () -> { }, () -> { }, () -> { }, () -> { }, () -> { },
@@ -224,7 +224,7 @@ class BeispielProfilRundlaufTest {
         return seiten;
     }
 
-    /** Runde 10 (Teil 9): im dunklen Design ist jeder sichtbare Text jeder Seite lesbar (Kontrast nach WCAG zur Fläche darunter). */
+    /** Im dunklen Design ist jeder sichtbare Text jeder Seite lesbar (Kontrast nach WCAG zur Fläche darunter). */
     @Test
     void jedeSeiteIstImDunklenDesignLesbar() throws Exception {
         BeispielProfil.Ergebnis ergebnis = beispiel.anlegen();

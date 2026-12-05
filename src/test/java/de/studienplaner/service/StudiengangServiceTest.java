@@ -27,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 @DataJpaTest
 @Import({StudiengangService.class, ModulbereichService.class, FehlversuchService.class, ModulService.class,
-        WinterUhr.class}) // P2: Lage folgt dem Datum
+        WinterUhr.class}) // Lage folgt dem Datum
 class StudiengangServiceTest {
 
     @Autowired
@@ -189,7 +189,7 @@ class StudiengangServiceTest {
                 .hasMessageContaining("wurde nicht gefunden");
     }
 
-    // ---------- Lage des 1. Fachsemesters (P1) ----------
+    // Lage des 1. Fachsemesters ----------
 
     @Test
     void ersteSemesterLageWirdBeimAnlegenUndAendernGespeichert() {
@@ -220,7 +220,7 @@ class StudiengangServiceTest {
                 .hasMessage(meldung);
     }
 
-    // ---------- Lage ändern bei vorhandenen Versuchen (P2) ----------
+    // Lage ändern bei vorhandenen Versuchen ----------
 
     /** Hilfsmethode: Lage des Standardprofils ändern, alle anderen Werte bleiben gleich. */
     private void lageAendern(Long id, Semesterlage neueLage) {
@@ -353,8 +353,8 @@ class StudiengangServiceTest {
         assertThat(geladen.getRegelstudienzeit()).isEqualTo(4);
         assertThat(geladen.getErreichteCp()).isEqualTo(30);
         assertThat(geladen.getErlaubteVersuche()).isEqualTo(3);
-        // Runde 13 (P2): ohne Studienbeginn folgt die Lage des 1. Semesters dem Datum (WinterUhr: S3 im WiSe → S1 WiSe),
-        // sonst meldet semesterHinweis fälschlich ein neues Semester (P2StudiumTest.keinHinweisNachKorrekturImSelbenHalbjahr)
+        // Ohne Studienbeginn folgt die Lage des 1. Semesters dem Datum (WinterUhr: S3 im WiSe → S1 WiSe),
+        // sonst meldet semesterHinweis fälschlich ein neues Semester (StudiumKorrektheitTest.keinHinweisNachKorrekturImSelbenHalbjahr)
         assertThat(geladen.getErsteSemesterLage()).isEqualTo(Semesterlage.WINTER);
         assertThat(geladen.getNutzerName()).isEqualTo("Testnutzer");
     }

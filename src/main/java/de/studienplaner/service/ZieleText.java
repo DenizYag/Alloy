@@ -9,7 +9,7 @@ import java.time.format.TextStyle;
 import java.time.temporal.ChronoUnit;
 import java.util.Set;
 
-/** Runde 15: alle Texte des Bereichs Ziele und Gewohnheiten. Texte mit Zahlen sind Methoden. */
+/** Alle Texte des Bereichs Ziele und Gewohnheiten. Texte mit Zahlen sind Methoden. */
 public final class ZieleText {
 
     private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern(Sprache.englisch() ? "MM/dd/yyyy" : "dd.MM.yyyy");
@@ -293,7 +293,7 @@ public final class ZieleText {
     public static final String NEUER_EINTRAG = Sprache.t("Neuer Eintrag", "New entry");
     public static final String ACHSE_LEISTUNG = Sprache.t("Leistung", "Performance");
     public static final String ACHSE_DATUM = Sprache.t("Datum", "Date");
-    /** Runde 15c: Reiter-Text der Ziele-Seite (der Bereich heißt weiter „Ziele“). */
+    /** Reiter-Text der Ziele-Seite (der Bereich heißt weiter „Ziele“). */
     public static final String REITER_GOALS = "Goals";
     public static final String REITER_JAHR = Sprache.t("Dein Jahr", "Your year");
 

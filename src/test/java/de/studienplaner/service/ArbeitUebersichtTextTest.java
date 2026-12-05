@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class ArbeitUebersichtTextTest {
 
-    // Runde 15d: Kachel-Texte (einsaetze, jobs, bewerbungen) entfernt, weil die Übersicht sie nicht mehr zeigt
+    // Kachel-Texte (einsaetze, jobs, bewerbungen) entfernt, weil die Übersicht sie nicht mehr zeigt
     @Test
     void textMitZahlen() {
         assertThat(ArbeitUebersichtText.verdienstAenderung(50)).startsWith("▲ ").endsWith(" zum Vormonat");

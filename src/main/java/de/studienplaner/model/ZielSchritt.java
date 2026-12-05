@@ -8,7 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
-/** Runde 15: ein Teilschritt (Meilenstein) eines {@link Ziel}s, zum Abhaken; Reihenfolge über {@code position}. */
+/** Ein Teilschritt (Meilenstein) eines {@link Ziel}s, zum Abhaken; Reihenfolge über {@code position}. */
 @Entity
 @Table(name = "ziel_schritt", indexes = {@Index(name = "ix_ziel_schritt_profil", columnList = "studiengang_id"),
         @Index(name = "ix_ziel_schritt_ziel", columnList = "ziel_id")})

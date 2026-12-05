@@ -108,7 +108,7 @@ class MeldungBox extends VBox {
 
     /** Wie bei einem Label: Rot ergibt FEHLER, Orange WARNUNG, alles andere (z. B. Grün) HINWEIS. */
     void setTextFill(Color farbe) {
-        // Runde 10: auch die Token-Farben (-token-fehler, -token-hinweis, -konto-plus) bedeuten Fehler, Warnung und Erfolg
+        // Auch die Token-Farben (-token-fehler, -token-hinweis, -konto-plus) bedeuten Fehler, Warnung und Erfolg
         Typ neu = Color.RED.equals(farbe) || Tokenfarbe.von("-token-fehler").equals(farbe) ? Typ.FEHLER
                 : Color.ORANGE.equals(farbe) || Color.DARKORANGE.equals(farbe) || Tokenfarbe.von("-token-hinweis").equals(farbe) ? Typ.WARNUNG
                 : Color.GREEN.equals(farbe) || Tokenfarbe.von("-konto-plus").equals(farbe) ? Typ.ERFOLG : Typ.HINWEIS;

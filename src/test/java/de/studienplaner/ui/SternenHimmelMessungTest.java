@@ -14,7 +14,7 @@ import static de.studienplaner.ui.ImportAblaufTest.imFx;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Runde 11 (offen aus Runde 10): CPU-Last des Sternenhimmels im Leerlauf. Ein echtes Fenster in voller Größe, aber weit außerhalb des
+ * CPU-Last des Sternenhimmels im Leerlauf. Ein echtes Fenster in voller Größe, aber weit außerhalb des
  * Bildschirms (der Takt läuft nur in einem gezeigten Fenster und nicht in der Testruhe). Gemessen werden je 10 s ohne und mit Sternen.
  */
 @Tag("ui")

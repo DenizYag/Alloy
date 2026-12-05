@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Runde 15b: die Bereichs-Übersicht einer Gruppe der Leiste (Studium, Planung, Arbeit), eine Komponente für alle: oben der nächste
+ * Die Bereichs-Übersicht einer Gruppe der Leiste (Studium, Planung, Arbeit), eine Komponente für alle: oben der nächste
  * Schritt, wenn er zur Gruppe gehört (auffällige Karte), darunter je sichtbare Seite der Gruppe eine Kachel mit einem Satz. Lifestyle
  * hat mit {@link LifestyleUebersicht} seine eigene, weil dort Importe und Werte stehen. Die Seite zeigt nur an; was eine Seite ist
  * und was sichtbar ist, sagt das Bereich-Register.
@@ -44,7 +44,7 @@ final class BereichsUebersicht extends VBox {
     }
 
     /**
-     * Runde 15d: Übersicht mit „Auf einen Blick“ (Hinweis-Karten) und „Deine Werte“ (Werte-Kacheln) wie die Lifestyle-Übersicht, statt
+     * Übersicht mit „Auf einen Blick“ (Hinweis-Karten) und „Deine Werte“ (Werte-Kacheln) wie die Lifestyle-Übersicht, statt
      * einer Kachel je Seite. Karten und Hinweise zu nicht sichtbaren Seiten fallen weg. Ohne Werte (null): eine Kachel je Seite.
      */
     BereichsUebersicht(NavigationsGruppe gruppe, NaechsterSchritt.Schritt schritt, Consumer<Navigationsziel> oeffnen,
@@ -52,7 +52,7 @@ final class BereichsUebersicht extends VBox {
         this(gruppe, schritt, oeffnen, blick, werte, List.of());
     }
 
-    /** Runde 16: zusätzlich ein Verlauf (kleine Balken je Monat, schon gerechnet); leer = kein Abschnitt. */
+    /** Zusätzlich ein Verlauf (kleine Balken je Monat, schon gerechnet); leer = kein Abschnitt. */
     BereichsUebersicht(NavigationsGruppe gruppe, NaechsterSchritt.Schritt schritt, Consumer<Navigationsziel> oeffnen,
                        List<LifestyleKennzahlen.Hinweis> blick, List<LifestyleKennzahlen.Karte> werte,
                        List<BereichKennzahlen.VerlaufBalken> verlauf) {
@@ -97,7 +97,7 @@ final class BereichsUebersicht extends VBox {
         }
     }
 
-    /** Runde 17: feste Raster, alle Spalten gleich breit (Prozent), jede Karte füllt die Höhe ihrer Zeile. */
+    /** Feste Raster, alle Spalten gleich breit (Prozent), jede Karte füllt die Höhe ihrer Zeile. */
     static final int BLICK_SPALTEN = 3;
     static final int WERTE_SPALTEN = 4;
     private static final double ABSTAND = 12;

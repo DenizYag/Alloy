@@ -12,7 +12,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** B6 und B5/B3: reine Rechnung der Materialtermine und der Verteiler-Regeln für einzelne Einheiten; ohne Spring und JavaFX. */
+/** Reine Rechnung der Materialtermine und der Verteiler-Regeln für einzelne Einheiten; ohne Spring und JavaFX. */
 class MaterialtermineTest {
 
     private static final LocalDate MONTAG = LocalDate.of(2027, 2, 1);

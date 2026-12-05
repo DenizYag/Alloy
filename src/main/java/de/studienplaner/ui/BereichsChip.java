@@ -61,7 +61,7 @@ final class BereichsChip {
 
     /**
      * Wie oben; mit {@code umbrechen} bricht ein langer Name im Chip um (die Zeile wird höher), statt gekürzt zu werden: für die wachsende Spalte "Bereich" im
-     * Klausur-Planer (Nachbesserung 6), deren Breite mindestens {@link #wortBreite} ist.
+     * Klausur-Planer, deren Breite mindestens {@link #wortBreite} ist.
      */
     static <S> TableColumn<S, S> spalte(String titel, Function<S, String> name, Function<S, String> farbe, boolean umbrechen) {
         TableColumn<S, S> spalte = Formularbausteine.spalte(titel, zeile -> zeile);

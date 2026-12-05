@@ -6,7 +6,7 @@ import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 15 (9): Leitner-System mit 5 Fächern und den Abständen 1, 2, 4, 8, 16 Tage. */
+/** Leitner-System mit 5 Fächern und den Abständen 1, 2, 4, 8, 16 Tage. */
 class LeitnerTest {
 
     private static final LocalDate HEUTE = LocalDate.of(2026, 11, 29);

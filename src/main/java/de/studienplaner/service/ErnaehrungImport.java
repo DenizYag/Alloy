@@ -34,7 +34,7 @@ public final class ErnaehrungImport {
             if (datum < 0 || kcal < 0) {
                 continue;
             }
-            double kj = kopf.get(kcal).contains("kj") ? 4.184 : 1; // P1: „Energie (kJ)“ sind Kilojoule, 1 kcal = 4,184 kJ
+            double kj = kopf.get(kcal).contains("kj") ? 4.184 : 1; // „Energie (kJ)“ sind Kilojoule, 1 kcal = 4,184 kJ
             int name = spalte(kopf, "meal", "mahlzeit", "food", "lebensmittel", "name");
             int eiweiss = spalte(kopf, "protein", "eiweiß", "eiweiss");
             int kh = spalte(kopf, "carbohydrates", "kohlenhydrate", "carbs");

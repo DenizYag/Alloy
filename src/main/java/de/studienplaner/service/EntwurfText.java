@@ -10,7 +10,7 @@ public final class EntwurfText {
 
     // Beim Verlassen eines Ablaufs mit Änderungen
     public static final String ZWISCHEN_TITEL = Sprache.t("Zwischenspeichern?", "Save as draft?");
-    public static final String ZWISCHEN_TEXT = Sprache.t("Dann machst du später hier weiter.", "Then you can pick up here later."); // Runde 13c: Antwort zuerst, kurz
+    public static final String ZWISCHEN_TEXT = Sprache.t("Dann machst du später hier weiter.", "Then you can pick up here later."); // Antwort zuerst, kurz
     public static final String ZWISCHENSPEICHERN = Sprache.t("Zwischenspeichern", "Save draft");
     public static final String NICHT_SPEICHERN = Sprache.t("Nicht speichern", "Don't save");
     public static final String ZURUECK = Sprache.t("Zurück", "Back");
@@ -39,7 +39,7 @@ public final class EntwurfText {
     public static final String LOESCHEN_JA = Sprache.t("Löschen", "Delete");
     public static final String GELOESCHT = Sprache.t("Der Entwurf wurde gelöscht.", "The draft was deleted.");
 
-    /** Runde 13c: die Frage ist der Titel. */
+    /** Die Frage ist der Titel. */
     public static String loeschenTitel(String name) {
         return Sprache.englisch() ? "Delete draft “" + name + "”?" : "Entwurf „" + name + "“ löschen?";
     }

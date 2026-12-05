@@ -40,7 +40,7 @@ import java.util.Set;
 import static de.studienplaner.ui.ImportAblaufTest.imFx;
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Phase 2 (Gruppe C): Schnellsuche, Schnellerfassung und Monatsabschluss über die Einstiege der Oberfläche, mit dem Beispielprofil (heute 2.11.2026). */
+/** Schnellsuche, Schnellerfassung und Monatsabschluss über die Einstiege der Oberfläche, mit dem Beispielprofil (heute 2.11.2026). */
 @DataJpaTest
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({BeispielProfil.class, EffizienzService.class, ProduktivService.class, LebenService.class, MaterialplanService.class, NachholenService.class,

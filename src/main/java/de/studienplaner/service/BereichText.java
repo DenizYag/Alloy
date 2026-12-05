@@ -15,14 +15,14 @@ public final class BereichText {
     public static final String KALENDER = Sprache.t("Termine, Aufgaben und Fristen.", "Events, tasks and deadlines.");
     public static final String LERNEN = Sprache.t("Lern-Planer, Materialplan, Nachholen und Lernfortschritt.", "Study planner, material plan, catch-up and study progress.");
     public static final String ARBEIT = Sprache.t("Jobs, Einsätze, Stundenkonto und PDF-Export.", "Jobs, shifts, hour balance and PDF export.");
-    /** Runde 10: Planung = früher Lernen und Produktivität. */
+    /** Planung = früher Lernen und Produktivität. */
     public static final String PLANUNG = Sprache.t("To-dos, Notizen, Lern-Planer und Lern-Timer.", "To-dos, notes, study planner and study timer.");
     public static final String LEBEN = Sprache.t("Sport, Gewicht, Schlaf und Finanzen.", "Sport, weight, sleep and finances.");
 
     private BereichText() {
     }
 
-    /** Runde 15b: der eine Satz auf der Kachel einer Seite in der Bereichs-Übersicht (die Zeile der Menü-Kachel, sonst ein eigener Satz). */
+    /** Der eine Satz auf der Kachel einer Seite in der Bereichs-Übersicht (die Zeile der Menü-Kachel, sonst ein eigener Satz). */
     public static String uebersichtSatz(Navigationsziel ziel) {
         return AppBereiche.kacheln().stream().filter(k -> k.ziel() == ziel).findFirst().map(k -> Leistungseinheit.text(k.zeile()))
                 .orElseGet(() -> switch (ziel) {

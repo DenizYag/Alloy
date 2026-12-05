@@ -80,7 +80,7 @@ public final class LagenText {
 
     /**
      * Die orange Warnung beim Laden eines Profils: Versuche passen nicht zur Lage des 1. Fachsemesters (es wird nichts geändert). Nennt das
-     * Profil, alle Module und wo man es ändert (Runde 8: vorher ohne Profil und nur zwei Module; die Meldung ist jetzt ganz lesbar).
+     * Profil, alle Module und wo man es ändert (vorher ohne Profil und nur zwei Module; die Meldung ist jetzt ganz lesbar).
      */
     public static String moduleOhneLage(String profil, List<String> module) {
         return Sprache.englisch() ? "Profile “" + profil + "”: planned in the wrong semester: " + String.join(", ", module)

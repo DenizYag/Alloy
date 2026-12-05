@@ -26,7 +26,7 @@ final class KachelSymbole {
 
     /** Ab dieser Textfarbe gelten Kacheln als dunkel (weiße Symbole). */
     private static final String HELL = "#FFFFFF";
-    private static final String DUNKEL = Tokenfarbe.hex("-token-text-grau"); // Runde 10: auf dunklen Kacheln hell
+    private static final String DUNKEL = Tokenfarbe.hex("-token-text-grau"); // Auf dunklen Kacheln hell
 
     private final KalenderService kalender;
     private final JobService job;

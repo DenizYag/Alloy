@@ -145,7 +145,7 @@ final class PanelInhalte {
         return modul(z, detail, studiengang, neu, versuche, material, planen, null);
     }
 
-    /** Wie oben; Runde 14 (B8): {@code notenbedarf} ist der fertige Satz aus der Prognose (null = keine Zeile). */
+    /** Wie oben; {@code notenbedarf} ist der fertige Satz aus der Prognose (null = keine Zeile). */
     static VBox modul(ModulZeile z, ModulDetail detail, Studiengang studiengang, Runnable neu, Runnable versuche, Runnable material, Runnable planen,
                       String notenbedarf) {
         return modul(z, detail, studiengang, neu, versuche, material, planen, notenbedarf, 0, null);
@@ -240,7 +240,7 @@ final class PanelInhalte {
 
     // ---------- Profile ----------
 
-    /** Der Fuß von "Meine Profile": „Neues Profil erstellen“ öffnet das Onboarding (Runde 9: der Import liegt in den Einstellungen). */
+    /** Der Fuß von "Meine Profile": „Neues Profil erstellen“ öffnet das Onboarding (der Import liegt in den Einstellungen). */
     private static void profilKnoepfe(VBox box, Runnable neu) {
         PanelFuss.setzen(box, PanelFuss.knopf(PanelTexte.PROFIL_MANUELL, neu));
     }

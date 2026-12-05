@@ -62,7 +62,7 @@ class EinsatzTransaktionTest {
 
     @Test
     void schlaegtDerEinsatzFehlGibtEsAuchDieNeueTaetigkeitNicht() {
-        // Das Ende ist gleich dem Beginn (P7: davor wäre eine Nachtschicht): Die Job-Profil ist gültig, der Einsatz nicht.
+        // Das Ende ist gleich dem Beginn (davor wäre eine Nachtschicht): Die Job-Profil ist gültig, der Einsatz nicht.
         TerminEingabe fehlerhaft = new TerminEingabe(null, null, LocalDate.of(2026, 10, 12), LocalTime.of(10, 0),
                 LocalTime.of(10, 0), null, false, null, null, null, null);
 

@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Runde 7: Fixkosten (rein, ohne JavaFX und Spring). Eine Buchung mit Haken „Fix“ gehört zu den Fixkosten. Gleiche Zahlungen (gleicher
+ * Fixkosten (rein, ohne JavaFX und Spring). Eine Buchung mit Haken „Fix“ gehört zu den Fixkosten. Gleiche Zahlungen (gleicher
  * Empfänger, Betrag höchstens {@link #TOLERANZ} anders) sind ein {@link Posten}, z. B. „Amazon, etwa 25 €, 4 Buchungen“. Mehrere Posten lassen
  * sich zu einem {@link Buendel} mit Namen und Rhythmus zusammenführen („Katzenfutter (2)“); sein Betrag ist die Summe der Posten.
  */
@@ -41,12 +41,12 @@ public final class FinanzFix {
     /** @param sachen Anzahl der Posten im Bündel; betrag = Summe ihrer Schnitte */
     public record Buendel(String name, FinanzMuster.Rhythmus rhythmus, int sachen, BigDecimal betrag, boolean einnahme, List<Long> ids,
                           java.time.LocalDate letzte) {
-        /** Runde 9: nur der Name; wie viel drin steckt, sagt die Marke ({@link #marke()}). */
+        /** Nur der Name; wie viel drin steckt, sagt die Marke ({@link #marke}). */
         public String anzeige() {
             return name;
         }
 
-        /** Runde 9: die kleine graue Marke neben dem Namen, „Bündel · 2 Posten“. */
+        /** Die kleine graue Marke neben dem Namen, „Bündel · 2 Posten“. */
         public String marke() {
             return Sprache.t("Bündel · " + sachen + " Posten", "Bundle · " + sachen + " items");
         }
@@ -79,7 +79,7 @@ public final class FinanzFix {
     /** Die Posten der Buchungen (gleicher Empfänger, gleiche Richtung, Betrag nah am Schnitt); größte zuerst. */
     public static List<Posten> posten(List<LebenRechnung.Buchung> buchungen) {
         Map<String, List<List<LebenRechnung.Buchung>>> gruppen = new LinkedHashMap<>();
-        buchungen.stream().filter(FinanzKategorien::zaehlt).sorted(Comparator.comparing(LebenRechnung.Buchung::betrag)).forEach(b -> { // Runde 9
+        buchungen.stream().filter(FinanzKategorien::zaehlt).sorted(Comparator.comparing(LebenRechnung.Buchung::betrag)).forEach(b -> {
             List<List<LebenRechnung.Buchung>> liste = gruppen.computeIfAbsent(wer(b).toLowerCase(Locale.GERMAN) + "|" + b.einnahme(), k -> new ArrayList<>());
             Optional<List<LebenRechnung.Buchung>> passt = liste.stream().filter(g -> nah(b.betrag(), schnitt(g))).findFirst();
             if (passt.isPresent()) {
@@ -164,29 +164,29 @@ public final class FinanzFix {
         return ergebnis;
     }
 
-    /** Runde 8: was in einem Bündel steckt, je Posten eine Zeile „Name −12,00 €“ (die Blase beim Hovern in der Auswertung). */
+    /** Was in einem Bündel steckt, je Posten eine Zeile „Name −12,00 €“ (die Blase beim Hovern in der Auswertung). */
     public static List<String> inhalt(Buendel b, List<LebenRechnung.Buchung> alle) {
         java.util.Set<Long> ids = new java.util.HashSet<>(b.ids());
         return posten(alle.stream().filter(x -> ids.contains(x.id())).toList()).stream()
                 .map(p -> p.name() + " " + LebenRechnung.euro(p.einnahme() ? p.betrag() : p.betrag().negate(), true)).toList();
     }
 
-    /** Runde 9: die Liste beim Hovern über ein Bündel: je Posten Name und Betrag, unten die Summe. */
+    /** Die Liste beim Hovern über ein Bündel: je Posten Name und Betrag, unten die Summe. */
     public static String hover(Buendel b, List<LebenRechnung.Buchung> alle) {
         return String.join("\n", inhalt(b, alle)) + Sprache.t("\nSumme ", "\nTotal ") + LebenRechnung.euro(b.einnahme() ? b.betrag() : b.betrag().negate(), true);
     }
 
-    /** Runde 8: Eine Kategorie mit „Fix“ im Namen („Fixkosten“, „fix“, „Wohnen fix“; Groß/klein egal) macht eine Ausgabe zur Fixkosten-Buchung. */
+    /** Eine Kategorie mit „Fix“ im Namen („Fixkosten“, „fix“, „Wohnen fix“; Groß/klein egal) macht eine Ausgabe zur Fixkosten-Buchung. */
     public static boolean kategorieIstFix(String kategorie) {
         return kategorie != null && kategorie.toLowerCase(java.util.Locale.GERMAN).contains("fix");
     }
 
-    /** Runde 8: Nur Ausgaben können Fixkosten sein, nie Einnahmen. */
+    /** Nur Ausgaben können Fixkosten sein, nie Einnahmen. */
     public static boolean darfFix(boolean einnahme) {
         return !einnahme;
     }
 
-    /** Runde 9: der vorläufige Name eines neuen Bündels, „Bündel (1)“, „Bündel (2)“ …: die kleinste Nummer, die noch frei ist. */
+    /** Der vorläufige Name eines neuen Bündels, „Bündel (1)“, „Bündel (2)“ …: die kleinste Nummer, die noch frei ist. */
     public static String freierName(List<String> vorhandene) {
         java.util.Set<String> klein = new java.util.HashSet<>();
         vorhandene.forEach(n -> klein.add(n.toLowerCase(Locale.GERMAN)));

@@ -8,7 +8,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 9: Umbuchungen erkennen, mit erfundenen IBAN-Teilen (DE00…0000) und Beträgen. */
+/** Umbuchungen erkennen, mit erfundenen IBAN-Teilen (DE00…0000) und Beträgen. */
 class UmbuchungenTest {
 
     private static final LocalDate T = LocalDate.of(2026, 11, 10);

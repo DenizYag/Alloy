@@ -23,7 +23,7 @@ import java.util.Set;
  * Liest eine ICS-Datei (RFC 5545) für den Kalender-Import (rein, ohne JavaFX und Spring). Nur das Nötige wird gelesen: Titel (SUMMARY), Beginn, Ende,
  * Ort (LOCATION), UID und die Wiederholung (RRULE, EXDATE). ORGANIZER, ATTENDEE, CONTACT, DESCRIPTION, URL, ATTACH, COMMENT und alle X-Felder werden schon beim
  * Entfalten der Zeilen weggeworfen, sie kommen nie in eine Datenstruktur (auch eine sehr lange DESCRIPTION wird nie zusammengesetzt). CATEGORIES (Ausnahme
- * von E12, Block C2) dient nur dem Erkennen einer Prüfung und dem Zuordnen eines Moduls; es wird nie angezeigt und nie geloggt. Nichts wird geloggt. Alle Zeiten
+ * von E12) dient nur dem Erkennen einer Prüfung und dem Zuordnen eines Moduls; es wird nie angezeigt und nie geloggt. Nichts wird geloggt. Alle Zeiten
  * werden nach Europe/Berlin umgerechnet; eine Zeitzone, die nur in der Datei beschrieben ist (VTIMEZONE), gilt nur bei der EU-Regel ({@link IcsZeitzone}).
  * Serien (WEEKLY, DAILY) werden aufgefaltet.
  */

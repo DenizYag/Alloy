@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 13c: Master-Detail (einfacher Klick lädt bei offenem Bearbeiten-Formular den anderen Eintrag), reine Logik. */
+/** Master-Detail (einfacher Klick lädt bei offenem Bearbeiten-Formular den anderen Eintrag), reine Logik. */
 class MasterDetailTest {
 
     @Test

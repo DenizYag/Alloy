@@ -9,7 +9,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 8: Die Punkte der Restschuld liegen auf den Strichen der x-Achse (Monats- bzw. Jahresanfang), dazu Start und Ende. */
+/** Die Punkte der Restschuld liegen auf den Strichen der x-Achse (Monats- bzw. Jahresanfang), dazu Start und Ende. */
 class KreditPunkteTest {
 
     @Test

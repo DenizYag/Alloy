@@ -33,7 +33,7 @@ class VorkommenAuswahl {
         this.beobachter = neuerBeobachter;
     }
 
-    // Runde 13c (Master-Detail): läuft nach einem einfachen Klick (ohne Ziehen) auf eine Darstellung.
+    // Läuft nach einem einfachen Klick (ohne Ziehen) auf eine Darstellung.
     private Consumer<String> einzelklick;
 
     void beiEinzelklick(Consumer<String> aktion) {

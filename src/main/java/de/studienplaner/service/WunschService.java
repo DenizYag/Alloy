@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Runde 9 (6W): die Wishlist (Lifestyle › Finanzen › Wishlist): Artikel anlegen, ändern, löschen; Preise eintragen oder (nur mit Option
+ * Die Wishlist (Lifestyle › Finanzen › Wishlist): Artikel anlegen, ändern, löschen; Preise eintragen oder (nur mit Option
  * „Preise abrufen“, Standard aus) von der Shop-Seite lesen; Sparrate je Artikel ({@link WunschRechnung}) und Prognose ({@link PreisPrognose});
  * auf Wunsch eine Aufgabe im Kalender. Beim Abruf geht nur die Adresse des Artikels ins Netz, keine persönlichen Daten.
  */
@@ -36,7 +36,7 @@ public class WunschService {
                         WunschRechnung.Plan plan, Optional<PreisPrognose.Ergebnis> prognose, List<PreisPrognose.Punkt> verlauf,
                         boolean wirdGelesen, String abrufStatus, java.time.LocalDateTime abrufZeit, BigDecimal seitWoche) {
 
-        /** Runde 10: der sichtbare Stand des Abrufs (nie die Adresse, nie Werte). */
+        /** Der sichtbare Stand des Abrufs (nie die Adresse, nie Werte). */
         public String abrufText() {
             if (wirdGelesen) {
                 return Sprache.t("Wird gelesen", "Being read");
@@ -86,7 +86,7 @@ public class WunschService {
     public List<Zeile> liste(Long profilId) {
         List<Wunsch> alle = wuensche.findByStudiengangId(profilId).stream()
                 .sorted(Comparator.comparing(w -> w.getReihenfolge() == null ? Integer.MAX_VALUE : w.getReihenfolge())).toList();
-        // Runde 10: ohne eigenes Kaufdatum zählt der Tag aus der Prognose (Trend oder bekannte Rabattzeit); Artikel ohne Preis fehlen im Plan
+        // Ohne eigenes Kaufdatum zählt der Tag aus der Prognose (Trend oder bekannte Rabattzeit); Artikel ohne Preis fehlen im Plan
         List<WunschRechnung.Plan> plaene = WunschRechnung.planen(alle.stream().filter(w -> aktuellerPreis(w) != null)
                 .map(w -> new WunschRechnung.Artikel(w.getId(), w.getName(), aktuellerPreis(w), w.getGespart(), w.getKaufdatum() != null
                         ? w.getKaufdatum() : PreisPrognose.rechnen(verlauf(w.getId()), w.getWunschpreis(), leben.heute())
@@ -175,7 +175,7 @@ public class WunschService {
         }
         Optional<WunschPreis> gleich = preise.findByWunschId(w.getId()).stream().filter(p -> p.getDatum().equals(tag)).findFirst();
         if (gleich.isPresent()) {
-            // Runde 10: ausdrücklich speichern (ohne Transaktion, z. B. aus dem Abruf, ging die Änderung sonst verloren)
+            // Ausdrücklich speichern (ohne Transaktion, z. B. aus dem Abruf, ging die Änderung sonst verloren)
             gleich.get().setPreis(preis.setScale(2, RoundingMode.HALF_UP));
             gleich.get().setQuelle(quelle);
             preise.save(gleich.get());
@@ -197,7 +197,7 @@ public class WunschService {
         return einstellungen.wert(profilId, Option.PREISE_ABRUFEN) == 1;
     }
 
-    // ---------------------------------------------------------------- Runde 10 (Teil 5): automatisch aus dem Link
+    // Automatisch aus dem Link
 
     /** Ehrliche Kennung beim Abruf (kein Browser-Name, keine persönlichen Daten). */
     public static final String KENNUNG = "Studienplaner-Wishlist/1.0 (privat, höchstens ein Abruf je Artikel und Tag)";
@@ -383,7 +383,7 @@ public class WunschService {
     }
 
     /**
-     * Runde 10 (Prüfung 22.11.): „Aktualisieren“: alle Artikel des Profils mit Link sofort neu lesen (auch wenn sie heute schon dran waren),
+     * „Aktualisieren“: alle Artikel des Profils mit Link sofort neu lesen (auch wenn sie heute schon dran waren),
      * mit kurzer Pause dazwischen. @return wie viele Preise gelesen wurden
      */
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)

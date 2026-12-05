@@ -7,7 +7,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 
 /**
- * Finanz-Kategorien als „Bubbles“ in ruhigen Farben (Runde 7: 30 Farben, CSS {@code kategorie-farbe-0} bis {@code -29}, keine zwei Kategorien
+ * Finanz-Kategorien als „Bubbles“ in ruhigen Farben (30 Farben, CSS {@code kategorie-farbe-0} bis {@code -29}, keine zwei Kategorien
  * gleich; {@link FinanzKategorien#farben}). Dieselbe Kategorie hat überall dieselbe Farbe. Der Name steht immer dabei.
  */
 final class KategorieFarbe {
@@ -28,7 +28,7 @@ final class KategorieFarbe {
     static void setzen(Node n, String kategorie) {
         n.getStyleClass().removeIf(c -> c.startsWith(PRAEFIX));
         if (kategorie != null && !kategorie.isBlank()) {
-            // Runde 15: „Job ›“, „Job › Name“ und „Job (ohne Profil)“ tragen die Farbe von „Job“
+            // „Job ›“, „Job › Name“ und „Job (ohne Profil)“ tragen die Farbe von „Job“
             n.getStyleClass().add(PRAEFIX + FinanzKategorien.farbe(farben, de.studienplaner.service.JobKategorieAuswahl.kategorie(kategorie)));
         }
     }

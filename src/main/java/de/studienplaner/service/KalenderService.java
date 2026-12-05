@@ -778,7 +778,7 @@ public class KalenderService {
                 .collect(Collectors.toSet());
     }
 
-    /** P5: Welche dieser Einträge mindestens ein abgehaktes Vorkommen haben (eine Abfrage statt {@link #erledigteVorkommen} je Eintrag). */
+    /** Welche dieser Einträge mindestens ein abgehaktes Vorkommen haben (eine Abfrage statt {@link #erledigteVorkommen} je Eintrag). */
     @Transactional(readOnly = true)
     public Set<Long> eintraegeMitErledigten(java.util.Collection<Long> eintragIds) {
         return eintragIds.isEmpty() ? Set.of() : erledigtRepository.findByEintragIdIn(eintragIds).stream().map(AufgabeErledigt::getEintragId)
@@ -868,7 +868,7 @@ public class KalenderService {
         return zeilen(repository.findByStudiengangId(studiengangId));
     }
 
-    /** Ein Eintrag als Zeile (P5: Bearbeiten lädt nur ihn); leer, wenn es ihn nicht mehr gibt. */
+    /** Ein Eintrag als Zeile (Bearbeiten lädt nur ihn); leer, wenn es ihn nicht mehr gibt. */
     @Transactional(readOnly = true)
     public java.util.Optional<EintragZeile> eintragZeile(Long id) {
         return repository.findById(id).map(this::zeile);
@@ -986,7 +986,7 @@ public class KalenderService {
     }
 
     /**
-     * P7: Das Ende eines festen Termins liegt nach dem Beginn; nur bei der Arbeit darf es davor liegen (Nachtschicht, endet am Folgetag,
+     * Das Ende eines festen Termins liegt nach dem Beginn; nur bei der Arbeit darf es davor liegen (Nachtschicht, endet am Folgetag,
      * {@link ArbeitRechnung#endeAmFolgetag}). Ende gleich Beginn ist immer ungültig.
      */
     private static void zeitenPruefen(KalenderArt art, LocalTime beginn, LocalTime ende) {
@@ -1173,16 +1173,16 @@ public class KalenderService {
         return termineImZeitraum(quelle(studiengangId), von, bisEinschliesslich);
     }
 
-    /** P5: die gelesenen Einträge, ihr Zusatz und die Module (für Klausuren) eines Profils; mehrere Zeiträume rechnen aus einem Lesen. */
+    /** Die gelesenen Einträge, ihr Zusatz und die Module (für Klausuren) eines Profils; mehrere Zeiträume rechnen aus einem Lesen. */
     private record Quelle(List<Kalendereintrag> eintraege, Zusatz zusatz, List<Modul> module, List<BewerbungZeile> bewerbungen) { }
 
-    /** Runde 15 (Karriere): Bewerbungsfristen und Gespräche, als Feld, damit der Konstruktor gleich bleibt (kein Test baut den Dienst selbst). */
+    /** Bewerbungsfristen und Gespräche, als Feld, damit der Konstruktor gleich bleibt (kein Test baut den Dienst selbst). */
     @org.springframework.beans.factory.annotation.Autowired
     private de.studienplaner.repository.BewerbungRepository bewerbungRepository;
 
     private Quelle quelle(Long studiengangId) {
         List<Kalendereintrag> eintraege = repository.findByStudiengangId(studiengangId);
-        // Querverbindung nur bei sichtbarem Bereich Karriere (Block E)
+        // Querverbindung nur bei sichtbarem Bereich Karriere
         List<BewerbungZeile> bewerbungen = AppBereiche.sichtbar(Navigationsziel.BEWERBUNGEN)
                 ? bewerbungRepository.findByStudiengangId(studiengangId).stream().map(KarriereService::zeile).toList() : List.of();
         return new Quelle(eintraege, zusatzFuer(eintraege), modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId),
@@ -1202,7 +1202,7 @@ public class KalenderService {
     }
 
     /**
-     * P5: Was die Monatsansicht beim Blättern braucht, aus EINEM Lesen der Einträge: die Termine des Rasters ({@code von} bis {@code bis}), die
+     * Was die Monatsansicht beim Blättern braucht, aus EINEM Lesen der Einträge: die Termine des Rasters ({@code von} bis {@code bis}), die
      * Einträge (Kachelinhalt), die Tagesliste des gewählten Tags ({@link #termineAmTagSortiert}) und "Anstehend" ({@link #anstehend}, ab jetzt).
      */
     public record MonatsDaten(List<KalenderTermin> raster, List<EintragZeile> eintraege, List<KalenderTermin> amTag,
@@ -1221,7 +1221,7 @@ public class KalenderService {
 
     /**
      * Nur die Arbeitstermine (Art ARBEIT) im Zeitraum, mit Job und Status des Vorkommens (KalenderTermin.arbeit).
-     * Der Arbeit und der Kalender lesen damit dieselben Daten. P7: Ein Einsatz zählt nur an seinem Starttag (eine Nachtschicht vom
+     * Der Arbeit und der Kalender lesen damit dieselben Daten. Ein Einsatz zählt nur an seinem Starttag (eine Nachtschicht vom
      * Vortag gehört nicht in den Zeitraum).
      */
     @Transactional(readOnly = true)
@@ -1332,7 +1332,7 @@ public class KalenderService {
 
     private void festeTermine(Kalendereintrag e, LocalDate von, LocalDate bis, List<KalenderTermin> ergebnis,
                               Zusatz zusatz, boolean verschiebungen) {
-        // P7: Eine Nachtschicht vom Vortag ragt in den Zeitraum hinein; Termine, die vor "von" enden, fallen unten heraus.
+        // Eine Nachtschicht vom Vortag ragt in den Zeitraum hinein; Termine, die vor "von" enden, fallen unten heraus.
         LocalDate ab = e.getArt() == KalenderArt.ARBEIT ? von.minusDays(1) : von;
         LocalDate erster = ab.isAfter(e.getStartdatum()) ? ab : e.getStartdatum();
         LocalDate letzter = e.getEnddatum() != null && e.getEnddatum().isBefore(bis) ? e.getEnddatum() : bis;
@@ -1364,7 +1364,7 @@ public class KalenderService {
         String zeit = arbeit ? ArbeitRechnung.zeitText(w.beginn(), w.ende()) : UHRZEIT.format(w.beginn()) + "–" + UHRZEIT.format(w.ende());
         // Ein ausdrücklich leerer Ort (Ausnahme "") ist kein Ort.
         String ort = w.ort() == null || w.ort().isBlank() ? null : w.ort();
-        // P7: Eine Nachtschicht endet am Folgetag; der Kalender zeigt sie am Starttag bis 24:00 und am Folgetag ab 0:00.
+        // Eine Nachtschicht endet am Folgetag; der Kalender zeigt sie am Starttag bis 24:00 und am Folgetag ab 0:00.
         LocalDate endeTag = arbeit && ArbeitRechnung.endeAmFolgetag(w.beginn(), w.ende()) ? tag.plusDays(1) : tag;
         return termin(e, w.titel(), ort, LocalDateTime.of(tag, w.beginn()), LocalDateTime.of(endeTag, w.ende()), false, zeit,
                 zusatz);
@@ -1554,11 +1554,11 @@ public class KalenderService {
         Studiengang studiengang = studiengangRepository.findById(studiengangId)
                 .orElseThrow(() -> new IllegalArgumentException(Sprache.t("Das Profil wurde nicht gefunden.", "The profile was not found.")));
         int aktuell = Math.max(1, studiengang.getAktuellesSemester());
-        // P2: Obergrenze wie überall Studienverlauf.MAX_SEMESTER (vorher fest 12)
+        // Obergrenze wie überall Studienverlauf.MAX_SEMESTER (vorher fest 12)
         int bis = Math.min(Studienverlauf.MAX_SEMESTER, Math.max(studiengang.getRegelstudienzeit(), aktuell + 1) + 2);
         bis = Math.max(bis, aktuell);
 
-        // P2: Halbjahr und Zeitraum nur aus SemesterDatum (keine eigene Halbjahr-Rechnung)
+        // Halbjahr und Zeitraum nur aus SemesterDatum (keine eigene Halbjahr-Rechnung)
         LocalDate heute = LocalDate.now(uhr);
         List<SemesterDatum> ergebnis = new ArrayList<>();
         for (int nummer = 1; nummer <= bis; nummer++) {

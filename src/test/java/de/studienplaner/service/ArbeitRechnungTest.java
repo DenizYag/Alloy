@@ -33,7 +33,7 @@ class ArbeitRechnungTest {
     void terminOhneUhrzeitZaehltNullMinuten() {
         assertThat(ArbeitRechnung.minuten(null, null)).isZero();
         assertThat(ArbeitRechnung.minuten(LocalTime.of(9, 0), null)).isZero();
-        // P7: Ein Ende vor dem Beginn ist eine Nachtschicht (Folgetag), nie negative Stunden.
+        // Ein Ende vor dem Beginn ist eine Nachtschicht (Folgetag), nie negative Stunden.
         assertThat(ArbeitRechnung.minuten(LocalTime.of(10, 0), LocalTime.of(9, 0))).isEqualTo(23 * 60);
     }
 
@@ -123,7 +123,7 @@ class ArbeitRechnungTest {
         assertThatThrownBy(() -> ArbeitRechnung.zeitBereichLesen("abc")).hasMessageContaining("ungültig");
         assertThatThrownBy(() -> ArbeitRechnung.zeitBereichLesen("14:00")).hasMessageContaining("ungültig");
         assertThatThrownBy(() -> ArbeitRechnung.zeitBereichLesen("25:00-26:00")).hasMessageContaining("ungültig");
-        // P7: "16:00-14:00" ist jetzt eine Nachtschicht (siehe nachtschichtEndetAmFolgetag), nur gleiche Zeiten sind ungültig.
+        // "16:00-14:00" ist jetzt eine Nachtschicht (siehe nachtschichtEndetAmFolgetag), nur gleiche Zeiten sind ungültig.
         assertThatThrownBy(() -> ArbeitRechnung.zeitBereichLesen("16:00-16:00"))
                 .hasMessage(ArbeitRechnung.ENDE_GLEICH_BEGINN);
         assertThatThrownBy(() -> ArbeitRechnung.zeitBereichLesen("")).hasMessageContaining("ungültig");

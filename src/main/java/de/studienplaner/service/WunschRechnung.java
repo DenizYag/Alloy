@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Runde 9 (6W): Wie viel man je Monat zur Seite legen sollte, um einen Wunsch zu kaufen (rein, ohne JavaFX und Spring). Grundlage ist,
+ * Wie viel man je Monat zur Seite legen sollte, um einen Wunsch zu kaufen (rein, ohne JavaFX und Spring). Grundlage ist,
  * was je Monat frei ist: übrig nach allen Ausgaben ({@link FinanzMuster#schnitt}; Umbuchung und Sparen zählen nicht) minus die Raten der
  * Sparpläne. Artikel mit Kaufdatum bekommen eine feste Rate (Rest ÷ Monate bis dahin); Artikel ohne Datum teilen sich, was danach frei
  * bleibt, in der Reihenfolge der Liste nacheinander.

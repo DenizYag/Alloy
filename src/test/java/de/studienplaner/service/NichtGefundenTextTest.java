@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Import;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Fehlermeldungen für unbekannte Datensätze nennen keine Id (F30). */
+/** Fehlermeldungen für unbekannte Datensätze nennen keine Id. */
 @DataJpaTest
 @Import({KlausurService.class, ModulService.class, FehlversuchService.class, StudiengangService.class,
         ModulbereichService.class, StatistikService.class, PlanerService.class, WinterUhr.class})

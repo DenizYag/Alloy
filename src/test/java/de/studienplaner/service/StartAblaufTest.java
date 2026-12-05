@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
-/** Runde 10 (Teil 8): Regeln der Startanimation. */
+/** Regeln der Startanimation. */
 class StartAblaufTest {
 
     @Test
@@ -15,7 +15,7 @@ class StartAblaufTest {
         assertThat(StartAblauf.zeigen(true, "an")).isFalse();
     }
 
-    // Runde 11 (Anforderung geändert, 26.11.): die Bildfolge ist durch eine gezeichnete Startkarte ersetzt (Tests zu Bildern und Pendeln entfallen)
+    // Die Bildfolge ist durch eine gezeichnete Startkarte ersetzt (Tests zu Bildern und Pendeln entfallen)
     @Test
     void ausblendenIstKurz() {
         assertThat(StartAblauf.AUSBLENDEN_MS).isLessThanOrEqualTo(500);

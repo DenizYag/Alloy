@@ -49,7 +49,7 @@ public final class ProduktivText {
     public static final String BEENDEN = Sprache.t("Beenden", "Quit");
     public static final String BEENDEN_TITEL = Sprache.t("Beenden", "Quit");
     public static final String BEENDEN_TEXT = Sprache.t("Die App wird beendet.", "The app will close.");
-    public static final String BEENDEN_FRAGE = Sprache.t("Wirklich beenden?", "Really quit?"); // Runde 12: keine Minimieren-Wahl mehr (− in der Titelleiste)
+    public static final String BEENDEN_FRAGE = Sprache.t("Wirklich beenden?", "Really quit?"); // Keine Minimieren-Wahl mehr (− in der Titelleiste)
     public static final String ABBRECHEN = Sprache.t("Abbrechen", "Cancel");
 
     private ProduktivText() {
@@ -60,7 +60,7 @@ public final class ProduktivText {
     }
 
     /** "01:25 gelernt für Beispielmodul. Speichern?" */
-    /** Runde 13c: die Frage nach einem noch laufenden Timer ist der Titel. */
+    /** Die Frage nach einem noch laufenden Timer ist der Titel. */
     public static String timerFrage(int minuten, String modul) {
         return Sprache.englisch() ? "Save " + LernTimer.stundenMinuten(minuten) + " of study time" + fuer(modul) + "?"
                 : LernTimer.stundenMinuten(minuten) + " Lernzeit" + fuer(modul) + " speichern?";
@@ -76,30 +76,30 @@ public final class ProduktivText {
                 : LernTimer.stundenMinuten(minuten) + " Lernzeit" + fuer(modul) + " im Kalender gespeichert.";
     }
 
-    /** Runde 15: „ für Modul“; leer bei freier Lernzeit ohne Modul. */
+    /** „ für Modul“; leer bei freier Lernzeit ohne Modul. */
     private static String fuer(String modul) {
         return modul == null || modul.isBlank() ? "" : Sprache.t(" für ", " for ") + modul;
     }
 
-    // ---------- Runde 14 (B6): Pomodoro und Tagesziel
+    // Pomodoro und Tagesziel
 
     public static final String POMODORO = Sprache.t("Pomodoro", "Pomodoro");
     public static final String POMODORO_TIPP = Sprache.t("Fokus und Pause wechseln sich von selbst ab, nach einigen Runden kommt eine lange Pause. "
             + "Nur die Fokuszeit zählt als Lernzeit. Die Zeiten stellst du über das Zahnrad daneben ein.",
             "Focus and break alternate automatically, and after a few rounds comes a long break. "
             + "Only focus time counts as study time. Set the times with the gear next to it.");
-    /** Runde 15: das Zahnrad neben dem Pomodoro-Schalter und sein kleines Fenster. */
+    /** Das Zahnrad neben dem Pomodoro-Schalter und sein kleines Fenster. */
     public static final String ZAHNRAD = "⚙"; // bleibt deutsch: Symbol ohne Sprache
     public static final String ZAHNRAD_TIPP = Sprache.t("Pomodoro und Tagesziel einstellen", "Set Pomodoro and daily goal");
     public static final String EINSTELLUNGEN_TITEL = Sprache.t("Lern-Timer einstellen", "Study timer settings");
     public static final String EINSTELLUNGEN_GESPEICHERT = Sprache.t("Einstellungen des Lern-Timers gespeichert.", "Study timer settings saved.");
 
-    /** "Fokus · Runde 2 von 4 · noch 12:30" (Standard: {@value Pomodoro#RUNDEN} Runden) */
+    /** "Fokus · von 4 · noch 12:30" (Standard: {@value Pomodoro#RUNDEN} Runden) */
     public static String fokus(int runde, long restMillis) {
         return fokus(runde, Pomodoro.RUNDEN, restMillis);
     }
 
-    /** Runde 15: "Fokus · Runde 2 von 3 · noch 01:00" mit den eingestellten Runden. */
+    /** "Fokus · von 3 · noch 01:00" mit den eingestellten Runden. */
     public static String fokus(int runde, int runden, long restMillis) {
         return Sprache.englisch() ? "Focus · Round " + runde + " of " + runden + " · " + LernTimer.anzeige(restMillis) + " left"
                 : "Fokus · Runde " + runde + " von " + runden + " · noch " + LernTimer.anzeige(restMillis);

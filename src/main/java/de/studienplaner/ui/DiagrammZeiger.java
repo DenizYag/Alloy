@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * Der Zeiger eines Liniendiagramms (Runde 5): Man muss keinen Punkt genau treffen. Wo die Maus über der Fläche steht, sucht der Zeiger den
+ * Der Zeiger eines Liniendiagramms: Man muss keinen Punkt genau treffen. Wo die Maus über der Fläche steht, sucht der Zeiger den
  * nächsten Tag mit Wert, zeigt dort eine senkrechte Linie, hebt die Punkte aller Linien an diesem Tag hervor und nennt ihre Werte in einem
  * Tooltip. Den Text je Punkt legt {@link LebenBausteine} am Punkt ab ({@link #TEXT}); ohne Text zählt der Punkt nicht (z. B. eine Ziellinie).
  */

@@ -77,7 +77,7 @@ public class FehlversuchService {
     }
 
     /**
-     * P2: Die EINE Nummer eines Versuchs („Versuch 2 von 4“): seine Position in der Versuchsliste des Moduls
+     * Die EINE Nummer eines Versuchs („Versuch 2 von 4“): seine Position in der Versuchsliste des Moduls
      * ({@link ModulService#VERSUCH_REIHENFOLGE}: ohne Semester zuerst, dann Semester, Termin, Id), wie in der Versuchstabelle.
      * Nicht zu verwechseln mit {@link #versuchsInfo} (welcher Versuch des Moduls als nächster ansteht).
      */

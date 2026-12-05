@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Runde 9 (6W): Preisverlauf eines Wunsches und eine ehrliche Schätzung, wann sich der Kauf lohnt (rein). Grundlage: die Preise der letzten
+ * Preisverlauf eines Wunsches und eine ehrliche Schätzung, wann sich der Kauf lohnt (rein). Grundlage: die Preise der letzten
  * {@link #TAGE} Tage; Tiefstpreis, Schnitt, Ausgleichsgerade (Trend je Tag). Mit Wunschpreis und fallendem Trend: Tag, an dem die Gerade ihn
  * erreicht (höchstens ein Jahr voraus). Kein Versprechen: der Satz sagt „etwa“.
  */
@@ -26,18 +26,18 @@ public final class PreisPrognose {
     public record Ergebnis(BigDecimal aktuell, BigDecimal tief, BigDecimal schnitt, boolean guterPreis, Optional<LocalDate> lohntSichAb, String satz,
                            BigDecimal hoch, boolean genugDaten, Optional<LocalDate> zeitpunkt) {
 
-        /** Runde 10: der Tag, bis zu dem man sparen sollte (Trend zum Wunschpreis, sonst eine bekannte Rabattzeit); leer = keiner. */
+        /** Der Tag, bis zu dem man sparen sollte (Trend zum Wunschpreis, sonst eine bekannte Rabattzeit); leer = keiner. */
         public Optional<LocalDate> sparenBis() {
             return lohntSichAb.or(() -> zeitpunkt);
         }
     }
 
-    /** Runde 10: genug Daten für Tief, Schnitt und Hoch: Preise an mindestens 5 Tagen über mindestens 14 Tage. */
+    /** Genug Daten für Tief, Schnitt und Hoch: Preise an mindestens 5 Tagen über mindestens 14 Tage. */
     static final int GENUG_TAGE = 5;
     static final int GENUG_SPANNE = 14;
 
     /**
-     * Runde 10: bekannte Rabattzeiten als ehrliche Schätzung (Monat, Tag des Höhepunkts, Satz). Kein Shop-Name: „Rabattaktionen Ende
+     * Bekannte Rabattzeiten als ehrliche Schätzung (Monat, Tag des Höhepunkts, Satz). Kein Shop-Name: „Rabattaktionen Ende
      * November“, Winter- und Sommerschlussverkauf.
      */
     private static final List<Object[]> RABATT = List.of(new Object[]{11, 28, Sprache.t("Ende November (Rabattaktionen)", "end of November (sales events)")},

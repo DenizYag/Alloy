@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import static de.studienplaner.ui.ImportAblaufTest.imFx;
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** P6: Ein Ergebnis aus dem Hintergrund gilt nur, solange die Ansicht in der Szene hängt und ihr Stand unverändert ist (Neu würfeln). */
+/** Ein Ergebnis aus dem Hintergrund gilt nur, solange die Ansicht in der Szene hängt und ihr Stand unverändert ist (Neu würfeln). */
 @Tag("ui")
 class HintergrundAktuellTest {
 
@@ -29,7 +29,7 @@ class HintergrundAktuellTest {
     @Test
     void reiterwechselVerwirftNichtNurDasVerlassenDerSeite() throws Exception {
         imFx(() -> {
-            // P7: Lifestyle (Oberreiter) > Finanzen (Unterreiter) > Einnahmen und Ausgaben; die ganze Seite ist der äußerste Reiter
+            // Lifestyle (Oberreiter) > Finanzen (Unterreiter) > Einnahmen und Ausgaben; die ganze Seite ist der äußerste Reiter
             StackPane[] finanzAnsicht = {null};
             ReiterSeite finanzen = new ReiterSeite(java.util.List.of(
                     new ReiterSeite.Reiter("Einnahmen und Ausgaben", Navigationsziel.FINANZEN, () -> finanzAnsicht[0] = new StackPane()),

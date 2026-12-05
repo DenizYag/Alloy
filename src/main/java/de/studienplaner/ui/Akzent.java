@@ -6,7 +6,7 @@ import javafx.scene.Parent;
 import javafx.stage.Window;
 
 /**
- * Runde 15d: hält die gewählte Akzentfarbe und setzt ihre Style-Klasse an den Wurzelknoten jeder Szene (Hauptfenster, Dialoge,
+ * Hält die gewählte Akzentfarbe und setzt ihre Style-Klasse an den Wurzelknoten jeder Szene (Hauptfenster, Dialoge,
  * Popups). Die Farbwerte stehen nur in studienplaner.css; ein Wechsel wirkt sofort.
  */
 final class Akzent {

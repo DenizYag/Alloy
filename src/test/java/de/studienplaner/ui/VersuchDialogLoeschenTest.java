@@ -56,7 +56,7 @@ class VersuchDialogLoeschenTest {
 
     @Test
     void dieFrageIstEinheitlich() {
-        // Runde 13c: neuer Dialogtext (Frage als Titel, Folge als Punkt darunter)
+        // Neuer Dialogtext (Frage als Titel, Folge als Punkt darunter)
         assertThat(VersuchLoeschenText.frage(false).titel()).isEqualTo("Versuch löschen?");
         assertThat(VersuchLoeschenText.frage(false).punkte()).isEmpty();
         assertThat(VersuchLoeschenText.frage(true).titel()).isEqualTo("Versuch löschen?");

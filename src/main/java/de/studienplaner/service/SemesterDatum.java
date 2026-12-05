@@ -53,7 +53,7 @@ public record SemesterDatum(int nummer, String name, boolean winter, LocalDate s
     }
 
     /**
-     * P2: Die EINE Quelle für die Lage (WiSe/SoSe) eines Fachsemesters, dieselbe Zuordnung wie Namen und Prüfungsphasen. Die gespeicherte
+     * Die EINE Quelle für die Lage (WiSe/SoSe) eines Fachsemesters, dieselbe Zuordnung wie Namen und Prüfungsphasen. Die gespeicherte
      * Lage des 1. Fachsemesters zählt hier nicht (sie veraltet ohne Studienbeginn, siehe {@code StudiengangService.semesterHinweis}).
      */
     public static de.studienplaner.model.Semesterlage lage(int semester, int aktuellesSemester, LocalDate heute) {

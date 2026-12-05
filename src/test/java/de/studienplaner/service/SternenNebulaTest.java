@@ -6,13 +6,13 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 12 (R10-7): Sterne etwas schneller und schräg, dahinter eine ruhig bewegte violette Nebula (rein, ohne JavaFX). */
+/** Sterne etwas schneller und schräg, dahinter eine ruhig bewegte violette Nebula (rein, ohne JavaFX). */
 class SternenNebulaTest {
 
     @Test
     void sterneZiehenSchnellerUndSchraegUndBleibenImBild() {
         Sternenfeld.Stern hinten = new Sternenfeld.Stern(500, 400, 1, 1, 0, 0);
-        assertThat(500 - Sternenfeld.x(hinten, 1, 1280)).as("hinten doppelt so schnell wie in Runde 10 (1,5 px/s)").isGreaterThanOrEqualTo(3);
+        assertThat(500 - Sternenfeld.x(hinten, 1, 1280)).as("hinten doppelt so schnell ").isGreaterThanOrEqualTo(3);
         assertThat(Sternenfeld.y(hinten, 10, 820)).as("leicht schräg").isNotEqualTo(400.0);
         for (Sternenfeld.Stern s : Sternenfeld.erzeugen(7, 200, 1280, 820)) {
             for (double t : new double[] {0, 1, 100, 10_000}) {

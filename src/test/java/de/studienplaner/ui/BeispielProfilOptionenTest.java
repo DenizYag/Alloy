@@ -30,7 +30,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Der Abschnitt „Beispielprofil“ in den Optionen (Nachbesserung 4, Q10): Knöpfe, Rückfragen, Fehler als Blase, nie das aktuelle Profil. Erfundene Daten. */
+/** Der Abschnitt „Beispielprofil“ in den Optionen: Knöpfe, Rückfragen, Fehler als Blase, nie das aktuelle Profil. Erfundene Daten. */
 @DataJpaTest
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({EinstellungService.class, StudiengangService.class})
@@ -115,7 +115,7 @@ class BeispielProfilOptionenTest {
         }
     }
 
-    /** Runde 15: mit Beispielprofil steht „zurücksetzen“ statt „anlegen“; es geht auch im Beispielprofil selbst und öffnet danach das neue. */
+    /** Mit Beispielprofil steht „zurücksetzen“ statt „anlegen“; es geht auch im Beispielprofil selbst und öffnet danach das neue. */
     @Test
     void zuruecksetzenFragtLegtNeuAnUndOeffnetImBeispielprofilDasNeue() throws Exception {
         Long id = profil();

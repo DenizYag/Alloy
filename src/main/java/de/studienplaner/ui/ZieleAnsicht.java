@@ -33,7 +33,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Runde 15 (6): der Reiter „Ziele“. Links die Ziele (Fortschritt in %, Zieldatum), rechts das Formular (Titel, Zieldatum, Modul, „Ziel
+ * Der Reiter „Ziele“. Links die Ziele (Fortschritt in %, Zieldatum), rechts das Formular (Titel, Zieldatum, Modul, „Ziel
  * erreicht“) und darunter die Teilschritte: Haken, hinzufügen und entfernen speichern sofort. Mit Modul gilt das Ziel als erreicht, sobald das
  * Modul bestanden ist. Alle Regeln stehen im {@link ZieleService}.
  */

@@ -86,10 +86,10 @@ class LagenWarnungTest {
 
     @Test
     void derTextNenntDieModuleUndWoManEsAendert() {
-        // Runde 7: früher nur die Anzahl („1 Modul passt nicht zur Lage“); man fand die Stelle nicht
+        // Früher nur die Anzahl („1 Modul passt nicht zur Lage“); man fand die Stelle nicht
         String a = LagenText.modulMitLage("Beispielfach Alpha", Semesterlage.WINTER);
         assertThat(a).isEqualTo("„Beispielfach Alpha“ (nur WiSe)");
-        // Runde 8 (Anforderung geändert): Profil steht immer davor, alle Module werden genannt (die Meldung ist ganz lesbar)
+        // Profil steht immer davor, alle Module werden genannt (die Meldung ist ganz lesbar)
         assertThat(LagenText.moduleOhneLage("Beispielprofil", List.of(a))).isEqualTo(
                 "Profil „Beispielprofil“: Im falschen Semester geplant: „Beispielfach Alpha“ (nur WiSe). Ändern unter Studium › Module (Versuch ✎).");
         String b = LagenText.modulMitLage("Beispielfach Beta", Semesterlage.SOMMER);

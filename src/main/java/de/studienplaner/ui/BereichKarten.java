@@ -16,7 +16,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * Runde 9 (6a, 6c): „Wofür willst du die App nutzen?“ als große anklickbare Karten (Symbol, Titel, ein Satz), Mehrfachauswahl. Die Liste kommt
+ * „Wofür willst du die App nutzen?“ als große anklickbare Karten (Symbol, Titel, ein Satz), Mehrfachauswahl. Die Liste kommt
  * aus dem Register ({@link AppBereiche#abschaltbare()}, darunter je die Unterbereiche, z. B. die Teile von Lifestyle), nie fest im Fenster.
  * Ein Bereich, der einen anderen braucht (Lernen braucht Studium), ist ohne ihn grau und nennt den Grund im Tooltip.
  */
@@ -33,7 +33,7 @@ final class BereichKarten extends VBox {
         this.gewaehlt.addAll(gewaehlt);
         FlowPane haupt = new FlowPane(8, 8);
         for (AppBereich b : AppBereiche.abschaltbare()) {
-            haupt.getChildren().add(karte(b, false)); // Runde 10: keine Unter-Chips mehr (Lifestyle ist ein Schalter)
+            haupt.getChildren().add(karte(b, false)); // Keine Unter-Chips mehr (Lifestyle ist ein Schalter)
         }
         getChildren().add(haupt);
         aktualisieren();

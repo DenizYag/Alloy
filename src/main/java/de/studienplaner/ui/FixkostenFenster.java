@@ -39,7 +39,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 /**
- * Das Fenster „Fixkosten“ (Finanzen › Auswertung), Runde 9 neu (D2): feste Größe, die Bereiche teilen sich den Platz fest. Oben Vorschläge,
+ * Das Fenster „Fixkosten“ (Finanzen › Auswertung), neu: feste Größe, die Bereiche teilen sich den Platz fest. Oben Vorschläge,
  * dann die Bündel, unten die Tabelle „Weitere Fixkosten“ (immer mindestens {@link #ZEILEN_MIN} Zeilen hoch, kein Formular darunter).
  * <ul>
  *   <li>Bündeln, Weg 1: Zeilen (eine oder alle markierten) auf den Bereich „Bündel“ ziehen. Ohne Bündel ist der ganze Bereich die Ablagefläche;
@@ -130,7 +130,7 @@ final class FixkostenFenster {
         Scene szene = new Scene(new StackPane(inhalt, Sprechblase.installieren()), BREITE, HOEHE);
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
-        FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
+        FensterRahmen.einrichten(fenster); // Eigene Titelleiste statt der Windows-Leiste
         fenster.setResizable(false);
         fenster.setTitle(Sprache.t("Fixkosten", "Fixed costs"));
         if (besitzer != null) {

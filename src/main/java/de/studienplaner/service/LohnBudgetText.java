@@ -35,7 +35,7 @@ public final class LohnBudgetText {
         return Sprache.t("Abweichung zum Soll: ", "Difference from target: ") + (abweichung.signum() == 0 ? "±" : "") + LebenRechnung.euro(abweichung, true);
     }
 
-    // ---------- Runde 13b: Einnahme einem Job-Profil zuordnen
+    // Einnahme einem Job-Profil zuordnen
 
     public static final String NUR_JOB_EINNAHME = Sprache.t("Ein Job-Profil gibt es nur für Einnahmen der Kategorie „" + LohnAbgleich.KATEGORIE + "“.",
             "A job profile exists only for income in the category “" + LohnAbgleich.KATEGORIE + "”.");
@@ -54,7 +54,7 @@ public final class LohnBudgetText {
             "No selection adds up to exactly this amount. Choose yourself what belongs.");
     public static final String KEINE_OFFENEN = Sprache.t("Für dieses Job-Profil ist nichts mehr offen.", "Nothing is open for this job profile anymore.");
     public static final String ZUGEORDNET = Sprache.t("Job-Profil zugeordnet.", "Job profile assigned.");
-    // Runde 15: „Job ›“ klappt die Job-Profile aus
+    // „Job ›“ klappt die Job-Profile aus
     public static final String KEIN_JOB_PROFIL = Sprache.t("Noch kein Job-Profil", "No job profile yet");
     public static final String JOB_PROFILE_OEFFNEN = Sprache.t("Job-Profil anlegen ›", "Create job profile ›");
     public static final String NUR_EINMALIGE_EINNAHME = Sprache.t("Nur für einmalige Einnahmen", "Only for one-off income");
@@ -68,7 +68,7 @@ public final class LohnBudgetText {
 
     public static final String HAKEN_KOPF = Sprache.t("Gehört dazu", "Belongs");
     public static final String HAKEN_KOPF_TIPP = Sprache.t("Alle Posten an oder aus.", "Select or clear all items.");
-    /** Runde 13c: der Haken über der Tabelle. */
+    /** Der Haken über der Tabelle. */
     public static final String ALLE_AUSWAEHLEN = Sprache.t("Alle auswählen", "Select all");
 
     /** Das Datum eines Postens: „Mo 05.10.2026“. */

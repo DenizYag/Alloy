@@ -28,7 +28,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Reiter „Laufen“ der Seite Sport, seit Runde 5 entschlackt: links die Antwort in einem Satz (grün schneller, orange langsamer), vier Kacheln
+ * Reiter „Laufen“ der Seite Sport, inzwischen entschlackt: links die Antwort in einem Satz (grün schneller, orange langsamer), vier Kacheln
  * (Kilometer und Tempo der letzten 4 Wochen gegen die 4 davor, Trend, Bestzeit 3 bis 7 km), das Tempo je Lauf und eine schlanke Liste
  * (Bestzeiten fett mit ★, der ganze Vergleich im Tooltip). Rechts: Ablagefeld, „＋ Lauf eintragen“ zum Aufklappen, immer die Strecke des
  * gewählten Laufs (auf Wunsch auf einer Karte) und immer die Kilometer je Woche. Alle Zahlen kommen aus {@link LaufRechnung}.
@@ -181,7 +181,7 @@ final class LaufAnsicht extends BorderPane implements Verlassbar {
                 if (e.getClickCount() == 2 && !r.isEmpty()) {
                     bearbeiten(r.getItem());
                 } else if (e.getClickCount() == 1 && !r.isEmpty() && !Formularbausteine.aufKnopf(e.getTarget())) {
-                    var zeile = r.getItem(); // Runde 13c (Master-Detail): ein einfacher Klick lädt, wenn schon ein Eintrag im Formular steht
+                    var zeile = r.getItem(); // (Master-Detail): ein einfacher Klick lädt, wenn schon ein Eintrag im Formular steht
                     if (FormularAuswahl.einzelklickLaden(bearbeitet, zeile.id(), hatAenderungen(), this::verlassenErlaubt)) {
                         bearbeiten(zeile);
                     }
@@ -347,7 +347,7 @@ final class LaufAnsicht extends BorderPane implements Verlassbar {
             java.util.zip.ZipEntry csv = zip.stream().filter(z -> z.getName().toLowerCase(java.util.Locale.ROOT).endsWith("activities.csv"))
                     .findFirst().orElseThrow(() -> new IllegalArgumentException(Sprache.t("In der .zip steht keine activities.csv aus dem Strava-Export.", "The .zip contains no activities.csv from the Strava export.")));
             String text = new String(zip.getInputStream(csv).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-            // Runde 8: liegt das Archiv in einem Oberordner, stehen die Spuren neben der activities.csv
+            // Liegt das Archiv in einem Oberordner, stehen die Spuren neben der activities.csv
             String ordner = csv.getName().substring(0, csv.getName().lastIndexOf('/') + 1);
             return de.studienplaner.service.LaufImport.stravaCsv(text, name -> {
                 java.util.zip.ZipEntry spur = zip.getEntry(name) != null ? zip.getEntry(name) : zip.getEntry(ordner + name);
@@ -433,7 +433,7 @@ final class LaufAnsicht extends BorderPane implements Verlassbar {
                 .append(Sprache.t(" am ", " on ")).append(TAG.format(lauf.datum())));
         javafx.scene.control.Tooltip.install(bestKachel, TooltipFabrik.neu(alleBesten.toString()));
         kacheln.add(bestKachel);
-        // Runde 7: Zeitraum des Diagramms, nur Zeiträume mit Läufen
+        // Zeitraum des Diagramms, nur Zeiträume mit Läufen
         List<de.studienplaner.service.Zeitraeume.Zeitraum> wahl = de.studienplaner.service.Zeitraeume.mitDaten(alle.stream()
                 .map(LaufRechnung.Lauf::datum).toList(), heute);
         String vorher = zeitraum.getValue() == null ? null : zeitraum.getValue().text();

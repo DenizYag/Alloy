@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Runde 13b: Lohn-Einnahme einem Job-Profil zuordnen und offene Posten abgleichen, über dieselben Dienst-Methoden wie die Oberfläche. Beispielprofil
+ * Lohn-Einnahme einem Job-Profil zuordnen und offene Posten abgleichen, über dieselben Dienst-Methoden wie die Oberfläche. Beispielprofil
  * (heute 21.11.2026): „Beispielcafé“ (Lohn, Mo und Mi je 4 h zu 13,50 € = 54 €, alles Geplant) und „Beispielhilfskraft“ (Gehalt), Gehalt 1.200 € am
  * 1.9. und 1.10. Erfundene Beträge.
  */
@@ -62,7 +62,7 @@ class LohnZuordnungServiceTest {
         return jobs.jobsListe(profil).stream().filter(j -> j.name().equals(name)).findFirst().orElseThrow().id();
     }
 
-    /** Runde 13c: Die ersten {@code n} Café-Einsätze im Oktober als Fertig markieren (gearbeitet, noch nicht bezahlt). */
+    /** Die ersten {@code n} Café-Einsätze im Oktober als Fertig markieren (gearbeitet, noch nicht bezahlt). */
     private List<JobService.TerminZeile> oktoberFertig(int n) {
         List<JobService.TerminZeile> zeilen = jobs.termineImMonat(profil, YearMonth.of(2026, 10), JobFilter.job(job("Beispielcafé"))).stream()
                 .filter(z -> !z.monatsZeile()).limit(n).toList();
@@ -76,7 +76,7 @@ class LohnZuordnungServiceTest {
 
     @Test
     void lohnZuordnenSchlaegtDieOffenenPostenVorUndUebernehmenSetztErhaltenMitDemBuchungsdatum() {
-        // Runde 13c: das Beispielprofil bringt drei offene Café-Posten (23., 28. und 30.9.) und am 10.10. 108 € vom Café ohne Job-Profil mit
+        // Das Beispielprofil bringt drei offene Café-Posten (23., 28. und 30.9.) und am 10.10. 108 € vom Café ohne Job-Profil mit
         Long cafe = job("Beispielcafé");
         Long id = dienst.buchungen(profil).stream().filter(b -> BeispielProfil.CAFE_LOHN_TEXT.equals(b.notiz())).findFirst().orElseThrow().id();
         LocalDate tag = LocalDate.of(2026, 10, 10);
@@ -125,12 +125,12 @@ class LohnZuordnungServiceTest {
         assertThat(dienst.lohnOffen(profil)).isEmpty();
     }
 
-    /** Runde 13c (Geisterzahlungen zu 54 €): Geplante Einsätze sind nie offene Posten, auch wenn ihr Tag vorbei ist; nur Fertig und Abgeschickt. */
+    /** Geplante Einsätze sind nie offene Posten, auch wenn ihr Tag vorbei ist; nur Fertig und Abgeschickt. */
     @Test
     void geplanteVergangeneEinsaetzeSindKeineOffenenPosten() {
         Long id = lohnEingang(LocalDate.of(2026, 11, 10), "108.00");
         dienst.jobZuordnen(profil, id, job("Beispielcafé"));
-        // Runde 13c: im Beispielprofil sind nur drei Café-Einsätze gearbeitet (Abgeschickt, Fertig), alle anderen Geplant
+        // Im Beispielprofil sind nur drei Café-Einsätze gearbeitet (Abgeschickt, Fertig), alle anderen Geplant
         assertThat(dienst.lohnVorschlag(profil, id).orElseThrow().offen()).as("nur die drei gearbeiteten, nie Geplant").hasSize(3)
                 .allSatisfy(p -> assertThat(jobs.statusAm(p.eintragId(), p.vorkommen())).isIn(ArbeitStatus.FERTIG, ArbeitStatus.ABGESCHICKT));
 
@@ -198,7 +198,7 @@ class LohnZuordnungServiceTest {
         assertThat(jobs.monatsStatus(gehalt, SEPTEMBER)).isNotEqualTo(ArbeitStatus.ERHALTEN);
     }
 
-    /** Runde 15: Das Beispielprofil ordnet das Gehalt schon zu und setzt den Monat auf Erhalten; hier wieder wie vorher (ohne Profil, Fertig). */
+    /** Das Beispielprofil ordnet das Gehalt schon zu und setzt den Monat auf Erhalten; hier wieder wie vorher (ohne Profil, Fertig). */
     private void ohneZuordnung(Long buchung, Long gehalt) {
         dienst.jobZuordnen(profil, buchung, null);
         jobs.monatsStatusMitDatenSetzen(gehalt, SEPTEMBER, ArbeitStatus.FERTIG, new StatusDaten(LocalDate.of(2026, 9, 30), null, null));

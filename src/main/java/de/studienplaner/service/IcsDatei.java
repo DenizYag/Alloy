@@ -54,7 +54,7 @@ public final class IcsDatei {
         }
     }
 
-    /** Block C3: je Ursache eine Meldung mit dem nächsten Schritt (Archiv, leer, Webseite, kein Kalender); null = ein Kalender. */
+    /** Je Ursache eine Meldung mit dem nächsten Schritt (Archiv, leer, Webseite, kein Kalender); null = ein Kalender. */
     private static String fehlerGrund(byte[] bytes, IcsCodierung.Ergebnis e) {
         if (IcsCodierung.beginntMit(bytes, 'P', 'K')) {
             return IcsText.ARCHIV_ZIP;

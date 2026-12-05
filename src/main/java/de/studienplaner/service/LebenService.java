@@ -29,7 +29,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * Bereich Leben (Block H): Gewicht, Schlaf, Training (nur Import), Körperdaten und Finanzen eines Profils. Alle Werte bleiben lokal; dieser
+ * Bereich Leben: Gewicht, Schlaf, Training (nur Import), Körperdaten und Finanzen eines Profils. Alle Werte bleiben lokal; dieser
  * Dienst loggt nichts. Rechnen tut {@link LebenRechnung}, Lesen der Importdatei {@link TrainingImport}.
  */
 @Service
@@ -503,13 +503,13 @@ public class LebenService {
         plaene.deleteById(id);
     }
 
-    /** Runde 15 (13): das Zieldatum eines Sparplans (leer = keins). */
+    /** Das Zieldatum eines Sparplans (leer = keins). */
     @Transactional(readOnly = true)
     public Optional<LocalDate> planZielDatum(Long id) {
         return id == null ? Optional.empty() : plaene.findById(id).map(de.studienplaner.model.FinanzPlan::getZielDatum);
     }
 
-    /** Runde 15 (13): setzt das Zieldatum (null entfernt es); ab dem ersten Setzen zählen Umbuchungen „Sparen“ zum Fortschritt. */
+    /** Setzt das Zieldatum (null entfernt es); ab dem ersten Setzen zählen Umbuchungen „Sparen“ zum Fortschritt. */
     public void planZielDatumSetzen(Long id, LocalDate datum) {
         de.studienplaner.model.FinanzPlan p = plaene.findById(id).orElseThrow(LebenService::fehlt);
         p.setZielDatum(datum, heute());
@@ -517,7 +517,7 @@ public class LebenService {
     }
 
     /**
-     * Runde 15 (13): Fortschritt eines Sparziels (Zielbetrag und Datum nötig, sonst leer): Startbetrag plus Umbuchungen „Sparen“ seit dem Beginn
+     * Fortschritt eines Sparziels (Zielbetrag und Datum nötig, sonst leer): Startbetrag plus Umbuchungen „Sparen“ seit dem Beginn
      * (Ausgaben zählen plus, Einnahmen minus). Hinweis: Hat ein Profil mehrere Sparziele, zählen dieselben Umbuchungen für jedes.
      */
     @Transactional(readOnly = true)
@@ -591,7 +591,7 @@ public class LebenService {
 
     /**
      * Übernimmt Läufe aus Dateien (GPX, TCX, Strava-Export). Ein Lauf am selben Tag mit gleicher Strecke (±20 m) ist schon da: Er wird nicht
-     * doppelt angelegt, bekommt aber die Zeit aus der Datei (seit Runde 5 die Bewegungszeit statt der Zeit mit Pausen) und die Strecke, wenn er
+     * doppelt angelegt, bekommt aber die Zeit aus der Datei und die Strecke, wenn er
      * noch keine hat. Unmögliche Werte werden übersprungen.
      */
     public ImportZahlen laufImportieren(Long profilId, List<LaufImport.Gelesen> liste) {
@@ -630,7 +630,7 @@ public class LebenService {
 
     private static final String KARTE = "LAUF_KARTE";
 
-    /** Soll unter der Strecke eine Karte aus dem Internet stehen (OpenStreetMap)? Seit Runde 6 an, bis der Nutzer sie ausschaltet. */
+    /** Soll unter der Strecke eine Karte aus dem Internet stehen (OpenStreetMap)? Inzwischen an, bis der Nutzer sie ausschaltet. */
     @Transactional(readOnly = true)
     public boolean karteAn(Long profilId) {
         return einstellungen.datenLesen(profilId, KARTE).map(w -> !"0".equals(w)).orElse(true);
@@ -655,7 +655,7 @@ public class LebenService {
     @Transactional(readOnly = true)
     public Koerper koerper(Long profilId) {
         String[] t = einstellungen.datenLesen(profilId, KOERPER).orElse(";;;").split(";", -1);
-        // Runde 8: eine Quelle für das Alter: mit Geburtsdatum (Stammdaten) zählt es, sonst die frühere Angabe
+        // Eine Quelle für das Alter: mit Geburtsdatum (Stammdaten) zählt es, sonst die frühere Angabe
         Optional<Integer> alter = stammdaten(profilId).alter(heute());
         try {
             return new Koerper(t[0].isEmpty() ? null : Integer.valueOf(t[0]), alter.orElse(t[1].isEmpty() ? null : Integer.valueOf(t[1])),
@@ -680,7 +680,7 @@ public class LebenService {
                 k.aktivitaet() == null ? "" : k.aktivitaet().name()));
     }
 
-    // ---------------------------------------------------------------- Runde 8: Stammdaten (Einstellungen › Stammdaten)
+    // Stammdaten (Einstellungen › Stammdaten)
 
     private static final String STAMM = Stammdaten.PRAEFIX;
 
@@ -694,29 +694,29 @@ public class LebenService {
         return Stammdaten.ausTexten(m);
     }
 
-    // Runde 9: Brutto aus den Job-Profilen (fehlt JobService, etwa in schmalen Tests, gilt das gespeicherte Brutto)
+    // Brutto aus den Job-Profilen (fehlt JobService, etwa in schmalen Tests, gilt das gespeicherte Brutto)
     private final ObjectProvider<JobService> jobs;
 
-    /** Runde 9 (F1): Ist das Brutto von Hand eingetragen? Alte Angaben ohne Merkmal gelten als von Hand. */
+    /** Ist das Brutto von Hand eingetragen? Alte Angaben ohne Merkmal gelten als von Hand. */
     public static boolean bruttoVonHand(Stammdaten s) {
         return s.bruttoJahr() != null && !Boolean.FALSE.equals(s.bruttoVonHand());
     }
 
-    /** Runde 9 (F1): Brutto eines Jahres aus den Job-Profilen; leer ohne Job-Profil. */
+    /** Brutto eines Jahres aus den Job-Profilen; leer ohne Job-Profil. */
     @Transactional(readOnly = true)
     public Optional<Double> bruttoAusJobs(Long profilId, int jahr) {
         JobService j = jobs.getIfAvailable();
         return j == null ? Optional.empty() : j.bruttoJahr(profilId, jahr);
     }
 
-    /** Runde 9 (F1): die Stammdaten mit dem Brutto, das gilt: von Hand oder aus den Job-Profilen. Alle Rechnungen nehmen diese. */
+    /** Die Stammdaten mit dem Brutto, das gilt: von Hand oder aus den Job-Profilen. Alle Rechnungen nehmen diese. */
     @Transactional(readOnly = true)
     public Stammdaten stammdatenWirksam(Long profilId, int jahr) {
         Stammdaten s = stammdaten(profilId);
         return bruttoVonHand(s) ? s : bruttoAusJobs(profilId, jahr).map(s::mitBrutto).orElse(s);
     }
 
-    /** Runde 9 (F1): Netto-Schätzung eines Jahres ({@link NettoRechnung}); ändern sich die Stammdaten, ändert sich das Ergebnis sofort. */
+    /** Netto-Schätzung eines Jahres ({@link NettoRechnung}); ändern sich die Stammdaten, ändert sich das Ergebnis sofort. */
     @Transactional(readOnly = true)
     public Optional<NettoRechnung.Netto> netto(Long profilId, int jahr) {
         Stammdaten s = stammdatenWirksam(profilId, jahr);
@@ -724,7 +724,7 @@ public class LebenService {
                 : Optional.of(NettoRechnung.jahr(s.bruttoJahr(), bruttoMonate(profilId, jahr), s, jahr, heute()));
     }
 
-    /** P1: auf wie viele Monate sich das Brutto verteilt: aus den Job-Profilen die Monate mit Beschäftigung, von Hand 12. */
+    /** Auf wie viele Monate sich das Brutto verteilt: aus den Job-Profilen die Monate mit Beschäftigung, von Hand 12. */
     private int bruttoMonate(Long profilId, int jahr) {
         JobService j = jobs.getIfAvailable();
         return j == null || bruttoVonHand(stammdaten(profilId)) ? 12 : j.bruttoMonate(profilId, jahr);
@@ -755,7 +755,7 @@ public class LebenService {
         }
         List<FinanzEintrag> eintraege = finanzen.findByStudiengangId(profilId);
         List<LebenRechnung.Buchung> bisHeute = buchungen(eintraege, null).stream().filter(b -> !b.datum().isAfter(heute())).toList();
-        // Runde 13b: eine zugeordnete Buchung gehört nur ihrem Job-Profil (die Regel steht in LohnAbgleich)
+        // Eine zugeordnete Buchung gehört nur ihrem Job-Profil (die Regel steht in LohnAbgleich)
         Map<Long, Long> jobJeBuchung = new HashMap<>();
         eintraege.stream().filter(f -> f.getJobId() != null).forEach(f -> jobJeBuchung.put(f.getId(), f.getJobId()));
         List<LohnAbgleich.Treffer> treffer = LohnAbgleich.zuordnen(erwartungen, bisHeute, jobJeBuchung);
@@ -776,9 +776,9 @@ public class LebenService {
         return eingaenge;
     }
 
-    // ---------- Runde 13b: Lohn-Einnahme einem Job-Profil zuordnen und offene Posten abgleichen (Regeln: LohnAbgleich, LohnTeilsumme)
+    // Lohn-Einnahme einem Job-Profil zuordnen und offene Posten abgleichen (Regeln: LohnAbgleich, LohnTeilsumme)
 
-    /** Die Job-Profile zur Wahl (leer, wenn es den Arbeit-Dienst nicht gibt); Runde 13c (P5): nur die Namen, eine Abfrage. */
+    /** Die Job-Profile zur Wahl (leer, wenn es den Arbeit-Dienst nicht gibt); nur die Namen, eine Abfrage. */
     @Transactional(readOnly = true)
     public List<JobService.JobName> jobProfile(Long profilId) {
         JobService j = jobs.getIfAvailable();
@@ -969,7 +969,7 @@ public class LebenService {
         return budgets(finanzen.findByStudiengangId(profilId), einstellungen.datenAlle(profilId, BUDGET));
     }
 
-    /** P5: aus schon geladenen Einträgen und gespeicherten Werten (Schlüssel klein → Betrag), ohne weitere Abfrage. */
+    /** Aus schon geladenen Einträgen und gespeicherten Werten (Schlüssel klein → Betrag), ohne weitere Abfrage. */
     private static Map<String, BigDecimal> budgets(List<FinanzEintrag> alle, Map<String, String> gespeichert) {
         Set<String> namen = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         STANDARD_KATEGORIEN.stream().filter(k -> !LohnAbgleich.KATEGORIE.equals(k)).forEach(namen::add);
@@ -1010,7 +1010,7 @@ public class LebenService {
         s.alsTexte().forEach((feld, wert) -> einstellungen.datenSetzen(profilId, STAMM + feld, wert));
     }
 
-    // ---------------------------------------------------------------- Runde 8: Steuern
+    // Steuern
 
     /** Gelernte Zuordnungen: Schlüssel des Empfängers → Steuerposten. */
     @Transactional(readOnly = true)
@@ -1039,7 +1039,7 @@ public class LebenService {
     }
 
     /**
-     * Die Ausgaben eines Jahres auf einem Konto mit ihrem Posten (auch ohne Posten, dann KEINE und nicht gelernt). P1: monatliche Buchungen
+     * Die Ausgaben eines Jahres auf einem Konto mit ihrem Posten (auch ohne Posten, dann KEINE und nicht gelernt). Monatliche Buchungen
      * zählen in jedem Monat, ausgerollt wie in der Monatsansicht ({@link LebenRechnung#monat}).
      */
     @Transactional(readOnly = true)
@@ -1079,8 +1079,8 @@ public class LebenService {
                 .sorted(Comparator.comparing(LebenRechnung.Buchung::datum).reversed()).toList();
     }
 
-    /** P5: was die Finanzseite beim Neuladen braucht, aus EINEM Lesen der Einträge: Farben, Buchungen des Kontos (null = alle) und Kategorien. */
-    /** Runde 13c (P5): dazu die Konten und die Umbuchungs-Vorschläge aus demselben Lesen der Buchungen; Runde 15: Buchung → Job-Profil. */
+    /** Was die Finanzseite beim Neuladen braucht, aus EINEM Lesen der Einträge: Farben, Buchungen des Kontos (null = alle) und Kategorien. */
+    /** Dazu die Konten und die Umbuchungs-Vorschläge aus demselben Lesen der Buchungen; Buchung → Job-Profil. */
     public record Finanzseite(Map<String, Integer> kategorieFarben, List<LebenRechnung.Buchung> buchungen, List<String> kategorien,
                               java.time.YearMonth monat, List<BudgetRechnung.Stand> budgets, List<String> konten,
                               List<Umbuchungen.Paar> umbuchungen, Map<Long, Long> jobJeBuchung) { }
@@ -1100,14 +1100,14 @@ public class LebenService {
     }
 
     private static LebenRechnung.Buchung buchung(FinanzEintrag f) {
-        // Runde 8: Einnahmen sind nie Fixkosten (auch wenn ein früherer Klick auf den Spaltenkopf den Haken gesetzt hat)
+        // Einnahmen sind nie Fixkosten (auch wenn ein früherer Klick auf den Spaltenkopf den Haken gesetzt hat)
         boolean fix = FinanzFix.darfFix(f.isEinnahme()) && f.isFix();
         return new LebenRechnung.Buchung(f.getId(), f.getDatum(), f.getBetrag(), f.isEinnahme(), f.getRubrik(), f.getNotiz(), f.isMonatlich(),
                 fix, fix ? f.getBuendel() : null, fix ? f.getBuendelRhythmus() : null, f.isMonatlich() ? f.getMonatlichBis() : null);
     }
 
     /**
-     * Runde 8: die EINE Stelle, an der eine Buchung ihre Kategorie bekommt. Enthält die neue Kategorie „Fix“ ({@link FinanzFix#kategorieIstFix}),
+     * Die EINE Stelle, an der eine Buchung ihre Kategorie bekommt. Enthält die neue Kategorie „Fix“ ({@link FinanzFix#kategorieIstFix}),
      * bekommt eine Ausgabe den Haken „Fix“; von Hand nimmt man ihn wieder (er kommt erst mit der nächsten Kategorie-Änderung zurück).
      */
     private static void rubrikSetzen(FinanzEintrag f, String kategorie) {
@@ -1118,7 +1118,7 @@ public class LebenService {
         }
     }
 
-    // ---------- Runde 7: Fixkosten (Haken „Fix“ und Bündel); die Regeln stehen in FinanzFix
+    // Fixkosten (Haken „Fix“ und Bündel); die Regeln stehen in FinanzFix
 
     /** Setzt oder nimmt den Haken „Fix“; ohne Haken fällt die Buchung auch aus ihrem Bündel. */
     public void fixSetzen(Long profilId, Long buchungId, boolean fix) {
@@ -1162,7 +1162,7 @@ public class LebenService {
     }
 
     /**
-     * Runde 9 (D2): ein neues Bündel aus diesen Buchungen, sofort gespeichert, mit dem vorläufigen Namen „Bündel (1)“ (nächste freie Nummer)
+     * Ein neues Bündel aus diesen Buchungen, sofort gespeichert, mit dem vorläufigen Namen „Bündel (1)“ (nächste freie Nummer)
      * und monatlich; Name und Rhythmus ändert man danach am Bündel. @return der Name
      */
     public String buendelNeu(Long profilId, List<Long> buchungIds) {
@@ -1171,7 +1171,7 @@ public class LebenService {
         return name;
     }
 
-    /** Runde 9 (D2): nimmt Buchungen aus ihrem Bündel; sie bleiben Fix. Ist ein Bündel danach leer, gibt es es nicht mehr. */
+    /** Nimmt Buchungen aus ihrem Bündel; sie bleiben Fix. Ist ein Bündel danach leer, gibt es es nicht mehr. */
     public void ausBuendel(Long profilId, List<Long> buchungIds) {
         List<FinanzEintrag> raus = buchungIds.stream().map(id -> eigene(profilId, id)).toList();
         raus.forEach(f -> {
@@ -1186,7 +1186,7 @@ public class LebenService {
         FinanzFix.nameFehler(neu).ifPresent(f -> {
             throw new IllegalArgumentException(f);
         });
-        // Runde 9: ein anderer Bündelname würde zwei Bündel still zusammenlegen
+        // Ein anderer Bündelname würde zwei Bündel still zusammenlegen
         if (!neu.strip().equalsIgnoreCase(alt) && finanzen.findByStudiengangId(profilId).stream().anyMatch(f -> neu.strip().equalsIgnoreCase(f.getBuendel()))) {
             throw new IllegalArgumentException(Sprache.t("Ein Bündel mit diesem Namen gibt es schon.", "A bundle with this name already exists."));
         }
@@ -1229,7 +1229,7 @@ public class LebenService {
         return buchungSpeichern(profilId, id, datum, betrag, einnahme, kategorie, notiz, monatlich, konto, null);
     }
 
-    /** P7: Wie oben mit „Läuft bis“ (nur bei monatlich, letzter Monat inklusive; null = ohne Ende). */
+    /** Wie oben mit „Läuft bis“ (nur bei monatlich, letzter Monat inklusive; null = ohne Ende). */
     public Long buchungSpeichern(Long profilId, Long id, LocalDate datum, BigDecimal betrag, boolean einnahme, String kategorie, String notiz,
                                  boolean monatlich, String konto, LocalDate monatlichBis) {
         if (datum == null) {
@@ -1257,10 +1257,10 @@ public class LebenService {
         f.setBetrag(betrag.setScale(2, RoundingMode.HALF_UP));
         f.setEinnahme(einnahme);
         if (einnahme) {
-            f.setFix(false); // Runde 8: Einnahmen sind keine Fixkosten
+            f.setFix(false); // Einnahmen sind keine Fixkosten
         }
         if (id != null && !kat.equals(f.getRubrik())) {
-            f.setKategorieVonHand(true); // Runde 9: im Formular geändert = von Hand
+            f.setKategorieVonHand(true); // Im Formular geändert = von Hand
         }
         rubrikSetzen(f, kat);
         f.setNotiz(n == null || n.isEmpty() ? null : n);
@@ -1269,7 +1269,7 @@ public class LebenService {
         if (konto != null && !konto.isBlank()) {
             f.setKonto(konto.strip().length() > 60 ? konto.strip().substring(0, 60) : konto.strip());
         }
-        // Runde 13b: ein Job-Profil gibt es nur bei Lohn-Einnahmen; eine neue bekommt das gelernte ihres Absenders
+        // Ein Job-Profil gibt es nur bei Lohn-Einnahmen; eine neue bekommt das gelernte ihres Absenders
         if (!lohnEinnahme(f)) {
             f.setJobId(null);
         } else if (id == null) {
@@ -1278,7 +1278,7 @@ public class LebenService {
         return finanzen.save(f).getId();
     }
 
-    // ---------- Runde 15 (12): Verträge
+    // Verträge
 
     /** Alle Verträge des Profils (monatliche Buchungen mit Laufzeit); Name wie „Wer“. */
     @Transactional(readOnly = true)
@@ -1287,7 +1287,7 @@ public class LebenService {
     }
 
     /**
-     * Runde 17: die Werte des Vertragsfensters zu einer Buchung. Altdaten (Laufzeit in Monaten) werden umgerechnet; eine Buchung ohne Vertrag
+     * Die Werte des Vertragsfensters zu einer Buchung. Altdaten (Laufzeit in Monaten) werden umgerechnet; eine Buchung ohne Vertrag
      * (Vorschlag „Laufzeit fehlt“) bekommt Vorgaben: Beginn = Datum, jederzeit kündbar mit 1 Monat Frist, danach monatlich.
      */
     @Transactional(readOnly = true)
@@ -1306,7 +1306,7 @@ public class LebenService {
     }
 
     /**
-     * Runde 17: speichert das Vertragsfenster in die EINE monatliche Buchung (id null = neue, ab dem Beginn). Die Buchung trägt den Monatsanteil,
+     * Speichert das Vertragsfenster in die EINE monatliche Buchung (id null = neue, ab dem Beginn). Die Buchung trägt den Monatsanteil,
      * Datum, Konto, Art und „Läuft bis“ einer vorhandenen bleiben. Unmögliche Werte werfen (nichts gespeichert). @return die Id der Buchung
      */
     public Long vertragSpeichern(Long profilId, Long id, VertragsFrist.Daten d) {
@@ -1323,7 +1323,7 @@ public class LebenService {
         return neu;
     }
 
-    /** Runde 17: nimmt die Vertragsdaten von der Buchung; die Buchung selbst bleibt. */
+    /** Nimmt die Vertragsdaten von der Buchung; die Buchung selbst bleibt. */
     public void vertragEntfernen(Long profilId, Long id) {
         FinanzEintrag f = eigene(profilId, id);
         f.setVertragNeu(null, null, null, null, null, null);
@@ -1338,7 +1338,7 @@ public class LebenService {
 
     private static final String VERTRAG_AUS = "VERTRAG_AUSGEBLENDET_";
 
-    /** Runde 16: mögliche Verträge ({@link VertragErkennung}) ohne die ausgeblendeten; nichts wird gespeichert. */
+    /** Mögliche Verträge ({@link VertragErkennung}) ohne die ausgeblendeten; nichts wird gespeichert. */
     @Transactional(readOnly = true)
     public List<VertragErkennung.Vorschlag> vertragVorschlaege(Long profilId) {
         java.util.Set<Long> ids = new java.util.HashSet<>();
@@ -1361,7 +1361,7 @@ public class LebenService {
     private static VertragsFrist.Vertrag vertrag(FinanzEintrag f) {
         String text = f.getNotiz() != null && !f.getNotiz().isBlank() ? f.getNotiz() : f.getRubrik();
         LocalDate beginn = f.getVertragBeginn() != null ? f.getVertragBeginn() : f.getDatum();
-        if (f.getVertragKuendigung() == null) { // Altdaten (Runde 15): Monate, der Vertrag rechnet sie in „Mindestlaufzeit bis“ um
+        if (f.getVertragKuendigung() == null) { // Altdaten: Monate, der Vertrag rechnet sie in „Mindestlaufzeit bis“ um
             return new VertragsFrist.Vertrag(f.getId(), FinanzMuster.wer(text), beginn, f.getVertragLaufzeit(),
                     f.getVertragFrist() == null ? 0 : f.getVertragFrist(), f.getVertragVerlaengerung() == null ? 1 : f.getVertragVerlaengerung(),
                     f.getMonatlichBis());
@@ -1391,17 +1391,17 @@ public class LebenService {
 
     /** Die Namen aller Konten des Profils, alphabetisch. */
     @Transactional(readOnly = true)
-    /** Runde 9: die Hinweise „Infos zu deiner Situation“ (Vermögensaufbau) für ein Konto (null = alle) und die gewählten Sparpläne. */
+    /** Die Hinweise „Infos zu deiner Situation“ (Vermögensaufbau) für ein Konto (null = alle) und die gewählten Sparpläne. */
     public List<VermoegenTipps.Tipp> vermoegenTipps(Long profilId, String konto, List<PlanZeile> sparplaene) {
         List<LebenRechnung.Buchung> b = buchungen(profilId, konto);
         java.time.YearMonth jetzt = java.time.YearMonth.from(heute());
-        // Runde 10: BAföG, Kindergeld, Unterhalt aus den Stammdaten, wenn sie nicht im Kontoauszug stehen
+        // BAföG, Kindergeld, Unterhalt aus den Stammdaten, wenn sie nicht im Kontoauszug stehen
         FinanzMuster.Schnitt schnitt = ZusatzEinnahmen.mit(FinanzMuster.schnitt(b, jetzt, 3), zusatzEinnahmen(profilId));
         return VermoegenTipps.tipps(schnitt, FinanzMuster.gespart(b, jetzt, 3), FinanzMuster.wiederkehrend(b, heute()), sparplaene,
                 plaene(profilId, KREDIT).stream().map(PlanZeile::kredit).toList(), stammdaten(profilId), heute().getYear());
     }
 
-    /** Runde 10 (4.6): bei Kredite der später zurückzuzahlende Teil des BAföG als Hinweis; leer ohne BAföG. */
+    /** Bei Kredite der später zurückzuzahlende Teil des BAföG als Hinweis; leer ohne BAföG. */
     @Transactional(readOnly = true)
     public Optional<String> bafoegDarlehenText(Long profilId) {
         Stammdaten.Mehr m = stammdaten(profilId).mehr();
@@ -1416,7 +1416,7 @@ public class LebenService {
                 + " later, interest-free, starting five years after the maximum funding period."));
     }
 
-    /** Runde 10: Einnahmen je Monat aus den Stammdaten, die nicht im Kontoauszug stehen ({@link ZusatzEinnahmen}, eine Regel). */
+    /** Einnahmen je Monat aus den Stammdaten, die nicht im Kontoauszug stehen ({@link ZusatzEinnahmen}, eine Regel). */
     @Transactional(readOnly = true)
     public BigDecimal zusatzEinnahmen(Long profilId) {
         return ZusatzEinnahmen.jeMonat(stammdaten(profilId), buchungen(profilId), heute());
@@ -1436,7 +1436,7 @@ public class LebenService {
      * ({@link KontoauszugLeser#rubrik}), Text als Notiz. Schon importierte (gleicher Schlüssel im selben Konto) werden übersprungen.
      */
     public ImportZahlen kontoauszugImportieren(Long profilId, String konto, KontoauszugLeser.Ergebnis auszug) {
-        // Runde 12 (R10-8): der IBAN-Teil des eigenen Kontos kommt aus dem Auszug, wenn das Konto noch keinen hat und kein anderes ihn trägt
+        // Der IBAN-Teil des eigenen Kontos kommt aus dem Auszug, wenn das Konto noch keinen hat und kein anderes ihn trägt
         String teil = auszug.eigenerIbanTeil();
         String k = konto == null ? "" : konto.strip();
         Map<String, String> teile = kontoIbanTeile(profilId);
@@ -1452,9 +1452,9 @@ public class LebenService {
             throw new IllegalArgumentException(Sprache.t("Gib dem Konto einen Namen (höchstens 60 Zeichen).", "Give the account a name (at most 60 characters)."));
         }
         Map<String, String> gelernt = gelernteKategorien(profilId);
-        Map<String, Long> gelernteJobs = gelernteJobs(profilId); // Runde 13b
+        Map<String, Long> gelernteJobs = gelernteJobs(profilId);
         java.util.Collection<String> eigene = kontoIbanTeile(profilId).values();
-        List<LebenRechnung.Buchung> bisher = buchungen(profilId); // Runde 7: Vorbilder für Fix und Bündel
+        List<LebenRechnung.Buchung> bisher = buchungen(profilId); // Vorbilder für Fix und Bündel
         Set<String> vorhanden = new HashSet<>();
         Map<String, FinanzEintrag> schonDa = new java.util.HashMap<>();
         finanzen.findByStudiengangId(profilId).stream().filter(f -> k.equals(f.getKonto()) && f.getImportSchluessel() != null)
@@ -1466,11 +1466,11 @@ public class LebenService {
         int doppelt = 0;
         Map<String, Integer> jeSchluessel = new HashMap<>();
         for (KontoauszugLeser.Buchung b : liste) {
-            // P1: gleiche Buchungen in einer Datei sind echt; ab der zweiten mit laufender Nummer (die erste behält den alten Schlüssel)
+            // Gleiche Buchungen in einer Datei sind echt; ab der zweiten mit laufender Nummer (die erste behält den alten Schlüssel)
             int nr = jeSchluessel.merge(b.schluessel(), 1, Integer::sum);
             String schluessel = nr == 1 ? b.schluessel() : b.schluessel() + "#" + nr;
             if (b.betrag().abs().compareTo(BETRAG_MAX) > 0 || !vorhanden.add(schluessel)) {
-                // Runde 10 (1.3): eine schon vorhandene Zeile (Altbestand ohne IBAN-Teil) erkennt die Umbuchung beim erneuten Import
+                // Eine schon vorhandene Zeile (Altbestand ohne IBAN-Teil) erkennt die Umbuchung beim erneuten Import
                 FinanzEintrag alt = schonDa.get(schluessel);
                 if (alt != null && !alt.isKategorieVonHand() && Umbuchungen.eigenes(b.ibanTeil(), eigene)
                         && !FinanzKategorien.UMBUCHUNG.equalsIgnoreCase(alt.getRubrik())) {
@@ -1484,7 +1484,7 @@ public class LebenService {
             f.setDatum(b.datum());
             f.setBetrag(b.betrag().abs().setScale(2, RoundingMode.HALF_UP));
             f.setEinnahme(b.betrag().signum() > 0);
-            // Runde 9: Gegenseite ist ein eigenes Konto (IBAN-Teil) = Umbuchung; sonst gelernt, sonst die feste Regel
+            // Gegenseite ist ein eigenes Konto (IBAN-Teil) = Umbuchung; sonst gelernt, sonst die feste Regel
             rubrikSetzen(f, Umbuchungen.eigenes(b.ibanTeil(), eigene) ? FinanzKategorien.UMBUCHUNG
                     : FinanzKategorien.vorschlag(b.text(), gelernt).orElse(KontoauszugLeser.rubrik(b.text())));
             String notiz = Umbuchungen.ohneIban(b.text()); // die IBAN der Gegenseite wird nie gespeichert
@@ -1492,7 +1492,7 @@ public class LebenService {
             f.setMonatlich(false);
             f.setKonto(k);
             f.setImportSchluessel(schluessel);
-            // Runde 7: gleiche Zahlung wie eine Fix-Buchung (Empfänger, Betrag ± 15 %) wird auch Fix und kommt in ihr Bündel
+            // Gleiche Zahlung wie eine Fix-Buchung (Empfänger, Betrag ± 15 %) wird auch Fix und kommt in ihr Bündel
             FinanzFix.vorbild(b.text(), f.getBetrag(), f.isEinnahme(), bisher).filter(v -> FinanzFix.darfFix(f.isEinnahme())).ifPresent(v -> {
                 f.setFix(true);
                 f.setBuendel(v.buendel());
@@ -1502,7 +1502,7 @@ public class LebenService {
             finanzen.save(f);
             neu++;
         }
-        umbuchungenAbgleichen(profilId); // Runde 9: auch rückwirkend für schon importierte Buchungen
+        umbuchungenAbgleichen(profilId); // Auch rückwirkend für schon importierte Buchungen
         LocalDate von = liste.stream().map(KontoauszugLeser.Buchung::datum).min(LocalDate::compareTo).orElse(null);
         LocalDate bis = liste.stream().map(KontoauszugLeser.Buchung::datum).max(LocalDate::compareTo).orElse(null);
         merken(profilId, new de.studienplaner.model.ImportProtokoll(profilId, java.time.LocalDateTime.now(uhr), "Kontoauszug",
@@ -1541,7 +1541,7 @@ public class LebenService {
         return m;
     }
 
-    // ---------- Runde 9: Umbuchungen zwischen eigenen Konten
+    // Umbuchungen zwischen eigenen Konten
 
     /** Die IBAN-Teile der eigenen Konten: Kontoname → 8 Zeichen. */
     @Transactional(readOnly = true)
@@ -1570,7 +1570,7 @@ public class LebenService {
     static final String ABGLEICH_MERKER = "UMBUCHUNG_ABGLEICH_V1";
 
     /**
-     * Runde 10 (1.3): beim ersten Öffnen von Finanzen nach dem Update einmal {@link #bestandAbgleichen}; danach nie wieder von selbst
+     * Beim ersten Öffnen von Finanzen nach dem Update einmal {@link #bestandAbgleichen}; danach nie wieder von selbst
      * (bei jeder Änderung der Konten und mit „Neu prüfen“ läuft er erneut). @return geänderte Buchungen
      */
     public int finanzenGeoeffnet(Long profilId) {
@@ -1583,7 +1583,7 @@ public class LebenService {
     }
 
     /**
-     * Runde 10 (1.3): gleicht alle Buchungen ab, auch alte ohne IBAN-Teil. Erst die Textregeln (Umbuchung, Übertrag, Sparplan, Depot) für
+     * Gleicht alle Buchungen ab, auch alte ohne IBAN-Teil. Erst die Textregeln (Umbuchung, Übertrag, Sparplan, Depot) für
      * Buchungen, deren Kategorie die App selbst gesetzt hat (nie von Hand, nie eine gelernte Entscheidung), dann die Paare aus
      * Gegenbuchungen ({@link #umbuchungenAbgleichen}: eindeutig still, sonst Vorschlag). @return geänderte Buchungen
      */
@@ -1692,7 +1692,7 @@ public class LebenService {
         FinanzEintrag eintrag = finanzen.findById(buchungId).orElseThrow(LebenService::fehlt);
         String text = eintrag.getNotiz() == null || eintrag.getNotiz().isBlank() ? eintrag.getRubrik() : eintrag.getNotiz();
         rubrikSetzen(eintrag, kat);
-        eintrag.setKategorieVonHand(true); // Runde 9: von Hand gewinnt immer
+        eintrag.setKategorieVonHand(true); // Von Hand gewinnt immer
         Map<String, String> vorher = gelernteKategorien(profilId);
         int stufe = FinanzKategorien.neueStufe(text, vorher, kat);
         Optional<String> schluessel = FinanzKategorien.regelSchluessel(text, stufe);
@@ -1723,7 +1723,7 @@ public class LebenService {
         return weitere;
     }
 
-    // ---------- Runde 8: Größte Ausgaben umbenennen oder entfernen (bleibt gespeichert)
+    // Größte Ausgaben umbenennen oder entfernen (bleibt gespeichert)
 
     /** Umbenannte Einträge der größten Ausgaben: ursprünglicher Name → neuer Name. */
     @Transactional(readOnly = true)
@@ -1776,12 +1776,12 @@ public class LebenService {
     private static List<String> kategorien(List<FinanzEintrag> eintraege) {
         Set<String> alle = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         alle.addAll(STANDARD_KATEGORIEN);
-        alle.addAll(List.of(FinanzKategorien.UMBUCHUNG, FinanzKategorien.SPAREN)); // Runde 9: zählen nirgends mit, wählbar wie jede Kategorie
+        alle.addAll(List.of(FinanzKategorien.UMBUCHUNG, FinanzKategorien.SPAREN)); // Zählen nirgends mit, wählbar wie jede Kategorie
         eintraege.forEach(f -> alle.add(f.getRubrik()));
         return List.copyOf(alle);
     }
 
-    /** Runde 7: die Farbe jeder Kategorie ({@link FinanzKategorien#farben}): Standard zuerst, dann eigene nach der ersten Buchung. */
+    /** Die Farbe jeder Kategorie ({@link FinanzKategorien#farben}): Standard zuerst, dann eigene nach der ersten Buchung. */
     @Transactional(readOnly = true)
     public Map<String, Integer> kategorieFarben(Long profilId) {
         return kategorieFarben(finanzen.findByStudiengangId(profilId));

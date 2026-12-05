@@ -25,7 +25,7 @@ public record NavigationsGruppe(String titel) {
     }
 
     /**
-     * Wohin der Klick auf die Gruppe führt (Runde 15b): ihre Bereichs-Übersicht; hat die Gruppe keine (nur ein Bereich ohne Übersicht ist
+     * Wohin der Klick auf die Gruppe führt: ihre Bereichs-Übersicht; hat die Gruppe keine (nur ein Bereich ohne Übersicht ist
      * an), ihr erster Eintrag. Leer nur, wenn die Gruppe keinen Eintrag hat.
      */
     public java.util.Optional<Navigationsziel> uebersicht() {

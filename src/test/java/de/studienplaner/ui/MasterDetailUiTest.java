@@ -54,7 +54,7 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Runde 13c: Master-Detail. Steht ein Eintrag im Bearbeiten-Formular, lädt ein einfacher Klick auf einen anderen Eintrag diesen ins
+ * Master-Detail. Steht ein Eintrag im Bearbeiten-Formular, lädt ein einfacher Klick auf einen anderen Eintrag diesen ins
  * Formular (bei Änderungen erst die Rückfrage; Abbrechen behält den alten). Ohne offenes Formular wählt der Klick nur aus. Erfundene Daten.
  */
 @DataJpaTest

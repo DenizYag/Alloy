@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Runde 8: Die Liste zum Übertragen in die Steuererklärung als PDF (wie bei den Arbeitsstunden): Kopf mit Jahr und dem Hinweis „Schätzung,
+ * Die Liste zum Übertragen in die Steuererklärung als PDF (wie bei den Arbeitsstunden): Kopf mit Jahr und dem Hinweis „Schätzung,
  * keine Steuerberatung“, je Zeile wo es hingehört und der Betrag, darunter die Hinweise. Enthält keine Namen und keine Buchungstexte.
  * Schreiben über {@link ArbeitsstundenPdf#schreiben} (sicher, ohne Pfad in der Meldung).
  */

@@ -12,11 +12,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Runde 9 (6W): ein Artikel der Wishlist (Lifestyle › Finanzen › Wishlist): Name, Preis, optional Link, Wunschpreis, Kaufdatum, schon gespart,
+ * Ein Artikel der Wishlist (Lifestyle › Finanzen › Wishlist): Name, Preis, optional Link, Wunschpreis, Kaufdatum, schon gespart,
  * Reihenfolge. Die Profil-Nummer ist keine Verknüpfung; die Zeilen gehen mit dem Profil (ProfilDaten).
  */
 @Entity
-@Table(name = "wunsch", indexes = @Index(name = "ix_wunsch_profil", columnList = "studiengang_id")) // P5: jede Seite liest nach Profil
+@Table(name = "wunsch", indexes = @Index(name = "ix_wunsch_profil", columnList = "studiengang_id")) // Jede Seite liest nach Profil
 public class Wunsch {
 
     @Id
@@ -47,7 +47,7 @@ public class Wunsch {
     @Column(name = "reihenfolge")
     private Integer reihenfolge;
 
-    // Runde 10 (Teil 5): automatischer Abruf; alle Spalten neu und nullable
+    // Automatischer Abruf; alle Spalten neu und nullable
     /** Tag des letzten Versuchs (höchstens ein Abruf je Artikel und Tag). */
     @Column(name = "abruf_tag")
     private java.time.LocalDate abrufTag;

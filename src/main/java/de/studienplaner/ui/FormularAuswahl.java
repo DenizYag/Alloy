@@ -26,14 +26,14 @@ final class FormularAuswahl {
         ZURUECKSETZEN,
         /** Es gibt ungespeicherte Änderungen: erst fragen, dann zurücksetzen oder alles lassen. */
         FRAGEN,
-        /** Runde 13c (Master-Detail): die neu gewählte Zeile ohne Rückfrage ins Formular laden. */
+        /** Die neu gewählte Zeile ohne Rückfrage ins Formular laden. */
         LADEN,
-        /** Runde 13c (Master-Detail): erst "Änderungen speichern?", dann die neue Zeile laden; bei Abbrechen bleibt die alte Auswahl. */
+        /** Erst "Änderungen speichern?", dann die neue Zeile laden; bei Abbrechen bleibt die alte Auswahl. */
         FRAGEN_UND_LADEN
     }
 
     /**
-     * Runde 13c (Master-Detail): wie {@link #folge}, aber steht eine Zeile im Bearbeiten-Formular, lädt ein einfacher Klick auf eine
+     * Wie {@link #folge}, aber steht eine Zeile im Bearbeiten-Formular, lädt ein einfacher Klick auf eine
      * andere Zeile diese ins Formular (statt es zu schließen). Neu-Modus und aufgehobene Auswahl verhalten sich wie bei {@link #folge}.
      */
     static Folge folgeMitLaden(boolean formularOffen, Object bearbeitet, Object neueAuswahl, boolean aenderungen) {
@@ -45,11 +45,11 @@ final class FormularAuswahl {
     }
 
     /**
-     * Runde 13c: führt LADEN und FRAGEN_UND_LADEN aus. {@code oeffnen} ist dasselbe wie ✎ (es fragt selbst bei Änderungen); steht danach
+     * Führt LADEN und FRAGEN_UND_LADEN aus. {@code oeffnen} ist dasselbe wie ✎ (es fragt selbst bei Änderungen); steht danach
      * noch der alte Eintrag im Formular (Abbrechen in der Rückfrage), bekommt die Tabelle die alte Auswahl zurück.
      */
     /**
-     * Runde 13c (Master-Detail) für Formulare über einer Tabelle ohne Auswahlbindung (Lifestyle): true, wenn ein einfacher Klick auf
+     * (Master-Detail) für Formulare über einer Tabelle ohne Auswahlbindung (Lifestyle): true, wenn ein einfacher Klick auf
      * {@code neu} den Eintrag laden soll; bei Änderungen erst {@code verlassenOk} (die Rückfrage der Seite, false = bleiben).
      */
     static boolean einzelklickLaden(Object bearbeitet, Object neu, boolean aenderungen, BooleanSupplier verlassenOk) {

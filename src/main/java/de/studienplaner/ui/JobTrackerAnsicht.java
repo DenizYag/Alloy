@@ -91,12 +91,12 @@ public class JobTrackerAnsicht extends VBox implements Verlassbar {
         gruppe.selectToggle(termineKnopf);
     }
 
-    // Runde 9 (F1, F2): Brutto und Netto des Jahres (Schätzung) im Kopf, Werkstudent-Warnungen darunter
+    // Brutto und Netto des Jahres (Schätzung) im Kopf, Werkstudent-Warnungen darunter
     private final Label geldJahr = new Label();
     private final VBox warnungen = new VBox(4);
 
     /**
-     * Runde 9: zeigt „2026 · Brutto … · Netto etwa …“ (Schätzung aus Stammdaten und Job-Profilen, die Abzüge im Tooltip) und die Hinweise
+     * Zeigt „2026 · Brutto … · Netto etwa …“ (Schätzung aus Stammdaten und Job-Profilen, die Abzüge im Tooltip) und die Hinweise
      * nach den tatsächlichen Stunden (⚠, nie blockierend). {@code netto} null = kein Brutto bekannt.
      */
     /** Lohneingänge laut Konto für die Monatsstatistik der Einsätze; nur, wenn die Finanzen sichtbar sind (StudienplanerFx). */

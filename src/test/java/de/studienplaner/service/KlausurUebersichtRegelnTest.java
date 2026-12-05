@@ -323,7 +323,7 @@ class KlausurUebersichtRegelnTest {
         // Fall 8: Datum nicht in der Prüfungsphase -> DATUM
         Long alt = versuchMitAltemDatum("Alt");
         assertThat(feldVon(alt, "Das Datum liegt nicht")).isEqualTo(WarnFeld.DATUM);
-        // Keine Uhrzeit: keine Warnung mehr (A2-B3)
+        // Keine Uhrzeit: keine Warnung mehr
         Long ohneZeit = versuch(modul("OhneZeit"), 1);
         klausurService.terminSetzen(ohneZeit, LocalDate.of(2027, 3, 1), null, null);
         assertThat(klausurService.klausurUebersicht(profilId, false).stream()

@@ -223,7 +223,7 @@ final class MaterialplanDialog {
         Scene szene = new Scene(huelle, BREITE, hoehe - FensterLeiste.HOEHE); // die Leiste kommt im FensterRahmen dazu
         szene.getStylesheets().add(css);
         fenster.setScene(szene);
-        FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
+        FensterRahmen.einrichten(fenster); // Eigene Titelleiste statt der Windows-Leiste
         // Wächst oder schrumpft der Inhalt (zum Beispiel "Sonstiges hinzufügen"), geht das Fenster mit.
         wurzel.heightProperty().addListener((o, vorher, jetzt) -> Platform.runLater(this::hoeheAnpassen));
         fenster.setTitle(MaterialplanText.TITEL + ": " + modulName);

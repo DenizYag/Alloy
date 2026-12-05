@@ -128,12 +128,12 @@ class PlatzhalterDropdownBildTest {
                     var rand = inhalt.sceneToLocal(zelle.localToScene(zelle.getBoundsInLocal()));
                     PixelReader px = bild.getPixelReader();
                     Color grund = px.getColor((int) rand.getMaxX() - 6, (int) (rand.getMinY() + rand.getHeight() / 2));
-                    // Runde 10 (Anforderung geändert): alle dunklen Flächen sind violett getönt (Blau > Rot); Blau/Cyan der Auswahl
+                    // Alle dunklen Flächen sind violett getönt (Blau > Rot); Blau/Cyan der Auswahl
                     // erkennt man an Grün über Rot (-zeile-auswahl, -token-aktiv-grund), das Violett der Flächen nicht.
                     assertThat(grund.getGreen() - grund.getRed()).as("kein Blau (Maus: " + maus + ")").isLessThan(0.05);
                     Color auswahl = Tokenfarbe.von("-zeile-auswahl");
                     assertThat(auswahl.getGreen() - auswahl.getRed()).as("die Prüfung erkennt das Auswahl-Blau").isGreaterThanOrEqualTo(0.05);
-                    // Runde 10 (Anforderung geändert): "grau" ist die neutrale dunkle Fläche -token-hover statt Hellgrau #EEEEEE
+                    // "grau" ist die neutrale dunkle Fläche -token-hover statt Hellgrau #EEEEEE
                     Color grau = Tokenfarbe.von("-token-hover");
                     assertThat(Math.abs(grund.getRed() - grau.getRed()) + Math.abs(grund.getGreen() - grau.getGreen())
                             + Math.abs(grund.getBlue() - grau.getBlue())).as("graue Fläche").isLessThan(0.06);

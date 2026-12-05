@@ -275,7 +275,7 @@ class EinsatzServiceTest {
         Long id = service.terminAnlegen(profilId, serie());
 
         assertThatThrownBy(() -> service.einsatzAendern(id, MO_12, Umfang.NUR_DIESER,
-                tag(MO_12, LocalTime.of(10, 0), LocalTime.of(10, 0), "Bar"), null)) // P7: 12–10 ist eine Nachtschicht
+                tag(MO_12, LocalTime.of(10, 0), LocalTime.of(10, 0), "Bar"), null)) // 12–10 ist eine Nachtschicht
                 .hasMessage(ArbeitRechnung.ENDE_GLEICH_BEGINN);
         assertThatThrownBy(() -> service.einsatzAendern(id, LocalDate.of(2026, 10, 13), Umfang.NUR_DIESER,
                 tag(MO_12, LocalTime.of(10, 0), LocalTime.of(11, 0), "Bar"), null))
@@ -542,7 +542,7 @@ class EinsatzServiceTest {
 
         List<TerminZeile> zeilen = service.einsatzZeilen(profilId, OKTOBER, JobFilter.ALLE);
 
-        // Gruppenkopf, Monatszeile des Job-Profils, seine Einsätze - Runde 13b: der gewählte Monat oben, der Vormonat darunter
+        // Gruppenkopf, Monatszeile des Job-Profils, seine Einsätze - der gewählte Monat oben, der Vormonat darunter
         assertThat(zeilen).extracting(EinsatzServiceTest::art).containsExactly("K:Oktober 2026 · aktuell", "M:Lohn", "E",
                 "K:September 2026 · noch offen", "M:Lohn", "E");
         // Im September selbst gibt es keine früheren offenen Einsätze: nur seine eigene Gruppe.

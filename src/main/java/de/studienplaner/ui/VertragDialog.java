@@ -35,7 +35,7 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * Runde 17: das Fenster „Vertrag“ (Reiter Verträge: ✎, „Neuer Vertrag“, „Übernehmen“), gebaut wie {@link BudgetFenster}. Anbieter, Betrag,
+ * Das Fenster „Vertrag“ (Reiter Verträge: ✎, „Neuer Vertrag“, „Übernehmen“), gebaut wie {@link BudgetFenster}. Anbieter, Betrag,
  * Rhythmus, Kategorie, Beginn, Mindestlaufzeit bis, Kündigungsfrist und „Danach“; „Kündigen bis“ und „Nächste Verlängerung“ rechnet
  * {@link VertragsFrist}. Speichern ändert die EINE monatliche Buchung ({@link LebenService#vertragSpeichern}); ✕ nimmt nur die Vertragsdaten weg.
  */

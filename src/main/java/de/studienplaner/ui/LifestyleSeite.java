@@ -44,7 +44,7 @@ final class LifestyleSeite {
         return bauen(leben, lifestyle, null, profilId, ziel, fenster, geheZu, tipps);
     }
 
-    /** Runde 9: mit der Wishlist (letzter Reiter von Finanzen); {@code wuensche} null = ohne Wishlist (schmale Tests). */
+    /** Mit der Wishlist (letzter Reiter von Finanzen); {@code wuensche} null = ohne Wishlist (schmale Tests). */
     static ReiterSeite bauen(LebenService leben, LifestyleService lifestyle, de.studienplaner.service.WunschService wuensche, Long profilId,
                              Navigationsziel ziel, Supplier<Window> fenster, Consumer<Navigationsziel> geheZu, Consumer<Navigationsziel> tipps) {
         Stelle s = reiter(ziel);
@@ -61,16 +61,16 @@ final class LifestyleSeite {
                 new ReiterSeite.Reiter(Sprache.t("Ernährung", "Nutrition"),Navigationsziel.ERNAEHRUNG, () -> new ErnaehrungAnsicht(lifestyle, profilId,
                         () -> geheZu.accept(Navigationsziel.KOERPER)))),
                 start(unten, s.oben() == 2), tipps, true);
-        leben.finanzenGeoeffnet(profilId); // Runde 10 (1.3): Altbestand einmal abgleichen, bevor Zahlen gezeigt werden
+        leben.finanzenGeoeffnet(profilId); // (1.3): Altbestand einmal abgleichen, bevor Zahlen gezeigt werden
         List<ReiterSeite.Reiter> finanzReiter = new java.util.ArrayList<>(List.of(
                 new ReiterSeite.Reiter(Sprache.t("Einnahmen und Ausgaben", "Income and expenses"),Navigationsziel.FINANZEN, () -> new FinanzAnsicht(leben, profilId,
                         () -> geheZu.accept(Navigationsziel.ARBEIT_JOBPROFILE))),
                 new ReiterSeite.Reiter(Sprache.t("Auswertung", "Analysis"),Navigationsziel.FINANZEN, () -> new FinanzAuswertung(leben, profilId)),
-                new ReiterSeite.Reiter(Sprache.t("Steuern", "Taxes"),Navigationsziel.FINANZEN, () -> new FinanzSteuern(leben, profilId)), // Runde 8
+                new ReiterSeite.Reiter(Sprache.t("Steuern", "Taxes"),Navigationsziel.FINANZEN, () -> new FinanzSteuern(leben, profilId)),
                 new ReiterSeite.Reiter(Sprache.t("Kredite", "Loans"),Navigationsziel.FINANZEN, () -> new FinanzPrognoseAnsicht(leben, profilId, true)),
                 new ReiterSeite.Reiter(Sprache.t("Vermögensaufbau", "Wealth building"),Navigationsziel.FINANZEN, () -> new FinanzPrognoseAnsicht(leben, profilId, false))));
         if (wuensche != null) {
-            // Runde 9: nach Vermögensaufbau, weil die Wishlist mit dem rechnet, was nach Fixkosten, Krediten und Sparplänen frei ist
+            // Nach Vermögensaufbau, weil die Wishlist mit dem rechnet, was nach Fixkosten, Krediten und Sparplänen frei ist
             finanzReiter.add(new ReiterSeite.Reiter(Sprache.t("Wishlist", "Wishlist"),Navigationsziel.FINANZEN, () -> new WishlistAnsicht(wuensche, profilId)));
         }
         finanzReiter.add(new ReiterSeite.Reiter(de.studienplaner.service.VertragText.REITER, Navigationsziel.FINANZEN,
@@ -82,7 +82,7 @@ final class LifestyleSeite {
                 new ReiterSeite.Reiter(Sprache.t("Gewicht", "Weight"),Navigationsziel.GEWICHT, gewicht::get),
                 new ReiterSeite.Reiter(Sprache.t("Schlaf", "Sleep"),Navigationsziel.SCHLAF, () -> new SchlafAnsicht(leben, lifestyle, profilId)),
                 new ReiterSeite.Reiter(Sprache.t("Finanzen", "Finances"),Navigationsziel.FINANZEN, finanzen::get));
-        // Runde 10: Lifestyle ist alles oder nichts, alle Reiter gehören dazu
+        // Lifestyle ist alles oder nichts, alle Reiter gehören dazu
         return new ReiterSeite(alle, s.oben(), tipps);
     }
 

@@ -178,9 +178,9 @@ class IcsParserTest {
         assertThat(IcsParser.lesen(kalender("-//Test//DE"), HEUTE).fruehestes()).isNull();
     }
 
-    // ---------- Block C2: Struktur der echten Exporte (erfundene Inhalte) ----------
+    // Struktur der echten Exporte (erfundene Inhalte) ----------
 
-    /** F6: Die Stine-artige Datei wird ganz gelesen; die VTIMEZONE (mit STANDARD/DAYLIGHT, DTSTART 1601 und RRULE) zählt weder als Termin noch als Regel. */
+    /** Die Stine-artige Datei wird ganz gelesen; die VTIMEZONE (mit STANDARD/DAYLIGHT, DTSTART 1601 und RRULE) zählt weder als Termin noch als Regel. */
     @Test
     void dieStineArtigeDateiWirdGanzGelesenUndAlsStineErkannt() {
         IcsParser.Ergebnis e = IcsParser.lesen(IcsBeispiele.stineNovember(), IcsBeispiele.HEUTE);
@@ -199,7 +199,7 @@ class IcsParserTest {
         assertThat(erster.toString()).as("nie Titel oder UID in einer Ausgabe").doesNotContain("Beispieltheorie").doesNotContain("4877");
     }
 
-    /** F6: an den Umstelltagen gilt CampusNetZeit wie Europe/Berlin; mit Z wird umgerechnet. */
+    /** An den Umstelltagen gilt CampusNetZeit wie Europe/Berlin; mit Z wird umgerechnet. */
     @Test
     void campusNetZeitAnDenUmstelltagenWieBerlin() {
         for (String zone : new String[] {"CampusNetZeit", "Europe/Berlin"}) {
@@ -219,7 +219,7 @@ class IcsParserTest {
                 LocalDateTime.of(2027, 3, 28, 1, 30), LocalDateTime.of(2027, 3, 28, 3, 30));
     }
 
-    /** F6: Eine VTIMEZONE, die nicht der EU-Regel entspricht, ist unbekannt: die Termine zählen als "Zeitzone", nie geraten. */
+    /** Eine VTIMEZONE, die nicht der EU-Regel entspricht, ist unbekannt: die Termine zählen als "Zeitzone", nie geraten. */
     @Test
     void eineFremdeVtimezoneWirdNichtGeraten() {
         String fremd = IcsBeispiele.campusNetZeitzone().replace("BYMONTH=10", "BYMONTH=11");
@@ -230,7 +230,7 @@ class IcsParserTest {
         assertThat(e.uebersprungen()).containsEntry(Grund.ZEITZONE, 1).doesNotContainKey(Grund.REGEL);
     }
 
-    /** F6: Moodle-artig: TAB-Faltung, lange DESCRIPTION wird übersprungen, DTSTART = DTEND (Länge 0), Kategorie gelesen, 22:59Z = 23:59 Berlin. */
+    /** Moodle-artig: TAB-Faltung, lange DESCRIPTION wird übersprungen, DTSTART = DTEND (Länge 0), Kategorie gelesen, 22:59Z = 23:59 Berlin. */
     @Test
     void dieMoodleArtigeDateiMitLaengeNullUndKategorie() {
         IcsParser.Ergebnis e = IcsParser.lesen(IcsBeispiele.moodleNovember(), IcsBeispiele.HEUTE);

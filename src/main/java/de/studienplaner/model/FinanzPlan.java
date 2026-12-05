@@ -16,7 +16,7 @@ import java.math.BigDecimal;
  * Die Profil-Nummer ist keine Verknüpfung (wie bei {@link Einstellung}); der StudiengangService löscht die Zeilen mit dem Profil.
  */
 @Entity
-@Table(name = "finanz_plan", indexes = @Index(name = "ix_finanz_plan_profil", columnList = "studiengang_id")) // P5: jede Seite liest nach Profil
+@Table(name = "finanz_plan", indexes = @Index(name = "ix_finanz_plan_profil", columnList = "studiengang_id")) // Jede Seite liest nach Profil
 public class FinanzPlan {
 
     @Id
@@ -60,7 +60,7 @@ public class FinanzPlan {
     @Column(name = "laufende_kosten", precision = 5, scale = 2)
     private BigDecimal laufendeKosten;
 
-    /** Runde 15 (13): Sparziel mit Datum (bis wann es erreicht sein soll) und Beginn (ab da zählen Umbuchungen „Sparen“); beides null = kein Datum. */
+    /** Sparziel mit Datum (bis wann es erreicht sein soll) und Beginn (ab da zählen Umbuchungen „Sparen“); beides null = kein Datum. */
     @Column(name = "ziel_datum")
     private java.time.LocalDate zielDatum;
     @Column(name = "ziel_beginn")

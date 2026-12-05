@@ -15,7 +15,7 @@ import javafx.stage.Stage;
 import java.util.List;
 
 /**
- * Runde 10 (Teil 9): der ruhige Weltraum hinter allen Seiten (Canvas, feste Fenstergröße). Höchstens 15 Bilder je Sekunde (P5); pausiert, solange
+ * Der ruhige Weltraum hinter allen Seiten (Canvas, feste Fenstergröße). Höchstens 15 Bilder je Sekunde; pausiert, solange
  * das Fenster minimiert, versteckt oder nicht im Vordergrund (ohne Fokus) ist und läuft bei Rückkehr weiter; mit „Animationen“ aus und in Tests ({@code -Dtestruhe=an}) ein ruhendes Bild. Die Farben sind die
  * des Logos; ein Canvas kann keine CSS-Tokens lesen, deshalb stehen sie hier (nur dieser Hintergrund).
  */
@@ -23,7 +23,7 @@ final class SternenHimmel extends Pane {
 
     private static final Color OBEN = Color.web("#0B0920");
     private static final Color UNTEN = Color.web("#05040F");
-    /** Runde 12 (R10-7): die Farben der Nebula (Violett, Magenta-Violett, Indigo, ein Hauch Cyan); die Deckkraft kommt aus {@link Sternenfeld#nebel}. */
+    /** Die Farben der Nebula (Violett, Magenta-Violett, Indigo, ein Hauch Cyan); die Deckkraft kommt aus {@link Sternenfeld#nebel}. */
     private static final Color[] NEBEL = {Color.web("#6B44C8"), Color.web("#9B4FD9"), Color.web("#3D3BB5"), Color.web("#5EE6F2")};
     private static final double[] NEBEL_ANTEIL = {1, 1, 1, 0.45};
     private static final long BILD_NS = 1_000_000_000L / 15;
@@ -34,7 +34,7 @@ final class SternenHimmel extends Pane {
     private long anfang = -1;
     private long letztes;
 
-    /** Runde 10: mit „Animationen“ aus nur der ruhige Verlauf, ohne Sterne und Nebel. */
+    /** Mit „Animationen“ aus nur der ruhige Verlauf, ohne Sterne und Nebel. */
     private boolean mitSternen = true;
 
     SternenHimmel(double breite, double hoehe) {
@@ -101,7 +101,7 @@ final class SternenHimmel extends Pane {
         if (!mitSternen) {
             return;
         }
-        // Runde 12 (R10-7): violette Nebula als langsame Explosion; je Wolke nur ihr Quadrat füllen (spart Rechenzeit)
+        // Violette Nebula als langsame Explosion; je Wolke nur ihr Quadrat füllen (spart Rechenzeit)
         for (Sternenfeld.Nebel n : Sternenfeld.nebel(sekunden, b, h)) {
             Color farbe = NEBEL[n.farbe()];
             double deck = n.deckkraft() * NEBEL_ANTEIL[n.farbe()];

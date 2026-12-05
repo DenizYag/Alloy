@@ -137,7 +137,7 @@ class SeitenRauchTest {
         }
         seiten.put("Stundenkonto", () -> new StundenkontoAnsicht(jobService, id, () -> { }));
         seiten.put("Beispielfach Iota", () -> new OptionenAnsicht(einstellungService, id));
-        // A3-1: Die App-weite Option "Automatisch zwischenspeichern" steht im Reiter Anzeige; die Seite scrollt nicht als Ganzes
+        // Die App-weite Option "Automatisch zwischenspeichern" steht im Reiter Anzeige; die Seite scrollt nicht als Ganzes
         seiten.put("Optionen (Reiter Anzeige, Automatisch zwischenspeichern)", () -> {
             OptionenAnsicht ansicht = new OptionenAnsicht(einstellungService, id);
             assertThat(ansicht.schalterFuerTest(de.studienplaner.service.Option.AUTO_SPEICHERN).isSelected()).isTrue();
@@ -175,14 +175,14 @@ class SeitenRauchTest {
             Formularbausteine.formularSeite(formular);
         });
         seiten.put("Klausur-Termin-Import", () -> new KlausurTerminImportAnsicht(importService, id, () -> { }));
-        // A2-B4: Spalte "Lernplan" in der Klausurübersicht (Plan je Semester der Zeile) und die Vorschau des Klausur-Termin-Imports mit
+        // Spalte "Lernplan" in der Klausurübersicht (Plan je Semester der Zeile) und die Vorschau des Klausur-Termin-Imports mit
         // vorhandenem Eintrag (Versuchsnummer nur Anzeige), Warnspalte und orangen Zellen
         seiten.put("Klausurübersicht (Spalte Lernplan)", () -> {
             KlausurAnsicht ansicht = new KlausurAnsicht(klausurService, modulService, profil);
             ansicht.lernplanNamenSetzen(nr -> Map.of(mathe.id(), "Mein Plan"));
             SeitenPruefung.pruefeOhneGesamtScroll("Klausurübersicht (Spalte Lernplan)", ansicht);
         });
-        // A3-2: "Neu öffnen" (Klick auf die aktuelle Seite) baut die Seite ein zweites Mal mit denselben Diensten; der Aufbau muss wiederholbar sein
+        // "Neu öffnen" (Klick auf die aktuelle Seite) baut die Seite ein zweites Mal mit denselben Diensten; der Aufbau muss wiederholbar sein
         seiten.put("Neu öffnen (Seiten zweimal gebaut)", () -> {
             for (int i = 0; i < 2; i++) {
                 new KlausurAnsicht(klausurService, modulService, profil);

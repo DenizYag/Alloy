@@ -26,17 +26,17 @@ class OptionenTextTest {
         assertThat(Navigationsziel.OPTIONEN.getTitel()).isEqualTo("Einstellungen");
         assertThat(ProfilAktion.OPTIONEN.getTitel()).isEqualTo("Einstellungen");
         try (java.util.stream.Stream<java.nio.file.Path> dateien = java.nio.file.Files.walk(java.nio.file.Path.of("src/main"))) {
-            // Runde 10 (Anforderung geändert): Bilder unter src/main (App-Symbol, Startanimation) sind kein Text
+            // Bilder unter src/main (App-Symbol, Startanimation) sind kein Text
             for (java.nio.file.Path datei : dateien.filter(java.nio.file.Files::isRegularFile)
                     .filter(d -> !d.toString().endsWith(".png") && !d.toString().endsWith(".ico")
-                            && !d.toString().endsWith(".jpg")).toList()) { // Runde 10 (Anforderung geändert): Bilder der Startanimation
+                            && !d.toString().endsWith(".jpg")).toList()) { // (Anforderung geändert): Bilder der Startanimation
                 assertThat(java.nio.file.Files.readString(datei)).as(datei.toString())
                         .doesNotContain("Allgemeine Optionen").doesNotContain("Allgemeinen Optionen");
             }
         }
     }
 
-    /** Runde 15: der Tooltip von „Erinnerungen“ (Einstellungen › Anzeige) sagt, wo die Meldung erscheint und wann. */
+    /** Der Tooltip von „Erinnerungen“ (Einstellungen › Anzeige) sagt, wo die Meldung erscheint und wann. */
     @Test
     void erinnerungenErklaerenWoUndWannDieMeldungKommt() {
         assertThat(Option.ERINNERUNGEN.getGruppe()).isEqualTo(Option.Gruppe.ANZEIGE);

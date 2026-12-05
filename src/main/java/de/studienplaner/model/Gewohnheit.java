@@ -11,7 +11,7 @@ import jakarta.persistence.Table;
 import java.time.LocalDate;
 
 /**
- * Runde 15: eine Gewohnheit (Bereich Ziele und Gewohnheiten): Name und die Wochentage, an denen sie fällig ist ("1234567" = täglich,
+ * Eine Gewohnheit (Bereich Ziele und Gewohnheiten): Name und die Wochentage, an denen sie fällig ist ("1234567" = täglich,
  * Ziffern wie {@link java.time.DayOfWeek#getValue()}). Die Profil-Nummer ist keine Verknüpfung; die Zeilen gehen mit dem Profil (ProfilDaten).
  */
 @Entity

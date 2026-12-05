@@ -45,7 +45,7 @@ class HeuteAuswahlTest {
         FristDringlichkeit.Frist heute = FristDringlichkeit.von(aufgabe(1), JETZT);
         assertThat(heute.stufe()).isEqualTo(FristDringlichkeit.Stufe.HEUTE);
 
-        // Runde 10 (Anforderung geändert): Farben als CSS-Token statt Hex; Blau der Auswahl = -gruppe-aktuell-grund
+        // Farben als CSS-Token statt Hex; Blau der Auswahl = -gruppe-aktuell-grund
         assertThat(HeuteAuswahl.hintergrund(true, heute)).isEqualTo("-fx-background-color: -gruppe-aktuell-grund;");
         assertThat(HeuteAuswahl.hintergrund(true, null)).isEqualTo("-fx-background-color: -gruppe-aktuell-grund;");
     }
@@ -54,7 +54,7 @@ class HeuteAuswahlTest {
     void nichtGewaehltBleibtWieBisherRotBeiHeuteSonstLeer() {
         FristDringlichkeit.Frist heute = FristDringlichkeit.von(aufgabe(1), JETZT);
 
-        // Runde 10 (Anforderung geändert): Farben als CSS-Token statt Hex; Rot der Frist von heute = -karte-minus
+        // Farben als CSS-Token statt Hex; Rot der Frist von heute = -karte-minus
         assertThat(HeuteAuswahl.hintergrund(false, heute)).isEqualTo("-fx-background-color: -karte-minus;");
         assertThat(HeuteAuswahl.hintergrund(false, null)).isEmpty();
     }

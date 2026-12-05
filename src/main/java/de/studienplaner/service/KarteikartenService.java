@@ -13,7 +13,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Runde 15 (9): Karteikarten je Modul mit dem {@link Leitner}-System. Die Lernzeit im Lernmodus trägt der {@link LernTimerService} ein (wie
+ * Karteikarten je Modul mit dem {@link Leitner}-System. Die Lernzeit im Lernmodus trägt der {@link LernTimerService} ein (wie
  * die Zeit des Lern-Timers): mit Modul als abgehakte Lerneinheit, ohne als freie Lernzeit.
  */
 @Service

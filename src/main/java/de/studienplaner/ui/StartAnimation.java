@@ -34,7 +34,7 @@ import java.util.prefs.Preferences;
 
 /**
  * Die Startanimation (Preloader): JavaFX zeigt sie, während {@code StudienplanerFx.init} Spring startet, in einer durchsichtigen, rahmenlosen
- * Stage. Runde 11 (Prüfung 26.11.): eine ruhige Startkarte statt der Video-Bildfolge: das Logo (Runde 15: das Original-Icon mit runden Ecken) blendet mit dezentem violett-blauem Schein ein, darunter
+ * Stage. : eine ruhige Startkarte statt der Video-Bildfolge: das Logo (das Original-Icon mit runden Ecken) blendet mit dezentem violett-blauem Schein ein, darunter
  * „Alloy“, ein schmaler Ladebalken mit Prozent und was gerade passiert. Der Balken schätzt aus der Dauer des letzten Starts
  * ({@link StartAblauf#fortschritt}); ist das Fenster da, springt er auf 100 % und die Karte blendet aus. Ein Klick überspringt. Ob sie läuft,
  * steht vor dem Start noch nicht in der Datenbank: die App merkt sich die Option „Animationen“ beim Beenden ({@link #merken}).
@@ -88,7 +88,7 @@ public final class StartAnimation extends Preloader {
 
         static final double BREITE = 440;
         static final double HOEHE = 340;
-        /** Runde 15: das Original-Icon (Pixel-Space-Stil); nur das innere Quadrat ohne den dunklen Außenrand des Bildes. */
+        /** Das Original-Icon (Pixel-Space-Stil); nur das innere Quadrat ohne den dunklen Außenrand des Bildes. */
         static final String BILD = "/icons/alloy-start.png";
         private static final Rectangle2D INNEN = new Rectangle2D(46, 46, 292, 292);
         static final double LOGO = 112;
@@ -208,7 +208,7 @@ public final class StartAnimation extends Preloader {
         stage.show();
     }
 
-    /** Runde 10 (Prüfung 22.11.): das Hauptfenster ist sichtbar; erst jetzt blendet die Animation aus (vorher entstand eine Lücke). */
+    /** das Hauptfenster ist sichtbar; erst jetzt blendet die Animation aus (vorher entstand eine Lücke). */
     static final class Fertig implements PreloaderNotification {
     }
 

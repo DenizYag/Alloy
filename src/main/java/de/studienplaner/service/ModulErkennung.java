@@ -12,7 +12,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Ordnet einem importierten Kalendertermin ein Modul zu (rein, ohne JavaFX und Spring; Block C2, F7). Reihenfolge, der erste EINDEUTIGE Treffer gewinnt; passen
+ * Ordnet einem importierten Kalendertermin ein Modul zu. Reihenfolge, der erste EINDEUTIGE Treffer gewinnt; passen
  * auf einer Stufe mehrere Module, wird nie geraten (mehrdeutig, keine Vorauswahl):
  * <ol>
  *   <li>eine gelernte Regel (Kategorie vor Titelkern);</li>

@@ -77,7 +77,7 @@ public final class DatenBeenden {
                 ort.ifPresent(o -> exportieren(o, winzig, stand.get(), export, jetzt));
             }
         } catch (RuntimeException exportFehler) {
-            // Das Beenden darf nie am Export scheitern; P6: nicht still, ins Log nur die Klasse (die Meldung kann Pfade oder Daten enthalten)
+            // Das Beenden darf nie am Export scheitern; nicht still, ins Log nur die Klasse (die Meldung kann Pfade oder Daten enthalten)
             org.slf4j.LoggerFactory.getLogger(DatenBeenden.class).warn("Export beim Beenden fehlgeschlagen: {}", exportFehler.getClass().getName());
         }
         try {

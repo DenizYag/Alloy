@@ -109,12 +109,12 @@ public final class LebenRechnung {
     public static final String GEWICHT_FEHLER = Sprache.t("Ein Gewicht unter 30 oder über 300 kg ist nicht möglich.", "A weight below 30 or above 300 kg is not possible.");
     public static final String GROESSE_FEHLER = Sprache.t("Die Größe liegt zwischen 100 und 250 cm.", "The height is between 100 and 250 cm.");
 
-    /** Unmöglich: unter 30 oder über 300 kg (wird nicht gespeichert). Gilt auch für das Zielgewicht (P6: eine Stelle für Dienst und Stammdaten). */
+    /** Unmöglich: unter 30 oder über 300 kg (wird nicht gespeichert). Gilt auch für das Zielgewicht (eine Stelle für Dienst und Stammdaten). */
     public static Optional<String> gewichtFehler(double kg) {
         return kg < KG_MIN || kg > KG_MAX ? Optional.of(GEWICHT_FEHLER) : Optional.empty();
     }
 
-    /** P6: unmögliche Größe (unter 100 oder über 250 cm), eine Stelle für Dienst und Stammdaten. */
+    /** Unmögliche Größe (unter 100 oder über 250 cm), eine Stelle für Dienst und Stammdaten. */
     public static Optional<String> groesseFehler(int cm) {
         return cm < 100 || cm > 250 ? Optional.of(GROESSE_FEHLER) : Optional.empty();
     }
@@ -188,7 +188,7 @@ public final class LebenRechnung {
 
     // ---------------------------------------------------------------- Fitness
 
-    /** @param dauerMin Dauer der Einheit an diesem Tag in Minuten (Runde 6, freiwillig); null = nicht angegeben */
+    /** @param dauerMin Dauer der Einheit an diesem Tag in Minuten; null = nicht angegeben */
     public record Satz(LocalDate datum, String uebung, double kg, int wiederholungen, int saetze, Integer dauerMin) {
         public Satz(LocalDate datum, String uebung, double kg, int wiederholungen, int saetze) {
             this(datum, uebung, kg, wiederholungen, saetze, null);
@@ -365,10 +365,10 @@ public final class LebenRechnung {
     // ---------------------------------------------------------------- Finanzen
 
     /**
-     * @param fix      Runde 7: gehört zu den Fixkosten (Haken „Fix“)
-     * @param buendel  Runde 7: Name des Bündels (z. B. „Katzenfutter“); null = keins
-     * @param rhythmus Runde 7: Rhythmus des Bündels ({@link FinanzMuster.Rhythmus}-Name); null = keins
-     * @param monatlichBis P7: „Läuft bis“ einer monatlichen Buchung (letzter Monat inklusive); null = ohne Ende
+     * @param fix gehört zu den Fixkosten (Haken „Fix“)
+     * @param buendel Name des Bündels (z. B. „Katzenfutter“); null = keins
+     * @param rhythmus Rhythmus des Bündels ({@link FinanzMuster.Rhythmus}-Name); null = keins
+     * @param monatlichBis „Läuft bis“ einer monatlichen Buchung (letzter Monat inklusive); null = ohne Ende
      */
     public record Buchung(Long id, LocalDate datum, BigDecimal betrag, boolean einnahme, String rubrik, String notiz, boolean monatlich, boolean fix,
                           String buendel, String rhythmus, LocalDate monatlichBis) {
@@ -382,11 +382,11 @@ public final class LebenRechnung {
         }
     }
 
-    /** P7: Fehler, wenn „Läuft bis“ vor dem ersten Monat liegt. */
+    /** Fehler, wenn „Läuft bis“ vor dem ersten Monat liegt. */
     public static final String ABO_ENDE_ZU_FRUEH = Sprache.t("„Läuft bis“ liegt vor dem ersten Monat.", "“Runs until” is before the first month.");
 
     /**
-     * P7: Die EINE Regel der Ausrollung (Monatsansicht, Steuer, Prognose, Muster): Eine Buchung zählt in ihrem eigenen Monat; eine monatliche
+     * Die EINE Regel der Ausrollung (Monatsansicht, Steuer, Prognose, Muster): Eine Buchung zählt in ihrem eigenen Monat; eine monatliche
      * danach jeden Monat bis einschließlich „Läuft bis“ (leer = ohne Ende).
      */
     public static boolean imMonat(Buchung b, java.time.YearMonth monat) {
@@ -394,7 +394,7 @@ public final class LebenRechnung {
         return erster.equals(monat) || b.monatlich() && erster.isBefore(monat) && !beendetVor(b, monat);
     }
 
-    /** P7: Ist die monatliche Buchung vor diesem Monat schon ausgelaufen (Monat nach „Läuft bis“)? Ohne „Läuft bis“ nie. */
+    /** Ist die monatliche Buchung vor diesem Monat schon ausgelaufen (Monat nach „Läuft bis“)? Ohne „Läuft bis“ nie. */
     public static boolean beendetVor(Buchung b, java.time.YearMonth monat) {
         return b.monatlichBis() != null && monat.isAfter(java.time.YearMonth.from(b.monatlichBis()));
     }
@@ -403,7 +403,7 @@ public final class LebenRechnung {
 
     /**
      * Ein Monat: die Buchungen des Monats und die wiederkehrenden aus früheren Monaten (ab ihrem ersten Monat jeden Monat am selben Tag, höchstens
-     * am letzten Tag des Monats; P7: bis „Läuft bis“, {@link #imMonat}). Beträge mit zwei Nachkommastellen.
+     * am letzten Tag des Monats; bis „Läuft bis“, {@link #imMonat}). Beträge mit zwei Nachkommastellen.
      */
     public static Monat monat(List<Buchung> alle, java.time.YearMonth monat) {
         List<Buchung> drin = new ArrayList<>();
@@ -416,7 +416,7 @@ public final class LebenRechnung {
             }
         }
         drin.sort(Comparator.comparing(Buchung::datum));
-        // Runde 9: Umbuchungen und Sparen stehen in der Liste, zählen aber nicht (FinanzKategorien.zaehlt)
+        // Umbuchungen und Sparen stehen in der Liste, zählen aber nicht (FinanzKategorien.zaehlt)
         List<Buchung> zaehlen = drin.stream().filter(FinanzKategorien::zaehlt).toList();
         BigDecimal ein = summe(zaehlen.stream().filter(Buchung::einnahme).toList());
         BigDecimal aus = summe(zaehlen.stream().filter(b -> !b.einnahme()).toList());
@@ -425,12 +425,12 @@ public final class LebenRechnung {
         return new Monat(ein, aus, ein.subtract(aus).setScale(2, RoundingMode.HALF_UP), jeKat, drin);
     }
 
-    /** P6: Sparquote = Anteil des Saldos an den Einnahmen in Prozent, die eine Rechnung für Finanzen, Kennzahlen und Schnitt; null ohne Einnahmen. */
+    /** Sparquote = Anteil des Saldos an den Einnahmen in Prozent, die eine Rechnung für Finanzen, Kennzahlen und Schnitt; null ohne Einnahmen. */
     public static Double sparquote(BigDecimal einnahmen, BigDecimal saldo) {
         return einnahmen.signum() <= 0 ? null : saldo.multiply(BigDecimal.valueOf(100)).divide(einnahmen, 10, RoundingMode.HALF_UP).doubleValue();
     }
 
-    /** P6: Abweichung eines Werts von der Basis in Prozent (+ = mehr); null ohne Basis. */
+    /** Abweichung eines Werts von der Basis in Prozent (+ = mehr); null ohne Basis. */
     public static Double abweichungProzent(BigDecimal wert, BigDecimal basis) {
         return basis.signum() <= 0 ? null : (wert.doubleValue() - basis.doubleValue()) * 100 / basis.doubleValue();
     }

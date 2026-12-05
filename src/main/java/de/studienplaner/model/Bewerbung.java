@@ -16,7 +16,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 
 /**
- * Runde 15 (Karriere): eine Bewerbung. Frist und Gesprächstermin stehen nur hier; der Kalender liest sie bei jedem Aufruf (keine Kopie).
+ * Eine Bewerbung. Frist und Gesprächstermin stehen nur hier; der Kalender liest sie bei jedem Aufruf (keine Kopie).
  * Die Profil-Nummer ist keine Verknüpfung (wie bei {@link Einstellung}); die Zeilen gehen mit dem Profil ({@code ProfilDaten}).
  */
 @Entity

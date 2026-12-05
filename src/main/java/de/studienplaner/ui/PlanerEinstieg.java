@@ -16,7 +16,7 @@ record PlanerEinstieg(int semester, Runnable zurueck, Long modulId, boolean zuru
     }
 
     /**
-     * Von einem Modul (Modul-Panel „Versuch planen“, Menü „Termin eintragen“, Runde 13c): Ein geplanter Versuch ohne Termin öffnet gleich zum
+     * Von einem Modul: Ein geplanter Versuch ohne Termin öffnet gleich zum
      * Bearbeiten in seinem Semester, sonst „Versuch hinzufügen“ mit dem Modul im aktuellen Semester. Ohne Knopf „Zurück zum Lern-Planer“.
      */
     static PlanerEinstieg fuerModul(java.util.Optional<de.studienplaner.service.KlausurZeile> versuch, int aktuellesSemester, Runnable zurueck,

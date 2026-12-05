@@ -113,7 +113,7 @@ class UiRegelnTest {
         String statusband = code(UI.resolve("Statusband.java"));
         assertThat(statusband).contains("TranslateTransition").contains("FadeTransition").contains("MeldungsAblauf")
                 .doesNotContain("setFocusTraversable(true)").doesNotContain("requestFocus"); // nimmt nie den Fokus
-        // Runde 10 (Anforderung geändert): der Sternenhimmel liegt als unterste Ebene vor dem Layout im selben StackPane
+        // Der Sternenhimmel liegt als unterste Ebene vor dem Layout im selben StackPane
         assertThat(code(UI.resolve("StudienplanerFx.java"))).contains("Statusband.installieren()")
                 .contains("new StackPane(himmel, layout").contains("himmel = new SternenHimmel(1280, 820)");
         assertThat(code(UI.resolve("MeldungBox.java"))).doesNotContain("PauseTransition");
@@ -184,7 +184,7 @@ class UiRegelnTest {
     void dieFarbenDerEinsaetzeTabelleStehenAlsKonstantenInDerCssDateiOhneWeisseSchrift() throws IOException {
         String css = Files.readString(Path.of("src", "main", "resources", "studienplaner.css"));
         // gedämpfte Töne: Orange = früher und offen, Blau = aktuell, Grau = anderer gewählter Monat
-        // Runde 10 (Anforderung geändert): dunkles Design, die Konstanten haben dunkle Töne (Schrift darauf hell)
+        // Dunkles Design, die Konstanten haben dunkle Töne (Schrift darauf hell)
         assertThat(css).contains("-gruppe-frueher-grund: #3D2E14").contains("-gruppe-frueher-text: #FFC46B")
                 .contains("-monat-frueher-grund: #2E2412").contains("-gruppe-aktuell-grund: #15324A")
                 .contains("-gruppe-aktuell-text: #8FD3FF").contains("-monat-aktuell-grund: #142A3D")
@@ -201,7 +201,7 @@ class UiRegelnTest {
     @Test
     void dieHierarchieGruppenkopfMonatszeileDatenzeileBleibtErhaltenUndDieTexteHabenKontrast() throws IOException {
         String css = Files.readString(Path.of("src", "main", "resources", "studienplaner.css"));
-        // Runde 10 (Anforderung geändert): dunkles Design, die Stufen gehen von der dunklen Datenzeile (-token-flaeche) nach oben heller
+        // Dunkles Design, die Stufen gehen von der dunklen Datenzeile (-token-flaeche) nach oben heller
         double daten = leuchtdichte(farbe(css, "-token-flaeche"));
         double zelltext = leuchtdichte(farbe(css, "-token-text"));
         for (String art : new String[] {"frueher", "aktuell", "gewaehlt"}) {
@@ -308,7 +308,7 @@ class UiRegelnTest {
                     .doesNotContainPattern("getItems\\(\\)\\.(setAll|addAll)\\(\\s*\"Ja\",\\s*\"Nein\"");
         }
         // Einstellungen und Formular-Schalter sind keine CheckBox mehr: Haken bleiben nur in Tabellen und Listen
-        // IcsImportAnsicht: Haken der Tabellenspalte "Anwesenheitspflicht" (Block C4)
+        // IcsImportAnsicht: Haken der Tabellenspalte "Anwesenheitspflicht"
         Set<String> hakenErlaubt = Set.of("HakenSpalte.java", "ImportVorschauAnsicht.java", "KlausurTerminImportAnsicht.java",
                 "Formularbausteine.java", "Leerklick.java", "IcsImportAnsicht.java");
         for (Path datei : dateien()) {
@@ -342,7 +342,7 @@ class UiRegelnTest {
         assertThat(methode).doesNotContain("setStyle").doesNotContain("text-fill").doesNotContain("#");
         String css = Files.readString(Path.of("src", "main", "resources", "studienplaner.css"));
         assertThat(css).contains(".symbol-knopf.aktion-loeschen").contains(".symbol-knopf.aktion-bearbeiten")
-                // Runde 10 (Anforderung geändert): dunkles Design, helle Symbolfarben auf dunkler Fläche
+                // Dunkles Design, helle Symbolfarben auf dunkler Fläche
                 .contains("-aktion-loeschen: #F5A19B").contains("-aktion-bearbeiten: #C9C3E0");
     }
 
@@ -481,7 +481,7 @@ class UiRegelnTest {
         }
     }
 
-    /** Runde 15: kein Fenster öffnet mit der Windows-Leiste; Nebenfenster über FensterRahmen, Dialoge über Formularbausteine.stylen. */
+    /** Kein Fenster öffnet mit der Windows-Leiste; Nebenfenster über FensterRahmen, Dialoge über Formularbausteine.stylen. */
     @Test
     void keinFensterOeffnetDekoriert() throws IOException {
         Set<String> eigenerStil = Set.of("FensterRahmen.java", "StudienplanerFx.java", "StartAnimation.java");
@@ -525,7 +525,7 @@ class UiRegelnTest {
     void dieWeicheGestaltungNutztTokensUndDieKlassenFuerReiterKnoepfeUndEingabefelderExistieren() throws IOException {
         String css = text(Path.of("src/main/resources/studienplaner.css"));
         // Tokens: Oberflächenfarben stehen EINMAL im .root.
-        // Runde 10 (Anforderung geändert): dunkles Design, die Tokens haben dunkle Werte (Akzent Cyan)
+        // Dunkles Design, die Tokens haben dunkle Werte (Akzent Cyan)
         for (String token : List.of("-token-flaeche: #17132F", "-token-rand: #3A3460", "-token-linie: #2C2650",
                 "-token-hover: #2A2450", "-token-aktiv-grund: #173C48", "-token-aktiv-text: #7FEAF5",
                 "-token-fokus: #5EE6F2", "-token-feld-rand: #4A4373", "-token-knopf-hover: #2E2856",
@@ -535,7 +535,7 @@ class UiRegelnTest {
         }
         // Radien: nur die Werte der Tokens (klein 6, mittel 8, 10, groß 12, 16, Pille 18) und ihre inneren Schichten.
         java.util.Set<String> erlaubt = java.util.Set.of("0", "1", "2", "3", "4", "5", "6", "7", "8", "10", "11", "12", "16",
-                "18", "20", "64"); // Runde 10 (Anforderung geändert): 64 = großer Profilkreis (128 px) auf „Profil bearbeiten“
+                "18", "20", "64"); // (Anforderung geändert): 64 = großer Profilkreis (128 px) auf „Profil bearbeiten“
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("-fx-(?:background|border)-radius:\s*([^;]+);").matcher(css);
         while (m.find()) {
             for (String zahl : m.group(1).trim().split("[ ,]+")) {
@@ -631,7 +631,7 @@ class UiRegelnTest {
         assertThat(css).contains("-fx-selection-bar: -zeile-auswahl;");
         assertThat(css).contains(".table-row-cell:filled:selected .table-cell {\n    -fx-text-fill: -token-text;");
         assertThat(css).contains(".table-row-cell:filled:selected .table-cell.bearbeitbar:hover");
-        // Runde 10 (Anforderung geändert): dunkles Design, Auswahl dunkelblau mit heller Schrift; geprüft wird der Kontrast aus den Tokens
+        // Dunkles Design, Auswahl dunkelblau mit heller Schrift; geprüft wird der Kontrast aus den Tokens
         assertThat(kontrast(leuchtdichte(farbe(css, "-token-text")), leuchtdichte(farbe(css, "-zeile-auswahl"))))
                 .isGreaterThanOrEqualTo(4.5);
         assertThat(text(UI.resolve("KlausurAnsicht.java"))).doesNotContain("#0096C9");
@@ -679,7 +679,7 @@ class UiRegelnTest {
 
     @Test
     void keineKonstanteSetztDieBezeichnungDerPunkteBeimLadenDerKlasseEin() throws IOException {
-        // Runde 11 (Befund 13): static final mit Leistungseinheit.text/name wird einmal gebildet; ein Profil mit CP sähe dort LP.
+        // Static final mit Leistungseinheit.text/name wird einmal gebildet; ein Profil mit CP sähe dort LP.
         var konstante = java.util.regex.Pattern.compile("static final [^;(]*=[^;]*Leistungseinheit\\.(text|name)\\(");
         try (var dateien = java.nio.file.Files.walk(Path.of("src/main"))) {
             for (Path datei : dateien.filter(p -> p.toString().endsWith(".java")).toList()) {
@@ -739,8 +739,8 @@ class UiRegelnTest {
                 .doesNotContain("PROFIL_NAME").doesNotContain("freierProfilName");
         assertThat(code(Path.of("src/main/java/de/studienplaner/service/ImportText.java"))).doesNotContain("Stine-Import\"");
         String fx = code(UI.resolve("StudienplanerFx.java"));
-        // Runde 9 (6d, Anforderung geändert): Stine nur noch aus den Einstellungen; „Meine Profile“ ohne Stine
-        // Runde 10 (Anforderung geändert): der Rückweg lädt zuerst das offene Profil neu (der Import kann sein Studium anlegen), dann Einstellungen
+        // Stine nur noch aus den Einstellungen; „Meine Profile“ ohne Stine
+        // Der Rückweg lädt zuerst das offene Profil neu (der Import kann sein Studium anlegen), dann Einstellungen
         assertThat(fx).doesNotContain("zeigeImportAblaufVonProfilen").contains("neuerImportAblauf(this::nachImportZuOptionen)")
                 .containsPattern("void nachImportZuOptionen\\(\\) \\{\\s+Long id = aktuellesProfil.getId\\(\\);[^}]+ifPresent\\(this::profilAktualisieren\\);\\s+zeigeOptionen\\(\\);");
         String panel = code(UI.resolve("PanelInhalte.java"));
@@ -789,10 +789,10 @@ class UiRegelnTest {
     @Test
     void derTextNurInfoKommtInKeinerQuelldateiVor() throws IOException {
         try (var dateien = java.nio.file.Files.walk(Path.of("src/main"))) {
-            // Runde 9: die App-Symbole (PNG, ICO) sind Bilder, kein Text
+            // Die App-Symbole (PNG, ICO) sind Bilder, kein Text
             for (Path datei : dateien.filter(java.nio.file.Files::isRegularFile)
                     .filter(d -> !d.toString().endsWith(".png") && !d.toString().endsWith(".ico")
-                            && !d.toString().endsWith(".jpg")).toList()) { // Runde 10 (Anforderung geändert): Bilder der Startanimation
+                            && !d.toString().endsWith(".jpg")).toList()) { // (Anforderung geändert): Bilder der Startanimation
                 assertThat(text(datei)).as(datei.toString()).doesNotContain("nur Info");
             }
         }
@@ -871,7 +871,7 @@ class UiRegelnTest {
         assertThat(liste).contains("-fx-background-radius: 12").contains("-fx-effect: dropshadow");
         String eintrag = css.substring(css.indexOf(".nav-eintrag {"), css.indexOf('}', css.indexOf(".nav-eintrag {")));
         assertThat(eintrag).contains("-fx-pref-height: 34px").contains("-fx-background-radius: 8");
-        // Runde 10 (Anforderung geändert): dunkles Design, Fokus und aktive Seite in Cyan
+        // Dunkles Design, Fokus und aktive Seite in Cyan
         assertThat(css).contains("-token-fokus: #5EE6F2").contains("-token-aktiv-grund: #173C48")
                 .contains("-token-aktiv-text: #7FEAF5");
         // Marke der aktuellen Seite: blauer Balken 3 x 16 px, Radius 2, links im Eintrag (kein Punkt mehr).
@@ -934,7 +934,7 @@ class UiRegelnTest {
         assertThat(code(UI.resolve("Navigationsleiste.java"))).doesNotContain("MenuButton").doesNotContain("MenuItem");
         assertThat(text).contains("listenKnopf(LeistenListe.PROFIL").contains("ProfilAktion.values()");
         assertThat(de.studienplaner.service.ProfilAktion.values()).extracting(de.studienplaner.service.ProfilAktion::getTitel)
-                .containsExactly("Profil ansehen", "Einstellungen", "Profil wechseln"); // Runde 15: „Profil ansehen“
+                .containsExactly("Profil ansehen", "Einstellungen", "Profil wechseln"); // „Profil ansehen“
     }
 
     @Test
@@ -1140,7 +1140,7 @@ class UiRegelnTest {
         assertThat(text(Path.of("src/main/resources/studienplaner.css"))).contains(".heute-gruppe");
     }
 
-    /** P6: Die Heute-Box setzt ihre festen Farben (flache Knöpfe, Bildlauf, Linie, „Im Kalender öffnen“) nur über CSS-Klassen. */
+    /** Die Heute-Box setzt ihre festen Farben (flache Knöpfe, Bildlauf, Linie, „Im Kalender öffnen“) nur über CSS-Klassen. */
     @Test
     void dieHeuteBoxSetztFesteFarbenNurUeberCssKlassen() throws IOException {
         String box = code(UI.resolve("TagesBox.java"));
@@ -1200,7 +1200,7 @@ class UiRegelnTest {
         String fenster = text(UI.resolve("StudienplanerFx.java"));
         assertThat(fenster).contains("nav.registrieren(Navigationsziel.LERNPLANER, this::zeigeLernplaner)")
                 .contains("() -> nav.geheZu(Navigationsziel.LERNPLANER)");
-        // Block E: die Kachel kommt aus dem Bereich-Register (Bereich Lernen), das Menü baut sie aus AppBereiche.kacheln()
+        // Die Kachel kommt aus dem Bereich-Register (Bereich Lernen), das Menü baut sie aus AppBereiche.kacheln
         assertThat(text(UI.resolve("ProfilMenue.java"))).contains("AppBereiche.kacheln()");
         assertThat(text(Path.of("src", "main", "java", "de", "studienplaner", "service", "AppBereiche.java")))
                 .contains("new Kachel(LERNPLANER, \"Lern-Planer\", \"Lernzeit planen\", MenueSymbol.LERNEN)");
@@ -1245,7 +1245,7 @@ class UiRegelnTest {
 
     @Test
     void sichtbareTexteStehenNieAlsLiteralInDerOberflaeche() throws IOException {
-        // Runde 16 (C1): Knöpfe, Beschriftungen, Reiter, Haken, Links und Menüpunkte bekommen ihren Text aus einer *Text-Klasse.
+        // Knöpfe, Beschriftungen, Reiter, Haken, Links und Menüpunkte bekommen ihren Text aus einer *Text-Klasse.
         // Reine Symbole ohne Buchstaben (‹ › ✎ ✕) sind ausgenommen.
         var literal = java.util.regex.Pattern.compile(
                 "new (?:javafx\\.scene\\.control\\.)?(?:Button|Label|Tab|CheckBox|ToggleButton|Hyperlink|MenuItem)\\(\"[^\"\\n]*\\p{L}[^\"\\n]*\"");

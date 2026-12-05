@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Die Tests des Beispielprofils (Nachbesserung 4, Q10), in zwei Jahreszeiten ausgeführt (Winter- und Sommersemester als „heute“): Anzahl und Regeln der erfundenen
+ * Die Tests des Beispielprofils, in zwei Jahreszeiten ausgeführt (Winter- und Sommersemester als „heute“): Anzahl und Regeln der erfundenen
  * Daten in jedem Bereich, Ersetzen und Löschen, andere Profile bleiben unverändert (Zahlenvergleich). Nur erfundene Namen.
  */
 abstract class BeispielProfilBasis {

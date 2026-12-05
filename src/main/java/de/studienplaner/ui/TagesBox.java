@@ -46,16 +46,16 @@ import static de.studienplaner.ui.Formularbausteine.ueberschrift;
 class TagesBox extends VBox {
 
     static final double BREITE = 380;
-    /** Runde 13c: so hoch ist die Liste mindestens: ein Gruppenkopf und vier Einträge (je 56 px), auch wenn darunter „Dieses Semester“ steht. */
+    /** So hoch ist die Liste mindestens: ein Gruppenkopf und vier Einträge (je 56 px), auch wenn darunter „Dieses Semester“ steht. */
     static final double LISTE_MIN = 256;
     private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
     private final KalenderService service;
     private final Long studiengangId;
-    /** Runde 13c: der Tag („HEUTE · DO 26.11.2026“) steht in der Titelzeile statt in einer eigenen Kopfzeile (Platz für „Dieses Semester“). */
+    /** Der Tag („HEUTE · DO 26.11.2026“) steht in der Titelzeile statt in einer eigenen Kopfzeile (Platz für „Dieses Semester“). */
     private final Label kopf = new Label();
     private final VBox eintraege = new VBox(0);
-    private LocalDate heute; // P3: bei jedem Anzeigen neu aus der Uhr (über Mitternacht)
+    private LocalDate heute; // Bei jedem Anzeigen neu aus der Uhr (über Mitternacht)
     private final KachelSymbole symbole;
     private final Consumer<KalenderTermin> eintragOeffnen;
     private LocalDate tag;
@@ -77,7 +77,7 @@ class TagesBox extends VBox {
     }
 
     /**
-     * P5: Was die Karte im Menü zusätzlich zeigt, schon beim Aufbau (die Karte rechnet dann EINMAL); null = dieser Teil fehlt.
+     * Was die Karte im Menü zusätzlich zeigt, schon beim Aufbau (die Karte rechnet dann EINMAL); null = dieser Teil fehlt.
      *
      * @param ueberfaellig     der Abschnitt "Überfällig"; der Knopf "Überfälliges nachholen" zählt dieselbe Liste (kein zweites Rechnen)
      * @param nachholenOeffnen öffnet die Vorschau "Überfälliges nachholen" (nur mit {@code ueberfaellig})
@@ -105,7 +105,7 @@ class TagesBox extends VBox {
         this.symbole.beiErledigt(this::erledigtErsetzen);
         this.tag = heute;
         getStyleClass().addAll("karte", Leerklick.INHALTSFELD);
-        setPadding(new Insets(12)); // Runde 13c: 12 statt 18, damit unter „Heute“ die Box „Dieses Semester“ Platz hat
+        setPadding(new Insets(12)); // 12 statt 18, damit unter „Heute“ die Box „Dieses Semester“ Platz hat
         setMinWidth(BREITE);
         setPrefWidth(BREITE);
         setMaxWidth(BREITE);
@@ -142,7 +142,7 @@ class TagesBox extends VBox {
         ScrollPane bildlauf = new ScrollPane(eintraege);
         bildlauf.setFitToWidth(true);
         bildlauf.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        bildlauf.getStyleClass().add("tagesbox-bildlauf"); // P6: Farben nur in der CSS
+        bildlauf.getStyleClass().add("tagesbox-bildlauf"); // Farben nur in der CSS
         VBox.setVgrow(bildlauf, Priority.ALWAYS);
         bildlauf.setMinHeight(LISTE_MIN);
 
@@ -153,7 +153,7 @@ class TagesBox extends VBox {
         HBox.setHgrow(platz, Priority.ALWAYS);
         unten = new HBox(8, platz, oeffnen);
         unten.setAlignment(Pos.CENTER_LEFT);
-        unten.getStyleClass().add("tagesbox-fuss"); // Runde 15: Luft über „Überfälliges nachholen“ (nur CSS)
+        unten.getStyleClass().add("tagesbox-fuss"); // Luft über „Überfälliges nachholen“ (nur CSS)
         if (quellen.ueberfaellig() != null && quellen.nachholenOeffnen() != null) {
             nachholenKnopfAnlegen(quellen.nachholenOeffnen()); // sichtbar je nach der Liste, die anzeigen() holt
         }
@@ -181,7 +181,7 @@ class TagesBox extends VBox {
     /** Kleiner, flacher Knopf ohne grauen Standardhintergrund. */
     private static Button flach(String text) {
         Button knopf = new Button(text);
-        knopf.getStyleClass().add("tagesbox-knopf"); // P6: Grund und Hover nur in der CSS
+        knopf.getStyleClass().add("tagesbox-knopf"); // Grund und Hover nur in der CSS
         return knopf;
     }
 
@@ -195,7 +195,7 @@ class TagesBox extends VBox {
     // Woher der Abschnitt "Überfällig" seine Zeilen holt; Standard: keine (StudienplanerFx setzt die überfälligen Lerneinheiten und Blätter)
     private java.util.function.Supplier<List<TagesZeile>> ueberfaelligQuelle;
     private Button nachholenKnopf;
-    // null: der Knopf zählt die zuletzt geholte Überfällig-Liste (P5, kein zweites Rechnen); sonst eine eigene Zahl (nachholenSetzen)
+    // null: der Knopf zählt die zuletzt geholte Überfällig-Liste (kein zweites Rechnen); sonst eine eigene Zahl (nachholenSetzen)
     private java.util.function.IntSupplier ueberfaellige;
     private List<TagesZeile> ueberfaelligZuletzt = List.of();
 
@@ -275,7 +275,7 @@ class TagesBox extends VBox {
         gruppeZeigen(LernplanText.GRUPPE_TERMINE, gruppen.termine(), jetzt);
     }
 
-    // Block G: fällige und überfällige To-dos (nur am heutigen Tag, nur bei eingeschaltetem Bereich Produktivität; StudienplanerFx setzt die Quelle)
+    // Fällige und überfällige To-dos (nur am heutigen Tag, nur bei eingeschaltetem Bereich Produktivität; StudienplanerFx setzt die Quelle)
     private java.util.function.Supplier<List<de.studienplaner.service.ProduktivService.ToDoZeile>> todoQuelle = List::of;
     private java.util.function.Consumer<Long> todoErledigt = id -> { };
 

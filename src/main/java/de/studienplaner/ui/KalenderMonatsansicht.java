@@ -95,7 +95,7 @@ class KalenderMonatsansicht extends VBox {
                 service.alleEintraege(studiengangId));
     }
 
-    /** P5: wie oben mit schon geladenen Terminen des Rasters ({@link KalenderLayout#rasterStart} bis {@link KalenderLayout#rasterEnde}) und Einträgen. */
+    /** Wie oben mit schon geladenen Terminen des Rasters ({@link KalenderLayout#rasterStart} bis {@link KalenderLayout#rasterEnde}) und Einträgen. */
     void zeigen(YearMonth monat, LocalDate gewaehlterTag, List<KalenderTermin> termine, List<EintragZeile> alle) {
         this.monat = monat;
         this.gewaehlterTag = gewaehlterTag;
@@ -376,7 +376,7 @@ class KalenderMonatsansicht extends VBox {
 
     /** Schrift auf den sanften Flächen: immer dunkel (mindestens 4,5 : 1 für jede Art, siehe KalenderArtVollstaendigTest). */
     static String textFarbe(KalenderArt art) {
-        return Tokenfarbe.hex("-token-text-auf-hell"); // Runde 10: dunkle Schrift auf den Pastellflächen des Kalenders
+        return Tokenfarbe.hex("-token-text-auf-hell"); // Dunkle Schrift auf den Pastellflächen des Kalenders
     }
 
     // ---------- Kacheln ----------

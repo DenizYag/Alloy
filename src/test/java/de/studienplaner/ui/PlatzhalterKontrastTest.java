@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 class PlatzhalterKontrastTest {
 
     private static final boolean TOOLKIT = toolkitStarten();
-    // Runde 10 (Anforderung geändert): dunkles Design; die Hintergründe sind die dunklen Flächen aus den CSS-Tokens statt Weiß und Hellgrau
+    // Dunkles Design; die Hintergründe sind die dunklen Flächen aus den CSS-Tokens statt Weiß und Hellgrau
     private static final Color FENSTER = Tokenfarbe.von("-fx-background");
     private static final Color FLAECHE = Tokenfarbe.von("-token-flaeche");
     private static final Color GEWAEHLTE_ZEILE = Tokenfarbe.von("-zeile-auswahl");
@@ -165,7 +165,7 @@ class PlatzhalterKontrastTest {
                 wurzel.applyCss();
                 wurzel.layout();
                 Color linkFarbe = (Color) link.getTextFill();
-                // Runde 10 (Anforderung geändert): Fenster, Fläche/Tabellenkopf (durchsichtig auf der Fläche), gewählte Zeile, Hover
+                // Fenster, Fläche/Tabellenkopf (durchsichtig auf der Fläche), gewählte Zeile, Hover
                 for (Color grund : new Color[] {FENSTER, FLAECHE, GEWAEHLTE_ZEILE, HOVER}) {
                     assertThat(kontrast(linkFarbe, grund)).as("Link auf " + grund).isGreaterThanOrEqualTo(4.5);
                 }
@@ -176,11 +176,11 @@ class PlatzhalterKontrastTest {
                     }
                 }
                 assertThat(prompt).as("Platzhalterfarbe im Textfeld").isNotNull();
-                // Runde 10 (Anforderung geändert): das Feld ist flach dunkel (kein heller Verlauf am Rand mehr); Grund = Feldfläche
+                // Das Feld ist flach dunkel (kein heller Verlauf am Rand mehr); Grund = Feldfläche
                 assertThat(kontrast(prompt, FLAECHE)).as("Textfeld-Platzhalter auf der Feldfläche").isGreaterThanOrEqualTo(4.5);
                 assertThat(prompt).as("dasselbe Grau wie in Auswahllisten").isEqualTo(platzhalter.getTextFill());
                 assertThat(kontrast((Color) platzhalter.getTextFill(), PLATZHALTER_GRUND)).as("Auswahl-Platzhalter").isGreaterThanOrEqualTo(4.5);
-                // Runde 10 (Anforderung geändert): der gesperrte Eintrag liegt auf der dunklen Fläche bzw. dem Fenstergrund statt auf Weiß
+                // Der gesperrte Eintrag liegt auf der dunklen Fläche bzw. dem Fenstergrund statt auf Weiß
                 assertThat(kontrast((Color) gesperrt.getTextFill(), FLAECHE)).as("gesperrter Eintrag").isGreaterThanOrEqualTo(4.5);
                 assertThat(kontrast((Color) gesperrt.getTextFill(), FENSTER)).as("gesperrter Eintrag auf dem Fenster").isGreaterThanOrEqualTo(4.5);
             } finally {

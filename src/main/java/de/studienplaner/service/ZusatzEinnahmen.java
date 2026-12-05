@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Runde 10 (4.6, 4.8): Einnahmen aus den Stammdaten (BAföG, Kindergeld, Unterhalt), die im Monatsschnitt fehlen, weil sie nicht im
+ * Einnahmen aus den Stammdaten (BAföG, Kindergeld, Unterhalt), die im Monatsschnitt fehlen, weil sie nicht im
  * Kontoauszug stehen (rein, ohne JavaFX und Spring). Die EINE Regel gegen Doppelzählung: Steht in den letzten 92 Tagen eine Einnahme mit
  * passendem Text (z. B. „BAföG“, „Familienkasse“), kommt sie schon aus dem Kontoauszug und zählt hier nicht.
  */

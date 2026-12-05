@@ -27,7 +27,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * B5: Derselbe Termin (Datum, Uhrzeit) steht bei zwei Versuchen desselben Moduls in verschiedenen Semestern. Das ist NUR eine orange
+ * Derselbe Termin (Datum, Uhrzeit) steht bei zwei Versuchen desselben Moduls in verschiedenen Semestern. Das ist NUR eine orange
  * Warnung in der Zelle Datum (Klausurübersicht und Vorschau des Klausur-Termin-Imports); nichts blockiert, nichts wird gelöscht oder geändert.
  * Fester Tag 10.02.2027, erfundene Daten, Datenbank im Arbeitsspeicher.
  */

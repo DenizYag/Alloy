@@ -28,7 +28,7 @@ import static org.assertj.core.api.Assertions.tuple;
  */
 @DataJpaTest
 @Import({ModulService.class, FehlversuchService.class, StudiengangService.class, ModulbereichService.class,
-        StatistikService.class, PlanerService.class, WinterUhr.class}) // P2: Lage folgt dem Datum, deshalb feste Uhr
+        StatistikService.class, PlanerService.class, WinterUhr.class}) // Lage folgt dem Datum, deshalb feste Uhr
 class ModulServiceTest {
 
     @Autowired
@@ -343,7 +343,7 @@ class ModulServiceTest {
         return modulRepository.findById(modulId).orElseThrow().getVersuche().size();
     }
 
-    // ---------- Mehrfach einplanen (R1 bis R6) ----------
+    // Mehrfach einplanen ----------
 
     @Test
     void einplanenInDreiVerschiedenenSemesternDasselbeZweimalAbgelehnt() {
@@ -355,7 +355,7 @@ class ModulServiceTest {
         service.einplanen(id, 3);
 
         assertThat(frisch(id).geplanteSemester()).containsExactly(2, 3, 4); // sortiert
-        // R1: in einem Semester höchstens einmal.
+        // In einem Semester höchstens einmal.
         assertThatThrownBy(() -> service.einplanen(id, 3))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Das Modul ist in diesem Semester schon eingeplant.");
@@ -371,7 +371,7 @@ class ModulServiceTest {
         service.einplanen(id, 3);
         service.einplanen(id, 4);
 
-        // R2: Das 4. Semester wäre ein 5. Versuch.
+        // Das 4. Semester wäre ein 5. Versuch.
         assertThatThrownBy(() -> service.einplanen(id, 5))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Es sind nur noch 3 Versuche möglich, davon sind 3 schon eingeplant.");
@@ -881,7 +881,7 @@ class ModulServiceTest {
         service.planungVerschieben(id, 5, 6);
         assertThat(frisch(id).geplanteSemester()).containsExactly(3, 6);
 
-        // R5: Zielsemester schon belegt.
+        // Zielsemester schon belegt.
         assertThatThrownBy(() -> service.planungVerschieben(id, 3, 6))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Das Modul ist in diesem Semester schon eingeplant.");
@@ -895,7 +895,7 @@ class ModulServiceTest {
         service.einplanen(mehrfach, 4);
         Long ohne = anlegen(profilId, "Mathe 2", 2).id();
 
-        // R6: in Semester 3 als 1. Versuch, in Semester 4 als 2. Versuch.
+        // In Semester 3 als 1. Versuch, in Semester 4 als 2. Versuch.
         assertThat(service.versucheImSemester(profilId, 3))
                 .extracting(PlanerZeile::name, PlanerZeile::versuchText)
                 .containsExactly(org.assertj.core.groups.Tuple.tuple("Mathe 1", "1 von 4"));
@@ -1580,7 +1580,7 @@ class ModulServiceTest {
         assertThat(pflicht.erfuellt()).isFalse();
     }
 
-    // ---------- P1: Semesterlage beim Einplanen (Profil startet im WINTER) ----------
+    // Semesterlage beim Einplanen (Profil startet im WINTER) ----------
 
     /** Hilfsmethode: Modul mit einer bestimmten Semesterlage anlegen, Id zurück. */
     private Long modulMitLage(String name, Semesterlage lage) {
@@ -1637,7 +1637,7 @@ class ModulServiceTest {
 
     @Test
     void beiSommerStartSpiegelnSichDieRegeln() {
-        // P2: heute ist WiSe; ein Sommerstart passt dazu im 2. Semester (vorher Semester 1: Name "WiSe", Meldung "Sommersemester")
+        // Heute ist WiSe; ein Sommerstart passt dazu im 2. Semester (vorher Semester 1: Name "WiSe", Meldung "Sommersemester")
         profilId = studiengangService.profilAnlegen("Sommerstart", Abschluss.BACHELOR, 2, 180, 6, 0, 4,
                 Semesterlage.SOMMER).getId();
         Long soSe = modulMitLage("Statistik", Semesterlage.SOMMER);

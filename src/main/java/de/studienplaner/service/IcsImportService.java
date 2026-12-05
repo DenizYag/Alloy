@@ -117,7 +117,7 @@ public class IcsImportService {
     public IcsVorschau.Plan vorschau(Long profilId, List<IcsVorschau.Teil> teile, boolean mitVergangenen) {
         IcsVorschau.Plan plan = IcsVorschau.bauen(teile, kalender.importBestand(profilId), module(profilId), regeln(profilId), kalender.heute(),
                 mitVergangenen);
-        // Termine des aktiven Semesterplans stehen schon im Kalender: erkennen statt doppelt anlegen (F12)
+        // Termine des aktiven Semesterplans stehen schon im Kalender: erkennen statt doppelt anlegen
         IcsVorschau.semesterplanAbgleichen(plan, kalender.semesterplanSerien(profilId).stream()
                 .map(s -> new IcsVorschau.PlanSerie(s.modulId(), s.tag(), s.beginn(), s.endeZeit(), s.start(), s.ende())).toList());
         return plan;

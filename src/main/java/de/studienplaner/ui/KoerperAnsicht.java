@@ -66,7 +66,7 @@ final class KoerperAnsicht extends BorderPane implements Verlassbar {
             f.setPromptText("cm");
         }
         laden();
-        // Runde 10 (4.9): Größe und Geschlecht stehen nur in den Stammdaten (Körper); hier nur angezeigt
+        // Größe und Geschlecht stehen nur in den Stammdaten (Körper); hier nur angezeigt
         for (javafx.scene.control.Control c : List.<javafx.scene.control.Control>of(groesse, geschlecht)) {
             c.setDisable(true);
             c.setTooltip(TooltipFabrik.neu(Sprache.t("Ändern: Einstellungen › Stammdaten › Körper", "Change in Settings › Personal details › Body")));
@@ -127,7 +127,7 @@ final class KoerperAnsicht extends BorderPane implements Verlassbar {
         LebenService.Koerper k = leben.koerper(profilId);
         groesse.setText(k.groesseCm() == null ? "" : k.groesseCm().toString());
         alter.setText(k.alter() == null ? "" : k.alter().toString());
-        // Runde 8: mit Geburtsdatum (Einstellungen › Stammdaten) ist das Alter eine Rechnung, keine zweite Angabe
+        // Mit Geburtsdatum (Einstellungen › Stammdaten) ist das Alter eine Rechnung, keine zweite Angabe
         boolean ausStammdaten = leben.stammdaten(profilId).geburtsdatum() != null;
         alter.setDisable(ausStammdaten);
         alter.setTooltip(ausStammdaten ? TooltipFabrik.neu(Sprache.t("Aus dem Geburtsdatum (Einstellungen › Stammdaten)", "From the date of birth (Settings › Personal details)")) : null);

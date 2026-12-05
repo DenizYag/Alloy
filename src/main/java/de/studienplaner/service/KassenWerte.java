@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Runde 10 (4.7): die gängigen gesetzlichen Krankenkassen mit ihrem Zusatzbeitrag je Jahr (rein, ohne JavaFX und Spring), aufgebaut wie
+ * Die gängigen gesetzlichen Krankenkassen mit ihrem Zusatzbeitrag je Jahr (rein, ohne JavaFX und Spring), aufgebaut wie
  * {@link SteuerWerte}. Fehlt ein Jahr, gilt das letzte bekannte mit Hinweis.
  *
  * <p>Quellen (Recherche 21.11.2026): Zusatzbeiträge 2026 je Kasse: krankenkasseninfo.de/krankenkassen/zusatzbeitrag (Stand 11/2026,

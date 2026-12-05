@@ -47,7 +47,7 @@ final class BereicheAbschnitt extends VBox {
             Node titel = Formularbausteine.erklaert(Formularbausteine.beschriftung(bereich.name()), BereichText.erklaerung(bereich.beschreibung(),
                     AppBereiche.festeNamen()));
             if (AppBereiche.oberbereich(bereich).isPresent()) {
-                titel.getStyleClass().add("unterbereich"); // Runde 9: Teile von Lifestyle eingerückt
+                titel.getStyleClass().add("unterbereich"); // Teile von Lifestyle eingerückt
             }
             GridPane.setValignment(titel, VPos.CENTER);
             raster.add(titel, 0, zeile);
@@ -107,7 +107,7 @@ final class BereicheAbschnitt extends VBox {
         laedt = false;
     }
 
-    /** Runde 9: die Hauptbereiche, jeder gefolgt von seinen Unterbereichen. */
+    /** Die Hauptbereiche, jeder gefolgt von seinen Unterbereichen. */
     static java.util.List<AppBereich> mitUnterbereichen() {
         java.util.List<AppBereich> liste = new java.util.ArrayList<>();
         for (AppBereich b : AppBereiche.abschaltbare()) {

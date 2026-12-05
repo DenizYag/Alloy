@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Runde 14 (B7): die Bilanz eines abgeschlossenen Semesters für den Rückblick nach dem Erhöhen (rein). Bestandene Module und ihre LP, der Schnitt
+ * Die Bilanz eines abgeschlossenen Semesters für den Rückblick nach dem Erhöhen (rein). Bestandene Module und ihre LP, der Schnitt
  * der bestandenen Module des Semesters (nur über {@link Notenrechnung#gesamtnote}, mit Wertung), gelernte Zeit und Fehlversuche.
  *
  * @param schnitt     Ø Note des Semesters; null ohne benotetes bestandenes Modul

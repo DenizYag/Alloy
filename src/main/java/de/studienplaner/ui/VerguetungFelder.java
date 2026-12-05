@@ -93,7 +93,7 @@ final class VerguetungFelder extends VBox {
         });
         verguetung.setMaxWidth(Double.MAX_VALUE);
         lohnBetrag.setPromptText(Sprache.t("z. B. 25,00", "e.g. 25.00"));
-        Formularbausteine.geldFeld(lohnBetrag); // Runde 8: „1.234,00“ beim Verlassen
+        Formularbausteine.geldFeld(lohnBetrag); // „1.234,00“ beim Verlassen
         Formularbausteine.geldFeld(gehaltBetrag);
         Formularbausteine.optional(einheit);
         einheit.setPromptText("60");
@@ -203,7 +203,7 @@ final class VerguetungFelder extends VBox {
         }
     }
 
-    // ---------- Runde 8: Hinweise aus den Stammdaten (Minijob-Grenze, Mindestlohn, 20 Stunden) ----------
+    // Hinweise aus den Stammdaten (Minijob-Grenze, Mindestlohn, 20 Stunden) ----------
 
     private final Label grenze = new Label();
     private de.studienplaner.service.Stammdaten.Beschaeftigung beschaeftigung;

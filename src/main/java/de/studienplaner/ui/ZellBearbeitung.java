@@ -16,7 +16,7 @@ import java.time.LocalDate;
 
 /**
  * Gemeinsame Bausteine der Zell-Editoren (Arbeit/Termine, Klausur-Termin-Import) und des Klicks außerhalb. Prüfungstermine (Klausur-Planer,
- * Klausurübersicht, Versuche) werden nur im Formular geändert (Lauf Nachbesserung 8): dort gibt es keine Zell-Bearbeitung mehr.
+ * Klausurübersicht, Versuche) werden nur im Formular geändert: dort gibt es keine Zell-Bearbeitung mehr.
  */
 final class ZellBearbeitung {
 

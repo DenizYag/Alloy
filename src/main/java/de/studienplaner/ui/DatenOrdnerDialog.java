@@ -174,7 +174,7 @@ final class DatenOrdnerDialog {
 
     private static Optional<ButtonType> frage(String titel, String text, ButtonType... knoepfe) {
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION, text, knoepfe);
-        Formularbausteine.frageAufbauen(alert, de.studienplaner.service.DialogFrage.kurz(titel, text)); // Runde 13c: der eine Aufbau
+        Formularbausteine.frageAufbauen(alert, de.studienplaner.service.DialogFrage.kurz(titel, text)); // Der eine Aufbau
         return alert.showAndWait();
     }
 }

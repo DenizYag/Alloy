@@ -18,7 +18,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Phase 2 (Gruppe C): liefert die Daten für Schnellsuche, Schnellerfassung (Vorbelegung), Monatsabschluss und Erinnerungen. Rechnet nicht
+ * Liefert die Daten für Schnellsuche, Schnellerfassung (Vorbelegung), Monatsabschluss und Erinnerungen. Rechnet nicht
  * selbst (das tun {@link Schnellsuche}, {@link Monatsabschluss}, {@link Erinnerungen}) und speichert nichts außer den eigenen Merkern
  * unter DATEN_. Was ein ausgeschalteter Bereich besitzt, kommt nie vor ({@link AppBereiche#sichtbar}).
  */
@@ -244,7 +244,7 @@ public class EffizienzService {
                 .filter(t -> t.art() == KalenderArt.ARBEIT ? arbeit : t.istKlausur() ? klausuren : fristen).toList();
         Set<String> gemeldet = Erinnerungen.lesen(einstellungen.datenLesen(profilId, Erinnerungen.MERKER).orElse(null));
         List<Erinnerungen.Erinnerung> neu = new ArrayList<>(Erinnerungen.faellige(termine, jetzt, gemeldet));
-        if (AppBereiche.sichtbar(Navigationsziel.FINANZEN)) { // Runde 15 (12): Kündigungsfristen in höchstens 30 Tagen
+        if (AppBereiche.sichtbar(Navigationsziel.FINANZEN)) { // Kündigungsfristen in höchstens 30 Tagen
             neu.addAll(VertragsFrist.erinnerungen(leben.vertraege(profilId), heute, gemeldet));
         }
         if (!neu.isEmpty()) {

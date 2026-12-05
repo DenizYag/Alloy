@@ -17,7 +17,7 @@ import java.util.List;
  * @param aktuellesSemester das aktuelle Fachsemester aus dem Planer
  * @param semesterName Kalenderhalbjahr dazu, z. B. "S3 WiSe 26/27"
  * @param wunschNote   die Wunschnote des Profils als Notenstufe (Startwert der Zielnote); null, wenn leer oder auf keiner Stufe
- * @param offeneLp     P2: offene LP des Profils ({@link OffeneLp}), Obergrenze des Restgewichts im Zielrechner; null = ohne Grenze
+ * @param offeneLp offene LP des Profils ({@link OffeneLp}), Obergrenze des Restgewichts im Zielrechner; null = ohne Grenze
  */
 public record PrognoseDaten(
         List<Notenrechnung.Eintrag> bestanden,
@@ -54,7 +54,7 @@ public record PrognoseDaten(
     }
 
     /**
-     * Die offenen Module als Einträge ohne Note (für den Zielrechner), in der Reihenfolge der Tabelle. P2: zusammen höchstens
+     * Die offenen Module als Einträge ohne Note (für den Zielrechner), in der Reihenfolge der Tabelle. Zusammen höchstens
      * {@code offeneLp} LP, damit überzählige Wahlpflicht das Restgewicht nicht aufbläht.
      */
     public List<Notenrechnung.Eintrag> offeneEintraege() {

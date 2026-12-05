@@ -6,7 +6,7 @@ import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 17: Wahl der Sprache (Systemeigenschaft vor gespeicherter Wahl, sonst Deutsch); Preferences werden hier nie verändert. */
+/** Wahl der Sprache (Systemeigenschaft vor gespeicherter Wahl, sonst Deutsch); Preferences werden hier nie verändert. */
 class SpracheTest {
 
     @Test

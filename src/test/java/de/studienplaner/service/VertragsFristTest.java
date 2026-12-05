@@ -12,7 +12,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Runde 15 (12): Fristen von Verträgen (reine Logik). */
+/** Fristen von Verträgen (reine Logik). */
 class VertragsFristTest {
 
     private static final VertragsFrist.Vertrag HANDY = new VertragsFrist.Vertrag(1L, "Handy", LocalDate.of(2026, 1, 1), 12, 1, 12, null);
@@ -71,7 +71,7 @@ class VertragsFristTest {
         assertThat(Erinnerungen.lesen(merker)).contains("V1-20261130");
     }
 
-    // ---------- Runde 17: Vertragsfenster
+    // Vertragsfenster
 
     private static VertragsFrist.Vertrag neu(LocalDate beginn, LocalDate mindestBis, VertragKuendigung k, VertragDanach d) {
         return new VertragsFrist.Vertrag(9L, "Neu", beginn, mindestBis, VertragsFrist.dauer(k), VertragsFrist.monate(d), null);

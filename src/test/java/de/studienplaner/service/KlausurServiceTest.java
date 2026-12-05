@@ -283,7 +283,7 @@ class KlausurServiceTest {
         assertThat(z.ort()).isEqualTo("Raum 7");
     }
 
-    // ---------- ein Eintrag pro Modul (Runde 2) ----------
+    // ein Eintrag pro Modul ----------
 
     private Long modulMitSemestern(String name, int... semester) {
         Long modulId = modulService.modulAnlegen(profilId, name, 6, null, null, Semesterlage.BEIDE, false, null).id();

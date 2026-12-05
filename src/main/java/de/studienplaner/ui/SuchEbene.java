@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.function.BiConsumer;
 
 /**
- * Phase 2 (9): die Schnellsuche (Strg + K) als Ebene im StackPane des Fensters, wie die Liste der Navigationsleiste: ein Suchfeld und
+ * Die Schnellsuche (Strg + K) als Ebene im StackPane des Fensters, wie die Liste der Navigationsleiste: ein Suchfeld und
  * höchstens zwölf Treffer, nach Art gruppiert mit Symbol. ↑ ↓ wählen, Enter oder Klick öffnet (über den einen Wechselweg), Esc und ein Klick
  * daneben schließen. Suchen und Ordnen tut {@link Schnellsuche}; die Einträge kommen beim Öffnen einmal vom Service.
  */

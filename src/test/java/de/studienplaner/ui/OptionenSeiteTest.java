@@ -152,7 +152,7 @@ class OptionenSeiteTest {
             seite.reiterOeffnen("Anzeige");
             seite.applyCss();
             seite.layout();
-            // unter den Titeln steht kein Erklärtext: der Reiter Anzeige enthält nur Anzeige-Optionen, also keinen grauen Text (F1, Block C2)
+            // unter den Titeln steht kein Erklärtext: der Reiter Anzeige enthält nur Anzeige-Optionen, also keinen grauen Text
             List<Label> grau = alle(seite).stream().filter(n -> n.getStyleClass().contains("optionen-erklaerung") && n instanceof Label)
                     .map(n -> (Label) n).toList();
             assertThat(grau).isEmpty();
@@ -179,7 +179,7 @@ class OptionenSeiteTest {
             seite.applyCss();
             seite.layout();
             List<ToggleButton> reiter = seite.reiterFuerTest().knoepfeFuerTest();
-            assertThat(reiter).extracting(ToggleButton::getText).containsExactly("Allgemein", "Stammdaten", "Anzeige", "Lern-Planer") /* Runde 10 (Anforderung geändert): Stammdaten gleich nach Allgemein */; // Runde 10 (Anforderung geändert, 26.11.): Widget entfernt
+            assertThat(reiter).extracting(ToggleButton::getText).containsExactly("Allgemein", "Stammdaten", "Anzeige", "Lern-Planer") /* (Anforderung geändert): Stammdaten gleich nach Allgemein */; // (Anforderung geändert, 26.11.): Widget entfernt
             assertThat(seite.reiterFuerTest().gewaehlt()).as("immer Allgemein, außer ein Link nennt einen anderen").isZero();
             // Anzeige enthält NUR die Anzeige-Optionen; Speichern, Daten und Ordner stehen in Allgemein
             seite.reiterOeffnen("Anzeige");
@@ -206,7 +206,7 @@ class OptionenSeiteTest {
                     javafx.scene.input.KeyCode.LEFT, false, false, false, false));
             assertThat(seite.reiterFuerTest().gewaehlt()).isZero();
             // Kontext eines Links
-            seite.reiterOeffnen("Lern-Planer"); // Runde 10: Stammdaten ist der zweite Reiter
+            seite.reiterOeffnen("Lern-Planer"); // Stammdaten ist der zweite Reiter
             assertThat(seite.reiterFuerTest().gewaehlt()).isEqualTo(3);
             seite.reiterOeffnen("Anzeige");
             assertThat(seite.reiterFuerTest().gewaehlt()).isEqualTo(2);

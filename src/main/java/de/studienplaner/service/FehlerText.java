@@ -9,7 +9,7 @@ public final class FehlerText {
     private FehlerText() {
     }
 
-    // ---------- Kontoauszug (P6: ohne Dateinamen, der Name kann Daten enthalten) ----------
+    // Kontoauszug (ohne Dateinamen, der Name kann Daten enthalten) ----------
 
     public static final String KONTOAUSZUG_UNLESBAR = Sprache.t("Die Kontoauszüge ließen sich nicht lesen.", "The bank statements could not be read.");
     public static final String KONTOAUSZUG_ZU_GROSS = Sprache.t("Eine Datei ist größer als 20 MB.", "A file is larger than 20 MB.");

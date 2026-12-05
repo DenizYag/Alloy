@@ -9,16 +9,16 @@ data-*/
 Datensicherungen/
 studienplaner-*.sql
 
-# Runde 10: Quellbilder und Videos nie committen
+# Quellbilder und Videos nie committen
 *.jfif
 *.mp4
 *.stackdump
 
-# Runde 10: gebaute Startdatei und App-JAR (tools/exe-bauen.cmd)
+# Gebaute Startdatei und App-JAR (tools/exe-bauen.cmd)
 /Alloy.exe
 /app/
 
-# Runde 12: gebautes Programm (jpackage, tools/exe-bauen.cmd)
+# Gebautes Programm (jpackage, tools/exe-bauen.cmd)
 /Alloy/
 
 # Logdateien

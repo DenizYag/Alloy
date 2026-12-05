@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
 /**
- * Runde 15 (13): Sparziel mit Betrag und Datum, rein (ohne JavaFX und Spring; heute als Parameter). Erreicht ist, was schon da ist plus die
+ * Sparziel mit Betrag und Datum, rein (ohne JavaFX und Spring; heute als Parameter). Erreicht ist, was schon da ist plus die
  * Umbuchungen „Sparen“ seit dem Beginn des Ziels; die Rate ist, was pro Monat fehlt, aufgerundet auf den Cent.
  */
 public final class SparzielRechnung {

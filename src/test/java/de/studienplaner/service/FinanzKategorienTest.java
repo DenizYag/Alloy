@@ -10,7 +10,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 5: gelernte Kategorien, „Wer und wofür“ und Zeiträume der Finanzliste; nur erfundene Buchungstexte. */
+/** Gelernte Kategorien, „Wer und wofür“ und Zeiträume der Finanzliste; nur erfundene Buchungstexte. */
 class FinanzKategorienTest {
 
     @Test
@@ -37,7 +37,7 @@ class FinanzKategorienTest {
     void werUndWofuerKurzOhneNummernUndKuerzel() {
         String text = "Lastschrift BEISPIELSTUDIO GMBH Monatsbeitrag Fitness EREF 123456 IBAN DE00";
         assertThat(FinanzMuster.wer(text)).isEqualTo("Beispielstudio Monatsbeitrag");
-        // Runde 6: Zweck ohne Buchungsart (Lastschrift, Kartenzahlung …), die steht nur noch im Tooltip
+        // Zweck ohne Buchungsart (Lastschrift, Kartenzahlung …), die steht nur noch im Tooltip
         assertThat(FinanzMuster.zweck(text)).isEqualTo("Fitness");
         assertThat(FinanzMuster.zweck("Kartenzahlung")).isEmpty();
         assertThat(FinanzMuster.zweck(null)).isEmpty();

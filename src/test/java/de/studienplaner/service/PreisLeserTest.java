@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 10 (Teil 5): Name und Preis aus erfundenen HTML-Schnipseln (wie große Shops sie liefern), ohne Netz. */
+/** Name und Preis aus erfundenen HTML-Schnipseln (wie große Shops sie liefern), ohne Netz. */
 class PreisLeserTest {
 
     @Test

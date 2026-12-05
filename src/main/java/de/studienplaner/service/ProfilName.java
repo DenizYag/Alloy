@@ -5,7 +5,7 @@ import de.studienplaner.model.Studiengang;
 import java.util.List;
 
 /**
- * Runde 9: wie ein Profil heißt (rein). Oben rechts und in „Profil wechseln“ steht der Name der Person; alte Profile ohne Namen zeigen wie bisher
+ * Wie ein Profil heißt (rein). Oben rechts und in „Profil wechseln“ steht der Name der Person; alte Profile ohne Namen zeigen wie bisher
  * den Studiengang. Haben zwei Profile denselben Namen, unterscheidet sie eine graue zweite Zeile (Hochschule, sonst Studiengang).
  */
 public final class ProfilName {

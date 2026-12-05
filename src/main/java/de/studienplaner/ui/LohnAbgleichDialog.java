@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Runde 13b: „Gehört dieser Eingang zu diesen offenen Posten?“ Eine Lohn-Einnahme mit Job-Profil: die offenen Einsätze als Tabelle mit Haken (neueste zuerst,
+ * „Gehört dieser Eingang zu diesen offenen Posten?“ Eine Lohn-Einnahme mit Job-Profil: die offenen Einsätze als Tabelle mit Haken (neueste zuerst,
  * darüber „Alle auswählen“; der Vorschlag
  * aus {@link LohnTeilsumme} ist vorgewählt), darunter die gewählte Summe. „Übernehmen“ setzt die gewählten auf Erhalten, „Gehört nicht dazu“ beendet
  * die Frage für diesen Eingang, „Nicht jetzt“ lässt alles (die Auswertung fragt beim nächsten Öffnen wieder). Rechnen und Speichern tut
@@ -53,7 +53,7 @@ final class LohnAbgleichDialog {
     private final ButtonType nichtDazu = new ButtonType(LohnBudgetText.NICHT_DAZU, ButtonBar.ButtonData.NO);
     private final ButtonType nichtJetzt = new ButtonType(LohnBudgetText.NICHT_JETZT, ButtonBar.ButtonData.CANCEL_CLOSE);
     private final Label summe = Formularbausteine.grauerText("");
-    /** Runde 13c: „Alle auswählen“ über der Tabelle (Ein/Aus nur als SchalterZelle); {@code setzt} trennt das Nachführen vom Klick. */
+    /** „Alle auswählen“ über der Tabelle (Ein/Aus nur als SchalterZelle); {@code setzt} trennt das Nachführen vom Klick. */
     private final SchalterZelle alle = new SchalterZelle(LohnBudgetText.ALLE_AUSWAEHLEN);
     private boolean setzt;
 
@@ -65,7 +65,7 @@ final class LohnAbgleichDialog {
         dialog.setHeaderText(null);
         Formularbausteine.stylen(dialog.getDialogPane());
         dialog.getDialogPane().getButtonTypes().setAll(uebernehmen, nichtDazu, nichtJetzt);
-        // Runde 13c: neueste zuerst (die Suche in LohnTeilsumme rechnet weiter älteste zuerst)
+        // Neueste zuerst (die Suche in LohnTeilsumme rechnet weiter älteste zuerst)
         v.offen().reversed().forEach(p -> zeilen.add(new Zeile(p, v.gewaehlt().contains(p))));
         haken = new HakenSpalte<>(LohnBudgetText.HAKEN_KOPF, LohnBudgetText.HAKEN_KOPF_TIPP, z -> z.gewaehlt, z -> false, z -> null, (z, an) -> {
             z.gewaehlt = an;

@@ -7,7 +7,7 @@ import javafx.util.Duration;
 import java.util.function.BooleanSupplier;
 
 /**
- * Runde 10: weiche Übergänge an EINER Stelle. Ob sie laufen, entscheidet die globale Option „Animationen“ (gesetzt beim Start in
+ * Weiche Übergänge an EINER Stelle. Ob sie laufen, entscheidet die globale Option „Animationen“ (gesetzt beim Start in
  * {@code StudienplanerFx}); aus heißt: sofort, ohne Übergang.
  */
 final class Bewegung {

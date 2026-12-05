@@ -24,7 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Runde 9: die eigenen Konten mit ihrem IBAN-Teil (erste und letzte 4 Zeichen). Daran erkennt der Import Überweisungen zwischen eigenen Konten
+ * Die eigenen Konten mit ihrem IBAN-Teil (erste und letzte 4 Zeichen). Daran erkennt der Import Überweisungen zwischen eigenen Konten
  * (Umbuchung, zählt nirgends mit). Gespeichert werden nur die 8 Zeichen, nie die ganze IBAN ({@link Umbuchungen#teil}).
  */
 final class KontenFenster {
@@ -88,7 +88,7 @@ final class KontenFenster {
         neuIban.textProperty().addListener((o, a, n) -> pruefen());
         Button abbrechen = new Button(FensterText.ABBRECHEN);
         abbrechen.setOnAction(e -> schliessenFragen());
-        // Runde 10 (1.3): derselbe Abgleich wie beim ersten Öffnen; die Meldung nennt nur die Anzahl
+        // Derselbe Abgleich wie beim ersten Öffnen; die Meldung nennt nur die Anzahl
         Button neuPruefen = new Button(AnsichtText.NEU_PRUEFEN);
         neuPruefen.setOnAction(e -> {
             int n = dienst.bestandAbgleichen(profilId);
@@ -110,7 +110,7 @@ final class KontenFenster {
         Scene szene = new Scene(new StackPane(inhalt, Sprechblase.installieren()));
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
-        FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
+        FensterRahmen.einrichten(fenster); // Eigene Titelleiste statt der Windows-Leiste
         fenster.setTitle(Sprache.t("Konten", "Accounts"));
         fenster.setResizable(false);
         fenster.setOnCloseRequest(e -> {
@@ -127,8 +127,8 @@ final class KontenFenster {
 
     private TextField ibanFeld(String wert) {
         TextField f = new TextField(wert == null ? "" : wert);
-        f.setPromptText(Sprache.t("Kommt mit dem nächsten Kontoauszug", "Comes with the next bank statement")); // Runde 12: vorher „DE12…3456“, sah aus wie ein Wert
-        Formularbausteine.feldBreite(f, Formularbausteine.Feldbreite.MITTEL); // Runde 10 (4.4)
+        f.setPromptText(Sprache.t("Kommt mit dem nächsten Kontoauszug", "Comes with the next bank statement")); // Vorher „DE12…3456“, sah aus wie ein Wert
+        Formularbausteine.feldBreite(f, Formularbausteine.Feldbreite.MITTEL); // (4.4)
         f.textProperty().addListener((o, a, n) -> pruefen());
         return f;
     }

@@ -11,7 +11,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Runde 10 (Teil 9): Farben für Stellen, die keine CSS-Tokens lesen können (Formen per {@code Color.web}, Symbole), aus dem EINEN
+ * Farben für Stellen, die keine CSS-Tokens lesen können (Formen per {@code Color.web}, Symbole), aus dem EINEN
  * {@code .root}-Block von {@code studienplaner.css}. So steht jede Farbe weiter nur in der CSS-Datei (wie {@link KalenderFarben}).
  */
 final class Tokenfarbe {

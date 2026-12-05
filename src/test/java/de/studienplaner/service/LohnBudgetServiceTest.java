@@ -71,10 +71,10 @@ class LohnBudgetServiceTest {
         assertThat(e.datum()).as("das Gehalt vom 1.10. gehört zum September").isEqualTo(LocalDate.of(2026, 10, 1));
         assertThat(e.betrag()).isEqualByComparingTo("1200.00");
         assertThat(e.abweichung()).as("Ist minus Soll (1.385,60 €)").isEqualByComparingTo("-185.60");
-        // Runde 15: das Beispielprofil ordnet das Gehalt zu, der Abgleich hat den September schon auf Erhalten gesetzt
+        // Das Beispielprofil ordnet das Gehalt zu, der Abgleich hat den September schon auf Erhalten gesetzt
         assertThat(e.markierbar()).isFalse();
         assertThat(jobs.monatsStatus(gehalt, SEPTEMBER)).isEqualTo(ArbeitStatus.ERHALTEN);
-        // Runde 15: im Oktober steht nur das Gehalt vom 1.11. (der 1.10. zählt nur einmal)
+        // Im Oktober steht nur das Gehalt vom 1.11. (der 1.10. zählt nur einmal)
         assertThat(dienst.lohnEingaenge(profil, OKTOBER, JobFilter.job(gehalt))).as("der 1.10. zählt nur einmal").singleElement()
                 .satisfies(x -> assertThat(x.datum()).isEqualTo(LocalDate.of(2026, 11, 1)));
         assertThat(dienst.lohnEingaenge(profil, SEPTEMBER, JobFilter.job(job("Beispielcafé")))).as("Lohn passt nicht zu 1.200 €").isEmpty();
@@ -102,7 +102,7 @@ class LohnBudgetServiceTest {
     void budgetsWerdenGespeichertAusgewertetUndBleibenBeimZuruecksetzen() {
         Map<String, BigDecimal> neu = new LinkedHashMap<>(dienst.budgets(profil));
         assertThat(neu).containsKeys("Essen", "Miete").doesNotContainKey("Job");
-        // Runde 15: das Beispielprofil hat Budgets für Essen, Mobilität und Abos
+        // Das Beispielprofil hat Budgets für Essen, Mobilität und Abos
         assertThat(neu).containsEntry("Essen", new BigDecimal("200.00")).containsEntry("Mobilität", new BigDecimal("50.00"))
                 .containsEntry("Abos", new BigDecimal("30.00"));
         assertThat(neu.get("Miete")).isNull();
@@ -114,7 +114,7 @@ class LohnBudgetServiceTest {
         Map<String, BudgetRechnung.Stand> stand = new LinkedHashMap<>();
         dienst.budgetStand(profil, OKTOBER).forEach(s -> stand.put(s.kategorie(), s));
         assertThat(stand.get("Essen").stufe()).isEqualTo(BudgetRechnung.Stufe.UEBER);
-        assertThat(stand.get("Essen").ausgegeben()).as("Runde 15: vier Einkäufe im Oktober").isEqualByComparingTo("178.50");
+        assertThat(stand.get("Essen").ausgegeben()).as("Vier Einkäufe im Oktober").isEqualByComparingTo("178.50");
         assertThat(stand.get("Miete").stufe()).as("520 von 600 € sind unter 90 %").isEqualTo(BudgetRechnung.Stufe.IM_RAHMEN);
 
         einstellungen.zuruecksetzen(profil);

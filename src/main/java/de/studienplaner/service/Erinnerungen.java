@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Phase 2 (12): welche Erinnerungen im Tray jetzt fällig sind, rein (ohne Spring und JavaFX). Klausur in 3 Tagen und morgen, Aufgabe oder
+ * Welche Erinnerungen im Tray jetzt fällig sind, rein (ohne Spring und JavaFX). Klausur in 3 Tagen und morgen, Aufgabe oder
  * Frist morgen (beides nach {@link FristDringlichkeit}: nur offene Fristen und geplante Klausuren), Einsätze von gestern noch „Geplant“.
  * Jedes Ereignis hat einen Schlüssel mit seinem Tag; was schon gemeldet ist, kommt nie wieder. Gemerkt wird unter
  * {@code DATEN_ERINNERT} als Liste der Schlüssel; vergangene fallen beim Merken weg.

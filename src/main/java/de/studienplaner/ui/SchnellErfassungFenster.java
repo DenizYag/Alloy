@@ -36,7 +36,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Phase 2 (10): die Schnellerfassung (Strg + N), ein kleines Fenster für Ausgabe, To-do, Einsatz oder Lerneinheit. Nur Arten aus sichtbaren
+ * Die Schnellerfassung (Strg + N), ein kleines Fenster für Ausgabe, To-do, Einsatz oder Lerneinheit. Nur Arten aus sichtbaren
  * Bereichen; vorbelegt mit heute, dem letzten Job-Profil und dem nächsten offenen Modul ({@link EffizienzService#vorbelegung}). Gespeichert
  * wird über die vorhandenen Service-Methoden (dieselben Regeln wie in den großen Formularen); Fehler zeigt der Knopf.
  */
@@ -161,7 +161,7 @@ final class SchnellErfassungFenster {
             }
         });
         fenster.setScene(szene);
-        FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
+        FensterRahmen.einrichten(fenster); // Eigene Titelleiste statt der Windows-Leiste
         fenster.setTitle(EffizienzText.ERFASSUNG_TITEL);
         fenster.setResizable(false);
         fenster.setOnCloseRequest(e -> {

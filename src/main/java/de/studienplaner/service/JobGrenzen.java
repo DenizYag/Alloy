@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Runde 8: Hinweise im Job-Formular aus den Stammdaten (Art der Beschäftigung) und den Werten des Jahres ({@link SteuerWerte}): Minijob-Grenze,
+ * Hinweise im Job-Formular aus den Stammdaten (Art der Beschäftigung) und den Werten des Jahres ({@link SteuerWerte}): Minijob-Grenze,
  * Mindestlohn, 20 Stunden je Woche als Werkstudent (rein). Warnungen blockieren nie.
  */
 public final class JobGrenzen {
@@ -25,7 +25,7 @@ public final class JobGrenzen {
     public static List<String> hinweise(Stammdaten.Beschaeftigung art, int jahr, BigDecimal monat, BigDecimal stundenlohn, BigDecimal stunden) {
         SteuerWerte.Werte w = SteuerWerte.fuer(jahr);
         List<String> h = new ArrayList<>();
-        SteuerWerte.mindestlohnFehltText(jahr).ifPresent(h::add); // Runde 9: die App hat kein Internet, also sichtbar sagen
+        SteuerWerte.mindestlohnFehltText(jahr).ifPresent(h::add); // Die App hat kein Internet, also sichtbar sagen
         if (stundenlohn != null && stundenlohn.signum() > 0 && stundenlohn.doubleValue() < w.mindestlohn()) {
             h.add(Sprache.t("Unter dem Mindestlohn (" + FinanzPrognose.euro(w.mindestlohn()) + " je Stunde, " + jahr + ").",
                     "Below the minimum wage (" + FinanzPrognose.euro(w.mindestlohn()) + " per hour, " + jahr + ")."));
@@ -41,14 +41,14 @@ public final class JobGrenzen {
         return h;
     }
 
-    /** Runde 9 (F2): so viele Wochen über 20 Stunden sind im Zeitjahr (365 Tage) höchstens erlaubt (26-Wochen-Regel, Quelle in {@link SteuerWerte}). */
+    /** So viele Wochen über 20 Stunden sind im Zeitjahr (365 Tage) höchstens erlaubt (26-Wochen-Regel, Quelle in {@link SteuerWerte}). */
     public static final int WOCHEN_MAX = 26;
 
     /** Ein Einsatz mit seinen Minuten (aus der Seite Arbeit). */
     public record Einsatz(LocalDate datum, int minuten) { }
 
     /**
-     * Runde 9 (F2): Vorlesungszeit = das Semester ohne Prüfungsphase (dieselbe Regel wie {@link SemesterDatum#pruefungsphase}: WiSe Oktober bis
+     * Vorlesungszeit = das Semester ohne Prüfungsphase (dieselbe Regel wie {@link SemesterDatum#pruefungsphase}: WiSe Oktober bis
      * 14. Januar, SoSe April bis 14. Juli) und ohne Weihnachtspause. Eine Annahme, solange die App keine Vorlesungszeiten der Hochschule kennt.
      */
     public static boolean vorlesungszeit(LocalDate tag) {
@@ -56,7 +56,7 @@ public final class JobGrenzen {
     }
 
     /**
-     * Runde 9 (F2): Hinweise nach den tatsächlichen Stunden als Werkstudent (Warnungen, nie blockierend): Wochen in der Vorlesungszeit mit mehr
+     * Hinweise nach den tatsächlichen Stunden als Werkstudent (Warnungen, nie blockierend): Wochen in der Vorlesungszeit mit mehr
      * als 20 Stunden und die 26-Wochen-Regel (Wochen über 20 Stunden in den letzten 365 Tagen). Leer = alles in Ordnung.
      */
     public static List<String> werkstudentIst(List<Einsatz> einsaetze, LocalDate heute) {

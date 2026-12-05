@@ -28,7 +28,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Runde 15 (7): der Reiter „Tagesreflexion“. Links die früheren Einträge, rechts das Formular (Tag, Leistung 1 bis 5, „Was lief gut?“, „Was
+ * Der Reiter „Tagesreflexion“. Links die früheren Einträge, rechts das Formular (Tag, Leistung 1 bis 5, „Was lief gut?“, „Was
  * war objektiv schwach?“, Maßnahme für morgen) und darunter die Leistungskurve der letzten {@value ZieleRechnung#STIMMUNG_TAGE} Tage. Gesundheitsnah: nur
  * lokal; die Texte stehen nie in Meldungen oder Logs. Alle Regeln stehen im {@link ZieleService}.
  */
@@ -130,7 +130,7 @@ final class ReflexionAnsicht extends BorderPane implements Verlassbar {
         HBox knoepfe = Formularbausteine.formularKnoepfe(this::speichern, this::abbrechen, this::loeschen, ZieleText.REFLEXION_LOESCHEN);
         speichern = Formularbausteine.speichernKnopf(knoepfe);
         formularTitel.getStyleClass().add("notiz-karte-titel");
-        // Runde 15c: Tag und Leistung in einer Zeile, damit die Seite nicht scrollen muss (nur die Liste links scrollt)
+        // Tag und Leistung in einer Zeile, damit die Seite nicht scrollen muss (nur die Liste links scrollt)
         VBox tagBox = new VBox(4, Formularbausteine.beschriftung(ZieleText.TAG), tag);
         VBox leistungBox = new VBox(4, Formularbausteine.beschriftung(ZieleText.STIMMUNG), stimmungZeile);
         HBox kopfzeile = new HBox(24, tagBox, leistungBox);

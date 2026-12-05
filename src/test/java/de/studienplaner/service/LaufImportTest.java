@@ -80,7 +80,7 @@ class LaufImportTest {
     }
 
     /**
-     * Runde 8: Der Lauf vom 14.11. fehlte nach dem Strava-.zip. Strava schreibt das Datum in UTC (ein Lauf kurz nach Mitternacht landete am
+     * Der Lauf vom 14.11. fehlte nach dem Strava-.zip. Strava schreibt das Datum in UTC (ein Lauf kurz nach Mitternacht landete am
      * Vortag), Zeiten mit Komma, Monatsnamen ohne Punkt, ein schmales Leerzeichen vor PM, eine unmögliche Bewegungszeit. Kein Lauf geht
      * verloren, keiner bekommt ein falsches Datum. Erfundene Werte.
      */
@@ -111,7 +111,7 @@ class LaufImportTest {
 
     @Test
     void eineKaputteSpurDateiVerwirftDenLaufNicht() {
-        // Runde 7: Ein Lauf fehlte nach dem Import; wirft das Lesen der Spur, zählt der Lauf trotzdem (dann ohne Karte). Erfundene Werte.
+        // Ein Lauf fehlte nach dem Import; wirft das Lesen der Spur, zählt der Lauf trotzdem (dann ohne Karte). Erfundene Werte.
         String csv = "Activity ID,Activity Date,Activity Name,Activity Type,Elapsed Time,Distance,Filename\n"
                 + "1,\"Nov 14, 2026, 9:00:00 AM\",Lauf,Run,1800,5.00,activities/1.fit.gz\n";
         assertThat(LaufImport.stravaCsv(csv, name -> { throw new IllegalStateException("Spur unlesbar"); })).singleElement()

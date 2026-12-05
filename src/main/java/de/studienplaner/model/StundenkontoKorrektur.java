@@ -12,7 +12,7 @@ import java.math.BigDecimal;
 import java.time.YearMonth;
 
 /**
- * Die Korrektur des Stundenkontos aus Runde 13 (Tabelle "stundenkonto_korrektur"). Seit Runde 14 gibt es stattdessen
+ * Die Korrektur des Stundenkontos (Tabelle "stundenkonto_korrektur"). Inzwischen gibt es stattdessen
  * Buchungen ({@link StundenkontoBuchung}); vorhandene Zeilen werden beim Start einmal als Buchung übernommen
  * (StundenkontoUebernahme) und bleiben als Altbestand liegen. Neue Korrekturen entstehen nicht mehr.
  */

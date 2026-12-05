@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class NavigationsTastaturTest {
 
-    // Block G/H: Die Tastaturregeln werden im Register von Block E geprüft (drei Gruppen); die Gruppen von G und H prüft AppBereicheTest.
+    // /H: Die Tastaturregeln werden im Register geprüft (drei Gruppen); die Gruppen von G und H prüft AppBereicheTest.
     private AutoCloseable registerE;
 
     @org.junit.jupiter.api.BeforeEach
@@ -78,10 +78,10 @@ class NavigationsTastaturTest {
 
     @Test
     void inDerListeBewegenPfeilHochUndRunterMitUmlauf() {
-        // Block E: Planung hat Kalender (0) und Lern-Planer (1)
-        // Runde 13 (P4): Planung hat jetzt Kalender (0), Semester-Planer (1), Klausur-Planer (2), Lern-Planer (3); der Umlauf bleibt gleich
+        // Planung hat Kalender (0) und Lern-Planer (1)
+        // Planung hat jetzt Kalender (0), Semester-Planer (1), Klausur-Planer (2), Lern-Planer (3); der Umlauf bleibt gleich
         assertThat(taste(Taste.RUNTER, liste(1, 0)).zustand()).isEqualTo(liste(1, 1));
-        // Runde 15b: Übersicht (0) steht vorn, der Lern-Planer ist jetzt Index 4
+        // Übersicht (0) steht vorn, der Lern-Planer ist jetzt Index 4
         assertThat(taste(Taste.RUNTER, liste(1, 4)).zustand()).isEqualTo(liste(1, 0));
         assertThat(taste(Taste.HOCH, liste(1, 0)).zustand()).isEqualTo(liste(1, 4));
         assertThat(taste(Taste.HOCH, liste(0, 2)).zustand()).isEqualTo(liste(0, 1));
@@ -89,12 +89,12 @@ class NavigationsTastaturTest {
 
     @Test
     void gesperrteEintraegeWerdenUebersprungen() {
-        // Block F: Der Semester-Planer ist gebaut, es gibt keinen gesperrten Eintrag mehr: Runter von Prognose landet auf ihm,
+        // Der Semester-Planer ist gebaut, es gibt keinen gesperrten Eintrag mehr: Runter von Prognose landet auf ihm,
         // von ihm geht es im Kreis zum ersten Eintrag.
-        // Runde 10 (Anforderung geändert): „Studiengang“ entfernt, Semester-Planer ist wieder der sechste Eintrag (Index 5).
-        // Runde 13 (P4): die beiden Planer stehen in Planung; Studium hat vier Einträge, Prognose ist der letzte (Index 3).
+        // „Studiengang“ entfernt, Semester-Planer ist wieder der sechste Eintrag (Index 5).
+        // Die beiden Planer stehen in Planung; Studium hat vier Einträge, Prognose ist der letzte (Index 3).
         assertThat(taste(Taste.RUNTER, liste(0, 2)).zustand()).isEqualTo(liste(0, 3));
-        // Runde 15b: Übersicht (0) steht vorn, Prognose ist jetzt Index 4
+        // Übersicht (0) steht vorn, Prognose ist jetzt Index 4
         assertThat(taste(Taste.RUNTER, liste(0, 4)).zustand()).isEqualTo(liste(0, 0));
         assertThat(taste(Taste.HOCH, liste(0, 0)).zustand()).isEqualTo(liste(0, 4));
     }
@@ -102,13 +102,13 @@ class NavigationsTastaturTest {
     @Test
     void enterUndLeertasteWaehlenDenEintragUndSchliessen() {
         for (Taste t : new Taste[] {Taste.ENTER, Taste.LEERTASTE}) {
-            Ergebnis e = taste(t, liste(1, 1)); // Block E: Kalender steht in Planung an erster Stelle (Runde 15b: nach der Übersicht)
+            Ergebnis e = taste(t, liste(1, 1)); // Kalender steht in Planung an erster Stelle (nach der Übersicht)
             assertThat(e.waehlen()).as(t.name()).isEqualTo(Navigationsziel.KALENDER);
             assertThat(e.zustand()).isEqualTo(leiste(1, false));
         }
         // Die aktuelle Seite wählen: schließt, der Wechsel selbst tut dann nichts (NavigationsModell.wechselt).
-        // Runde 10 (Anforderung geändert): „Studiengang“ entfernt, Module steht wieder an Index 1.
-        assertThat(taste(Taste.ENTER, liste(0, 2)).waehlen()).isEqualTo(Navigationsziel.MODULE); // Runde 15b: nach der Übersicht Index 2
+        // „Studiengang“ entfernt, Module steht wieder an Index 1.
+        assertThat(taste(Taste.ENTER, liste(0, 2)).waehlen()).isEqualTo(Navigationsziel.MODULE); // Nach der Übersicht Index 2
     }
 
     @Test
@@ -211,7 +211,7 @@ class NavigationsTastaturTest {
         assertThat(NavigationsTastatur.profilTaste(Taste.ESC, ersterEintrag).zustand().ort())
                 .isEqualTo(NavigationsTastatur.Ort.LEISTE);
         assertThat(NavigationsTastatur.profilTaste(Taste.ESC, pille).verarbeitet()).isFalse();
-        // Reihenfolge und Titel der Einträge (Runde 15: „Profil ansehen“ statt „Profil bearbeiten“)
+        // Reihenfolge und Titel der Einträge („Profil ansehen“ statt „Profil bearbeiten“)
         assertThat(ProfilAktion.values()).extracting(ProfilAktion::getTitel)
                 .containsExactly("Profil ansehen", "Einstellungen", "Profil wechseln");
         assertThat(LeistenListe.von(NavigationsGruppe.ARBEIT)).isEqualTo(LeistenListe.ARBEIT);

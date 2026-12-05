@@ -15,9 +15,9 @@ import javafx.util.Duration;
 final class TooltipFabrik {
 
     static final Duration VERZOEGERUNG = Duration.millis(500);
-    // Runde 15: stehen bleiben, solange die Maus auf dem Knoten ist (vorher nach 30 s weg)
+    // Stehen bleiben, solange die Maus auf dem Knoten ist (vorher nach 30 s weg)
     static final Duration ANZEIGEDAUER = Duration.INDEFINITE;
-    /** Runde 15: Höchstbreite, längere Texte brechen um. */
+    /** Höchstbreite, längere Texte brechen um. */
     static final double MAX_BREITE = 360;
     // JavaFX zeigt den Tooltip so viele Pixel unter der Mausspitze.
     private static final double ZEIGER_VERSATZ = 7;
@@ -39,7 +39,7 @@ final class TooltipFabrik {
         return tipp;
     }
 
-    /** Runde 15: nie aus dem Fenster ragen und nie unter dem Zeiger stehen (Regel: {@link TooltipPosition}). */
+    /** Nie aus dem Fenster ragen und nie unter dem Zeiger stehen (Regel: {@link TooltipPosition}). */
     static void imFensterHalten(Tooltip tipp) {
         Window fenster = tipp.getOwnerWindow();
         while (fenster instanceof PopupWindow popup && popup.getOwnerWindow() != null) {

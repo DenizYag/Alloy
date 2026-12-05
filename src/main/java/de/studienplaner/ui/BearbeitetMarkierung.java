@@ -24,7 +24,7 @@ import javafx.scene.paint.Color;
  * über die Anzeigereihenfolge ({@code viewOrder}) nach vorn gezeichnet; die Reihenfolge der Kinder bleibt unberührt.
  * <p>
  * Farbwahl: {@link #RAND_FARBE} ist ein sehr dunkles Indigo (#311B92), das als Füllfarbe nirgends vorkommt (das gedämpfte
- * Violett #7E57C2 gehört bereits der Art "Sonstiger Termin"). Runde 10: Indigo liegt innen an der hellen Kachel,
+ * Violett #7E57C2 gehört bereits der Art "Sonstiger Termin"). Indigo liegt innen an der hellen Kachel,
  * außen ein weißer Ring, der auf dem dunklen Grund deutlich ist; der Test BearbeitetMarkierungTest prüft die
  * Kontraste zu allen Eintragsfarben.
  */
@@ -90,7 +90,7 @@ final class BearbeitetMarkierung {
     private static final String BASIS_DECKKRAFT = "basisDeckkraft";
 
     static Effect effekt(boolean gewaehlt) {
-        // Runde 10 (Teil 9): auf dunklem Grund liegt Indigo innen (trennt von der hellen Kachel), Weiß außen (deutlich auf dunkel).
+        // Auf dunklem Grund liegt Indigo innen (trennt von der hellen Kachel), Weiß außen (deutlich auf dunkel).
         Effect violett = ring(Color.web(RAND_FARBE), RAND_BREITE, null);
         Effect weiss = ring(Color.WHITE, gewaehlt ? AUSWAHL_ABSTAND : ABSTAND_INNEN, violett);
         if (!gewaehlt) {

@@ -97,7 +97,7 @@ class ImportZielAblaufTest {
     }
 
     /**
-     * Runde 10 (Prüfung 26.11.): Aus den Einstellungen geht der Import ohne Wahl in das Profil, in dem man gerade ist; wählbar bleibt nur
+     * Aus den Einstellungen geht der Import ohne Wahl in das Profil, in dem man gerade ist; wählbar bleibt nur
      * Ergänzen oder Ersetzen. Die Vorschau sagt nicht mehr „neues Profil“.
      */
     @Test
@@ -131,7 +131,7 @@ class ImportZielAblaufTest {
     }
 
     /**
-     * Runde 12 (R10-4): Hat das offene Profil noch keine Bereiche, Module oder Versuche, ist Ergänzen oder Ersetzen sinnlos. Statt der Wahl
+     * Hat das offene Profil noch keine Bereiche, Module oder Versuche, ist Ergänzen oder Ersetzen sinnlos. Statt der Wahl
      * steht „Neu hinzufügen“ mit einem Satz; importiert wird wie beim Ergänzen.
      */
     @Test
@@ -157,7 +157,7 @@ class ImportZielAblaufTest {
         });
     }
 
-    /** Runde 10 (Prüfung 26.11.): Geht der Import ins offene Profil, nennt er die Punkte so wie dieses Profil (hier CP), nicht LP. */
+    /** Geht der Import ins offene Profil, nennt er die Punkte so wie dieses Profil (hier CP), nicht LP. */
     @Test
     void imOffenenProfilGiltSeineBezeichnungDerPunkte() throws Exception {
         de.studienplaner.service.Leistungseinheit.setzen(de.studienplaner.service.Leistungseinheit.Bezeichnung.CP);
@@ -171,7 +171,7 @@ class ImportZielAblaufTest {
     }
 
     /**
-     * Runde 11 (Befund 13): Der Hinweis zu Bereichen mit nötigen Punkten nennt die Bezeichnung des offenen Profils, auch wenn die
+     * Der Hinweis zu Bereichen mit nötigen Punkten nennt die Bezeichnung des offenen Profils, auch wenn die
      * Text-Klasse schon vorher (ohne Profil, also mit „LP“) geladen wurde.
      */
     @Test
@@ -187,7 +187,7 @@ class ImportZielAblaufTest {
         }
     }
 
-    /** Runde 10 (Prüfung 26.11.): Ziel-Schritt und Vorschau des Imports sind im dunklen Design lesbar (wie alle Seiten im Rundlauf). */
+    /** Ziel-Schritt und Vorschau des Imports sind im dunklen Design lesbar (wie alle Seiten im Rundlauf). */
     @Test
     void zielUndVorschauSindImDunklenDesignLesbar() throws Exception {
         Dienste dienste = new Dienste();
@@ -236,7 +236,7 @@ class ImportZielAblaufTest {
 
     @Test
     void dieWahlBleibtInDerSitzungWennManDenSchrittVerlaesst() throws Exception {
-        // Runde 10 (Anforderung geändert): Aus den Einstellungen gibt es keine Profilwahl mehr; gewählt wird nur im Ablauf ohne offenes Profil.
+        // Aus den Einstellungen gibt es keine Profilwahl mehr; gewählt wird nur im Ablauf ohne offenes Profil.
         ImportAblaufTest.Umgebung u = mitZielen(new Dienste(), null, false);
         bis(u, 2);
         imFx(() -> {
@@ -344,7 +344,7 @@ class ImportZielAblaufTest {
         imFx(() -> u.ablauf.vorschauFuerTest().importierenFuerTest().knopf().fire());
         warten();
         imFx(() -> {
-            // Runde 13c: neuer, kürzerer Dialogtext (Zahlen statt Sätze)
+            // Neuer, kürzerer Dialogtext (Zahlen statt Sätze)
             assertThat(u.dialoge.bestaetigt).containsExactly("Bisherige Studiumsdaten ersetzen?|Gelöscht: "
                     + "5 Bereiche, 40 Module, 12 Versuche (3 im Semesterplan)\n\n7 Kalendereinträge bleiben ohne "
                     + "Modulbezug\n\nNicht rückgängig zu machen. Nichts verlieren: „Ergänzen“ wählen.|Ersetzen");
@@ -378,7 +378,7 @@ class ImportZielAblaufTest {
 
     @Test
     void importiertManInEinAnderesProfilFragtDieAppObDiesesProfilGeoeffnetWerdenSoll() throws Exception {
-        // Runde 10 (Anforderung geändert): ein anderes Profil wählt man nur im Ablauf ohne offenes Profil, nicht aus den Einstellungen.
+        // Ein anderes Profil wählt man nur im Ablauf ohne offenes Profil, nicht aus den Einstellungen.
         Dienste dienste = new Dienste();
         ImportAblaufTest.Umgebung u = mitZielen(dienste, null, false);
         bis(u, 2);
@@ -407,7 +407,7 @@ class ImportZielAblaufTest {
             u.ablauf.applyCss();
             u.ablauf.layout();
             var hinweis = u.ablauf.zielBereicheHinweisFuerTest();
-            // Runde 11 (Befund 9, Wunsch des Besitzers): der Satz sagt nur, dass die importierten Bereiche dazukommen
+            // Der Satz sagt nur, dass die importierten Bereiche dazukommen
             assertThat(hinweis.getText()).isEqualTo("Dein Profil hat schon Bereiche mit nötigen LP. "
                     + "Beim Ergänzen kommen die importierten Bereiche dazu, deine bisherigen bleiben unverändert.");
             assertThat(hinweis.isVisible()).isTrue();

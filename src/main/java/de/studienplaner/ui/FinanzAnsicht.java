@@ -41,7 +41,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Reiter „Einnahmen und Ausgaben“ (Finanzen), seit Runde 5:
+ * Reiter „Einnahmen und Ausgaben“ (Finanzen), seit
  * <ul>
  *   <li>oben Zeitraum (Monat, Quartal, Jahr, alles) mit ‹ ›, Filter nach Kategorie und eine Suche;</li>
  *   <li>Einnahmen, Ausgaben, Saldo des Zeitraums, Vergleich zum Schnitt (nur Monat) und die drei größten Kategorien;</li>
@@ -76,16 +76,16 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
     private final ComboBox<String> kategorie = new ComboBox<>();
     private final TextField notiz = new TextField();
     private final SchalterZelle monatlich = new SchalterZelle(Sprache.t("Monatlich wiederkehrend", "Repeats monthly"));
-    /** P7: „Läuft bis“ (letzter Monat, optional), nur bei „Monatlich wiederkehrend“ sichtbar. */
+    /** „Läuft bis“ (letzter Monat, optional), nur bei „Monatlich wiederkehrend“ sichtbar. */
     private final DatePicker laeuftBis = new DatePicker();
     private final ComboBox<String> konto = new ComboBox<>();
-    /** Runde 15: „Job ›“ klappt die Job-Profile aus ({@link JobKategorieAuswahl}); nur mit sichtbarem Bereich Arbeit. */
+    /** „Job ›“ klappt die Job-Profile aus ({@link JobKategorieAuswahl}); nur mit sichtbarem Bereich Arbeit. */
     private final boolean mitJobs;
     private final List<JobService.JobName> jobs;
     private final Map<Long, String> jobNamen;
-    /** Runde 15: Link „Job-Profil anlegen“, wenn es noch keins gibt; null = ohne Link. */
+    /** Link „Job-Profil anlegen“, wenn es noch keins gibt; null = ohne Link. */
     private final Runnable zuJobProfilen;
-    /** Runde 15: das im Formular unter „Job ›“ gewählte Job-Profil; null = keins. */
+    /** Das im Formular unter „Job ›“ gewählte Job-Profil; null = keins. */
     private JobService.JobName formJob;
     private Long geladenerJob;
     private Map<Long, Long> jobJeBuchung = Map.of();
@@ -123,7 +123,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         });
         konto.setTooltip(TooltipFabrik.geteilt(Sprache.t("Zeigt nur die Buchungen dieses Kontos; neue Einträge kommen in das gewählte Konto.",
                 "Shows only the entries of this account; new entries go to the selected account.")));
-        // Runde 13c (P5): die Konten kommen mit dem ersten neuLaden aus der Finanzseite (kein eigenes Lesen der Buchungen)
+        // Die Konten kommen mit dem ersten neuLaden aus der Finanzseite (kein eigenes Lesen der Buchungen)
         importKnopf = new Ablagefeld(Sprache.t("KONTOAUSZUG IMPORTIEREN", "IMPORT ACCOUNT STATEMENT"), LifestyleImporte.KONTO_FORMATE, LifestyleImporte.KONTO_ENDUNGEN, this::importieren,
                 this::importierenImHintergrund);
         javafx.scene.control.Tooltip.install(importKnopf, TooltipFabrik.neu(Sprache.t("PDF oder CSV aus dem Online-Banking, auch mehrere.\nNichts kommt doppelt.",
@@ -132,8 +132,8 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         HBox.setHgrow(luecke, Priority.ALWAYS);
         kontoWeg.setOnAction(e -> kontoLoeschen());
         kontoWeg.disableProperty().bind(konto.valueProperty().isNull().or(konto.valueProperty().isEqualTo(ALLE_KONTEN)));
-        // Runde 9: eigene Konten mit IBAN-Teil (daran erkennt der Import Umbuchungen)
-        // Runde 10 (2.2): ein normaler Knopf mit Text statt eines kleinen Zahnrads
+        // Eigene Konten mit IBAN-Teil (daran erkennt der Import Umbuchungen)
+        // Ein normaler Knopf mit Text statt eines kleinen Zahnrads
         Button konten = new Button(Symbole.EINSTELLUNGEN + Sprache.t(" Konten", " Accounts"));
         konten.setTooltip(TooltipFabrik.neu(Sprache.t("Eigene Konten und IBAN-Teil", "Your own accounts and IBAN part")));
         konten.setOnAction(e -> KontenFenster.zeigen(getScene() == null ? null : getScene().getWindow(), dienst, profilId, this::neuLaden));
@@ -166,7 +166,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         KalenderFormular.datumFeldEinrichten(datum);
         HeuteDatum.einrichten(datum, dienst::heute);
         betrag.setPromptText(Sprache.t("z. B. 12,50", "e.g. 12.50"));
-        Formularbausteine.geldFeld(betrag); // Runde 8: „10.000,00“ beim Verlassen
+        Formularbausteine.geldFeld(betrag); // „10.000,00“ beim Verlassen
         betrag.textProperty().addListener((o, a, n) -> pruefen());
         kategorie.setEditable(true);
         kategorie.setPromptText(Sprache.t("optional", "optional"));
@@ -175,7 +175,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         kategorie.setMaxWidth(Double.MAX_VALUE);
         kategorie.getEditor().textProperty().addListener((o, a, n) -> pruefen());
         KategorieFarbe.auswahl(kategorie, null);
-        // Runde 15: nach dem Hörer von auswahl, damit ein Profilname die Farbe von „Job“ bekommt
+        // Nach dem Hörer von auswahl, damit ein Profilname die Farbe von „Job“ bekommt
         kategorie.valueProperty().addListener((o, a, n) -> KategorieFarbe.setzen(kategorie, formKategorie(n)));
         kategorie.getEditor().textProperty().addListener((o, a, n) -> KategorieFarbe.setzen(kategorie, formKategorie(n)));
         kategorie.valueProperty().addListener((o, a, n) -> {
@@ -209,7 +209,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         return box;
     }
 
-    /** Runde 17: Vertragsdaten gibt es nur im Reiter „Verträge“; bei monatlichen Einträgen steht hier der Hinweis darauf. */
+    /** Vertragsdaten gibt es nur im Reiter „Verträge“; bei monatlichen Einträgen steht hier der Hinweis darauf. */
     private Label vertragHinweis() {
         Label hinweis = new Label(de.studienplaner.service.VertragText.HINWEIS_FINANZEN);
         hinweis.setWrapText(true);
@@ -224,7 +224,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         return mitJobs && !jobs.isEmpty();
     }
 
-    /** Runde 15: die Kategorie hinter dem Text im Formular (der Name des gewählten Job-Profils und „Job (ohne Profil)“ sind „Job“). */
+    /** Die Kategorie hinter dem Text im Formular (der Name des gewählten Job-Profils und „Job (ohne Profil)“ sind „Job“). */
     private String formKategorie(String text) {
         if (text == null) {
             return null;
@@ -232,7 +232,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         return formJob != null && text.strip().equals(formJob.name()) ? LohnAbgleich.KATEGORIE : JobKategorieAuswahl.kategorie(text.strip());
     }
 
-    /** Runde 15: Profil unter „Job ›“ im Formular gewählt: Kategorie „Job“ mit diesem Profil (der Text zeigt den Namen). */
+    /** Profil unter „Job ›“ im Formular gewählt: Kategorie „Job“ mit diesem Profil (der Text zeigt den Namen). */
     private void formJobSetzen(Long jobId) {
         formJob = jobs.stream().filter(j -> j.id().equals(jobId)).findFirst().orElse(null);
         if (formJob != null) {
@@ -270,7 +270,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         suche.setPromptText(Sprache.t("Suchen (Empfänger, Zweck)", "Search (payee, purpose)"));
         suche.setPrefWidth(200);
         suche.textProperty().addListener((o, a, n) -> neuLaden());
-        // Runde 7: die Pfeile springen nur in Zeiträume mit Buchungen (leere Monate dazwischen werden übersprungen)
+        // Die Pfeile springen nur in Zeiträume mit Buchungen (leere Monate dazwischen werden übersprungen)
         zurueck.setOnAction(e -> FinanzMuster.naechsterMitBuchungen(spanne.getValue(), monat, -1, dienst.buchungen(profilId, kontoGewaehlt()))
                 .ifPresent(m -> {
                     monat = m;
@@ -293,7 +293,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
 
     private void tabelleAufbauen() {
         TableColumn<Buchung, String> d = Formularbausteine.spalte(Sprache.t("Datum", "Date"), b -> TAG.format(b.datum()));
-        // Runde 9: Umbuchung und Sparen bleiben sichtbar, grau und mit ⇄ (sie zählen nirgends mit)
+        // Umbuchung und Sparen bleiben sichtbar, grau und mit ⇄ (sie zählen nirgends mit)
         TableColumn<Buchung, String> wer = Formularbausteine.spalte(Sprache.t("Wer", "Who"), b -> (FinanzKategorien.zaehlt(b) ? "" : Symbole.UMBUCHUNG + " ")
                 + (b.monatlich() ? "↻ " : "") + werText(b));
         wer.setCellFactory(c -> new TextZelle(true));
@@ -308,8 +308,8 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         tabelle.getColumns().add(zweck);
         tabelle.getColumns().add(kat);
         tabelle.getColumns().add(bt);
-        // Runde 7: Haken „Fix“ = gehört zu den Fixkosten (Bündeln unter Auswertung › Fixkosten)
-        // Runde 8: Der Kopf schaltet nichts (ein Klick machte alle Buchungen zu Fixkosten); Einnahmen sind nie Fixkosten (grauer Haken).
+        // Haken „Fix“ = gehört zu den Fixkosten (Bündeln unter Auswertung › Fixkosten)
+        // Der Kopf schaltet nichts (ein Klick machte alle Buchungen zu Fixkosten); Einnahmen sind nie Fixkosten (grauer Haken).
         fixSpalte = new HakenSpalte<>(Sprache.t("Fix", "Fixed"), Sprache.t("Fixkosten (bündeln: Auswertung › Fixkosten). Kategorie mit „Fix“ setzt den Haken.",
                 "Fixed costs (bundle them under Analysis › Fixed costs). A category with “Fix” sets the tick."), Buchung::fix,
                 Buchung::einnahme, b -> Sprache.t("Einnahmen sind keine Fixkosten.", "Income is not a fixed cost."), (b, an) -> {
@@ -351,7 +351,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
 
     private static final javafx.css.PseudoClass ZAEHLT_NICHT = javafx.css.PseudoClass.getPseudoClass("zaehlt-nicht");
 
-    /** Runde 9: Vorschläge für Umbuchungen (nicht eindeutig): orange, ein Klick bestätigt. Höchstens drei; leer = nichts. */
+    /** Vorschläge für Umbuchungen (nicht eindeutig): orange, ein Klick bestätigt. Höchstens drei; leer = nichts. */
     private List<HBox> umbuchungVorschlaege(List<de.studienplaner.service.Umbuchungen.Paar> vorschlaege) {
         List<HBox> zeilen = new ArrayList<>();
         DateTimeFormatter tag = DateTimeFormatter.ofPattern("dd.MM.");
@@ -420,7 +420,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
                 if (laedt || b == null || neu == null || neu.isBlank() || neu.strip().equals(anzeige(b))) {
                     return;
                 }
-                // Runde 15: „Job ›“ (oder „Job“ eingetippt) setzt nichts, sondern klappt die Job-Profile aus
+                // „Job ›“ (oder „Job“ eingetippt) setzt nichts, sondern klappt die Job-Profile aus
                 if (JobKategorieAuswahl.zeigtProfile(neu, mitJobs)) {
                     javafx.application.Platform.runLater(() -> {
                         zeigen(b);
@@ -451,7 +451,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
             setGraphic(wahl);
         }
 
-        /** Runde 15: Job-Buchungen zeigen den Namen des Job-Profils (Chip in der Farbe von „Job“). */
+        /** Job-Buchungen zeigen den Namen des Job-Profils (Chip in der Farbe von „Job“). */
         private void zeigen(Buchung b) {
             boolean vorher = laedt;
             laedt = true;
@@ -462,7 +462,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         }
     }
 
-    /** Runde 15: der Kategorie-Text einer Buchung ({@link JobKategorieAuswahl#anzeige}). */
+    /** Der Kategorie-Text einer Buchung ({@link JobKategorieAuswahl#anzeige}). */
     private String anzeige(Buchung b) {
         return JobKategorieAuswahl.anzeige(b.rubrik(), jobJeBuchung.get(b.id()), jobNamen, mitJobs);
     }
@@ -487,14 +487,14 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
     }
 
     /**
-     * Runde 15: die Untereinträge von „Job ›“ an der Zelle; eine Wahl setzt Kategorie „Job“ mit dem Profil und gleicht ab (Gehalt still, Lohn mit
+     * Die Untereinträge von „Job ›“ an der Zelle; eine Wahl setzt Kategorie „Job“ mit dem Profil und gleicht ab (Gehalt still, Lohn mit
      * Dialog bei offenen Posten).
      */
     javafx.scene.control.ContextMenu jobMenue(Buchung b) {
         return jobMenue(b.einnahme() && !b.monatlich(), jobId -> jobAusZelle(b, jobId));
     }
 
-    /** Runde 15: je Job-Profil ein Eintrag; ohne Profil „Noch kein Job-Profil“ und der Link zu Arbeit › Job-Profile. */
+    /** Je Job-Profil ein Eintrag; ohne Profil „Noch kein Job-Profil“ und der Link zu Arbeit › Job-Profile. */
     private javafx.scene.control.ContextMenu jobMenue(boolean lohn, java.util.function.Consumer<Long> wahl) {
         javafx.scene.control.ContextMenu menue = new javafx.scene.control.ContextMenu();
         for (JobKategorieAuswahl.Unter u : JobKategorieAuswahl.unter(jobs, lohn)) {
@@ -528,7 +528,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
     }
 
     /**
-     * Runde 13c (Master-Detail): Doppelklick lädt die Zeile ins Formular; ist schon ein Eintrag im Formular, reicht ein Klick auf eine andere
+     * Doppelklick lädt die Zeile ins Formular; ist schon ein Eintrag im Formular, reicht ein Klick auf eine andere
      * Zeile. Ungespeichertes fragt vorher ({@link FormularAuswahl#pruefen}).
      */
     void zeileGeklickt(Buchung b, int klicks) {
@@ -547,7 +547,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         return wert(betrag.getText());
     }
 
-    // P1: die gemeinsame Betrags-Regel („12.50“ sind 12,50 €); leer oder unlesbar = null
+    // Die gemeinsame Betrags-Regel („12.50“ sind 12,50 €); leer oder unlesbar = null
     static BigDecimal wert(String text) {
         try {
             return de.studienplaner.service.ArbeitRechnung.betragLesen(text);
@@ -589,7 +589,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         try {
             id = dienst.buchungSpeichern(profilId, bearbeitet, datum.getValue(), wert(), einnahme.isSelected(), kategorieText(), notiz.getText(),
                     monatlich.isSelected(), kontoGewaehlt(), VonBisFelder.datum(laeuftBis));
-            // Runde 15: Job-Profil aus „Job ›“, nur wenn sich die Wahl geändert hat (sonst bleibt ein gelerntes); nur Lohn kann eins haben
+            // Job-Profil aus „Job ›“, nur wenn sich die Wahl geändert hat (sonst bleibt ein gelerntes); nur Lohn kann eins haben
             String eingabe = kategorieEingabe();
             Long gewaehlt = formJob != null && eingabe != null && eingabe.strip().equals(formJob.name()) && einnahme.isSelected()
                     && !monatlich.isSelected() ? formJob.id() : null;
@@ -634,7 +634,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
             bearbeitet = echt.id();
             datum.setValue(echt.datum());
             betrag.setText(echt.betrag().toPlainString().replace('.', ','));
-            // Runde 15: Job-Buchungen zeigen den Namen des Job-Profils (oder „Job (ohne Profil)“)
+            // Job-Buchungen zeigen den Namen des Job-Profils (oder „Job (ohne Profil)“)
             geladenerJob = jobJeBuchung.get(echt.id());
             formJob = jobs.stream().filter(j -> j.id().equals(geladenerJob)).findFirst().orElse(null);
             String text = anzeige(echt);
@@ -712,7 +712,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         laedt = false;
     }
 
-    /** Runde 13c (P5): die Konten aus der Finanzseite; das gewählte bleibt, wenn es es noch gibt. Löst kein neuLaden aus. */
+    /** Die Konten aus der Finanzseite; das gewählte bleibt, wenn es es noch gibt. Löst kein neuLaden aus. */
     private void kontenSetzen(List<String> konten) {
         List<String> namen = new ArrayList<>();
         namen.add(ALLE_KONTEN);
@@ -733,16 +733,16 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
     }
 
     /**
-     * P5: Lesen (ein PDF kann dauern) im Hintergrund, das Feld ist solange gesperrt; die Frage nach dem Konto und das Übernehmen kommen danach auf dem
+     * Lesen (ein PDF kann dauern) im Hintergrund, das Feld ist solange gesperrt; die Frage nach dem Konto und das Übernehmen kommen danach auf dem
      * Oberflächen-Thread.
      */
     private void importierenImHintergrund(List<java.io.File> dateien) {
         importKnopf.beschaeftigt(true);
-        javafx.scene.Node seite = HintergrundArbeit.seite(this); // P7: ein Reiterwechsel in Finanzen verwirft nichts
+        javafx.scene.Node seite = HintergrundArbeit.seite(this); // Ein Reiterwechsel in Finanzen verwirft nichts
         HintergrundArbeit.starten(HintergrundArbeit.THREAD, () -> LifestyleImporte.kontoauszugLesenFuerHintergrund(dateien), gelesen -> {
             importKnopf.beschaeftigt(false);
             if (!HintergrundArbeit.nochAufSeite(seite)) {
-                // P6/P7: die ganze Seite wurde verlassen; nichts wird gefragt oder übernommen
+                // Die ganze Seite wurde verlassen; nichts wird gefragt oder übernommen
                 Statusband.zeigen(MeldungBox.Typ.HINWEIS, de.studienplaner.service.ImportText.KONTOAUSZUG_SEITE_VERLASSEN);
                 return;
             }
@@ -796,7 +796,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
     }
 
     void neuLaden() {
-        LebenService.Finanzseite seite = dienst.finanzseite(profilId, kontoGewaehlt(), monat); // P5: ein Lesen der Buchungen statt drei
+        LebenService.Finanzseite seite = dienst.finanzseite(profilId, kontoGewaehlt(), monat); // Ein Lesen der Buchungen statt drei
         monat = seite.monat();
         KategorieFarbe.zuordnen(seite.kategorieFarben());
         List<Buchung> alle = seite.buchungen();

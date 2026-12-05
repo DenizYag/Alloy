@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
  * Verknüpfung (wie bei {@link Einstellung}); der StudiengangService löscht die Zeilen mit dem Profil.
  */
 @Entity
-@Table(name = "import_protokoll", indexes = @Index(name = "ix_import_protokoll_profil", columnList = "studiengang_id")) // P5: jede Seite liest nach Profil
+@Table(name = "import_protokoll", indexes = @Index(name = "ix_import_protokoll_profil", columnList = "studiengang_id")) // Jede Seite liest nach Profil
 public class ImportProtokoll {
 
     public static final int ART_MAX = 50;
@@ -37,7 +37,7 @@ public class ImportProtokoll {
     @Column(name = "text", length = TEXT_MAX)
     private String text;
 
-    /** Nur bei Kontoauszügen: Konto und erster/letzter Buchungstag des Auszugs (nullable, kam in Runde 5 dazu). */
+    /** Nur bei Kontoauszügen: Konto und erster/letzter Buchungstag des Auszugs. */
     @Column(name = "konto", length = 60)
     private String konto;
 

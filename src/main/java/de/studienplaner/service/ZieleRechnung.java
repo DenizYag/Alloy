@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Runde 15: die Regeln des Bereichs Ziele und Gewohnheiten (rein, ohne JavaFX und Spring; „heute“ als Parameter): wann eine Gewohnheit
+ * Die Regeln des Bereichs Ziele und Gewohnheiten (rein, ohne JavaFX und Spring; „heute“ als Parameter): wann eine Gewohnheit
  * fällig ist, Serie und Rekord, die Heatmap der letzten {@value #WOCHEN} Wochen, der Fortschritt eines Ziels nach Art und der Leistungsverlauf.
  * <p>
  * Serie: Tage in Folge mit Haken, rückwärts ab heute; ein fälliger Tag ohne Haken beendet sie, freie Tage (nicht fällig) überspringt sie.

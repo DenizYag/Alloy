@@ -18,7 +18,7 @@ class ModulKuerzelTest {
     void einHauptwortGibtDieErstenDreiBuchstabenMitGrossemAnfang() {
         assertThat(ModulKuerzel.vorschlag("Physik")).isEqualTo("Phy-1");
         assertThat(ModulKuerzel.vorschlag("PHYSIK")).as("der Rest klein").isEqualTo("Phy-1");
-        assertThat(ModulKuerzel.vorschlag("Ki")).as("Nachbesserung 4: ein kurzer Name (höchstens 5 Zeichen) ist selbst das Kürzel").isEqualTo("Ki");
+        assertThat(ModulKuerzel.vorschlag("Ki")).as("Ein kurzer Name (höchstens 5 Zeichen) ist selbst das Kürzel").isEqualTo("Ki");
     }
 
     @Test

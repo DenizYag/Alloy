@@ -16,7 +16,7 @@ import java.util.Set;
 import java.util.function.Function;
 
 /**
- * Phase 2 (A2), Runde 15: die Erfolge als Sammelalbum (rein, ohne JavaFX und Spring). Jeder Erfolg hat eine Stufe (Bronze bis Diamant)
+ * Die Erfolge als Sammelalbum (rein, ohne JavaFX und Spring). Jeder Erfolg hat eine Stufe (Bronze bis Diamant)
  * und misst eine {@link Groesse} eines Bereichs; nur Erfolge sichtbarer Bereiche stehen in der Liste. Ein einmal erreichter Erfolg
  * (gemerkt mit Datum) bleibt erreicht; wiederholbare zählen mit, wie oft (Semester, Wochen, Monate).
  */
@@ -43,7 +43,7 @@ public final class Erfolge {
         EINSAETZE(Bereich.ARBEIT), ARBEIT_MINUTEN(Bereich.ARBEIT), ARBEIT_MONATE(Bereich.ARBEIT),
         BUCHUNGEN(Bereich.FINANZEN), BUDGET_MONATE(Bereich.FINANZEN), PLUS_MONATE(Bereich.FINANZEN),
         TRAININGSTAGE(Bereich.LIFESTYLE), LAUF_KM(Bereich.LIFESTYLE), GUTE_NAECHTE(Bereich.LIFESTYLE), WIEGEN(Bereich.LIFESTYLE),
-        // Runde 15: Gewohnheiten, Ziele, Reflexion, Erste Schritte
+        // Gewohnheiten, Ziele, Reflexion, Erste Schritte
         HAKEN_TAGE(Bereich.PERSOENLICH), GEWOHNHEIT_SERIE(Bereich.PERSOENLICH), ZIELE_ERREICHT(Bereich.PERSOENLICH),
         REFLEXION_TAGE(Bereich.PERSOENLICH), ERSTE_SCHRITTE(Bereich.PERSOENLICH);
 

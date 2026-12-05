@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * F5 (Block C2): Einlesen einer ICS-Datei in jeder Codierung. Gemessen zuerst mit der Stine-artigen Datei (CRLF, Umlaute in LOCATION und SUMMARY, 9 bis
+ * Einlesen einer ICS-Datei in jeder Codierung. Gemessen zuerst mit der Stine-artigen Datei (CRLF, Umlaute in LOCATION und SUMMARY, 9 bis
  * 10 KB): UTF-8 ohne BOM und mit BOM, Mehrbyte-Zeichen an jedem Offset um 4096, 8192 und 16384 wurden schon vorher gelesen; rot waren Windows-1252, UTF-16
  * und ein einzelnes ungültiges Byte. Nur echte Binärdateien und Dateien ohne BEGIN:VCALENDAR sind ein Fehler.
  */
@@ -107,7 +107,7 @@ class IcsCodierungTest {
     void leereDateiUndBinaerdateiSindFehlerMitVerstaendlichemGrund() throws IOException {
         assertThatThrownBy(() -> IcsDatei.einlesen(datei("leer.ics", new byte[0]))).isInstanceOf(ImportFehler.class).hasMessage(IcsText.LEER);
         byte[] binaer = {0x50, 0x4B, 0x03, 0x04, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x42, 0x45};
-        // Block C3: die Vorgabe nennt bei ZIP jetzt die Ursache (vorher die allgemeine Meldung BINAER)
+        // Die Vorgabe nennt bei ZIP jetzt die Ursache (vorher die allgemeine Meldung BINAER)
         assertThatThrownBy(() -> IcsDatei.einlesen(datei("zip.ics", binaer))).isInstanceOf(ImportFehler.class).hasMessage(IcsText.ARCHIV_ZIP);
         assertThatThrownBy(() -> IcsDatei.einlesen(datei("text.ics", "Hallo Welt".getBytes(StandardCharsets.UTF_8))))
                 .isInstanceOf(ImportFehler.class).hasMessage(IcsText.KEIN_KALENDER);
@@ -122,7 +122,7 @@ class IcsCodierungTest {
         assertThat(IcsCodierung.dekodieren("a\0b".getBytes(StandardCharsets.UTF_8)).art()).isEqualTo(IcsCodierung.Art.BINAER);
     }
 
-    // ---------- Block C3: die echte Stine-Datei war UTF-16 LE ohne BOM (18182 Byte, 9091 NUL an ungeraden Stellen) ----------
+    // die echte Stine-Datei war UTF-16 LE ohne BOM (18182 Byte, 9091 NUL an ungeraden Stellen) ----------
 
     private record Fassung(String name, byte[] bytes, IcsCodierung.Art art) {
     }

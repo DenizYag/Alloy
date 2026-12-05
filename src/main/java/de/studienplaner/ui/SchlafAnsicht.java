@@ -39,7 +39,7 @@ final class SchlafAnsicht extends BorderPane implements Verlassbar {
 
     private Ablagefeld appleFeld;
     /** Bezugsgröße der Schlafschuld: 8 Stunden je Nacht (ein üblicher Richtwert, keine Empfehlung). */
-    /** Runde 10: das Schlafziel steht in den Stammdaten (Körper); ohne Angabe 8 Stunden. */
+    /** Das Schlafziel steht in den Stammdaten (Körper); ohne Angabe 8 Stunden. */
     static final int SCHLAF_ZIEL_MIN = (int) (Stammdaten.Mehr.SCHLAF_STANDARD * 60);
     private final LebenService dienst;
     private final Long profilId;
@@ -101,7 +101,7 @@ final class SchlafAnsicht extends BorderPane implements Verlassbar {
                 if (e.getClickCount() == 2 && !r.isEmpty()) {
                     bearbeiten(r.getItem());
                 } else if (e.getClickCount() == 1 && !r.isEmpty() && !Formularbausteine.aufKnopf(e.getTarget())) {
-                    var zeile = r.getItem(); // Runde 13c (Master-Detail): ein einfacher Klick lädt, wenn schon ein Eintrag im Formular steht
+                    var zeile = r.getItem(); // (Master-Detail): ein einfacher Klick lädt, wenn schon ein Eintrag im Formular steht
                     if (FormularAuswahl.einzelklickLaden(bearbeitet, zeile.id(), hatAenderungen(), this::verlassenErlaubt)) {
                         bearbeiten(zeile);
                     }

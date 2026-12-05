@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Runde 6: Wie viel könntest du nach Lage deiner Kontodaten im Monat zusätzlich tilgen, und was bringt das (rein, ohne JavaFX und Spring)?
+ * Wie viel könntest du nach Lage deiner Kontodaten im Monat zusätzlich tilgen, und was bringt das (rein, ohne JavaFX und Spring)?
  * <ol>
  *   <li>Grundlage ist der Schnitt der letzten bis zu drei vollen Monate mit Buchungen ({@link FinanzMuster#schnitt}): Einnahmen minus Ausgaben.
  *   Die jetzigen Kreditraten stecken darin schon (sie gehen vom Konto ab).</li>
@@ -55,7 +55,7 @@ public final class KreditEmpfehlung {
     }
 
     /**
-     * Der Satz für die rechte Spalte: Antwort zuerst, kurz (Runde 7: die Zahlen des Rechenwegs nur im Tooltip). {@code kredit} ist der Name,
+     * Der Satz für die rechte Spalte: Antwort zuerst, kurz (die Zahlen des Rechenwegs nur im Tooltip). {@code kredit} ist der Name,
      * wenn oben ein einzelner Kredit gewählt ist (dann steht er vorn), sonst null.
      */
     public static String satz(Ergebnis e, java.time.LocalDate heute, String kredit) {

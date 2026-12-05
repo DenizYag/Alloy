@@ -9,7 +9,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 13b: Welche offenen Posten bezahlt ein Eingang? (reine Logik, erfundene Beträge) */
+/** Welche offenen Posten bezahlt ein Eingang? (reine Logik, erfundene Beträge) */
 class LohnTeilsummeTest {
 
     private static List<LohnTeilsumme.Posten> posten(String... betraege) {

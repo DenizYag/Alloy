@@ -62,7 +62,7 @@ final class HakenSpalte<S> {
         spalte.setPrefWidth(BREITE);
         spalte.setMaxWidth(BREITE);
         // Der Kopftext ist der Schalter: alle wählbaren Zeilen an, oder alle aus, wenn schon alle an sind (Enter und Leertaste bei Fokus).
-        // Runde 8: ohne alleSetzen (null) schaltet der Kopf nichts (Finanzen „Fix“: ein Klick machte sonst alle Buchungen zu Fixkosten).
+        // Ohne alleSetzen (null) schaltet der Kopf nichts (Finanzen „Fix“: ein Klick machte sonst alle Buchungen zu Fixkosten).
         kopf = HilfeLink.aktion(kopfText, () -> {
             if (alleSetzen != null) {
                 alleSetzen.accept(!(wahlbar().allMatch(angehakt) && wahlbar().findAny().isPresent()));

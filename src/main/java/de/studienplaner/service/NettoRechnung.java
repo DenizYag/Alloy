@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Runde 9: Netto aus Brutto, eine Schätzung (rein, ohne JavaFX und Spring). Sätze und Grenzen nur aus {@link SteuerWerte}; die Person aus
+ * Netto aus Brutto, eine Schätzung (rein, ohne JavaFX und Spring). Sätze und Grenzen nur aus {@link SteuerWerte}; die Person aus
  * {@link Stammdaten}. Lieber einfach und ehrlich als falsch genau:
  * <ul>
  *   <li>Minijob: Brutto = Netto, außer dem Rentenbeitrag (18,6 % minus 15 % des Arbeitgebers = 3,6 %), wenn keine Befreiung vorliegt.
@@ -38,8 +38,8 @@ public final class NettoRechnung {
     }
 
     /**
-     * Runde 10: die EINE Regel für „Minijob“ (Netto und Steuern): als Minijob angegeben oder im Monat höchstens die Minijob-Grenze
-     * (auch als Werkstudent oder in Teilzeit). Das Monatsbrutto ist das Jahresbrutto ÷ die Monate mit Beschäftigung (P1; unbekannt: 12).
+     * Die EINE Regel für „Minijob“ (Netto und Steuern): als Minijob angegeben oder im Monat höchstens die Minijob-Grenze
+     * (auch als Werkstudent oder in Teilzeit). Das Monatsbrutto ist das Jahresbrutto ÷ die Monate mit Beschäftigung (unbekannt: 12).
      */
     public static boolean istMinijob(Stammdaten s, double bruttoJahr, int monate, int jahr) {
         double monat = monatsBrutto(bruttoJahr, monate);
@@ -61,7 +61,7 @@ public final class NettoRechnung {
         return jahr(bruttoJahr, 12, s, jahr, heute);
     }
 
-    /** P1: Netto für ein Jahresbrutto, gleichmäßig verteilt auf die Monate mit Beschäftigung (Beiträge nur in diesen Monaten). */
+    /** Netto für ein Jahresbrutto, gleichmäßig verteilt auf die Monate mit Beschäftigung (Beiträge nur in diesen Monaten). */
     public static Netto jahr(double bruttoJahr, int monate, Stammdaten s, int jahr, LocalDate heute) {
         SteuerWerte.Werte w = SteuerWerte.fuer(jahr);
         SteuerWerte.Sozial so = SteuerWerte.sozial(jahr);
@@ -92,7 +92,7 @@ public final class NettoRechnung {
             return ergebnis(jahr, bruttoJahr, rv * zahl, 0, 0, 0, 0, 0, 0, false, h);
         }
         if (art == Stammdaten.Beschaeftigung.WERKSTUDENT) {
-            // Runde 10: auch für Werkstudenten gilt in der Rente der Übergangsbereich (kleinere Bemessung bis 2.000 €)
+            // Auch für Werkstudenten gilt in der Rente der Übergangsbereich (kleinere Bemessung bis 2.000 €)
             double basis = monat <= UEBERGANG_ENDE ? UEBERGANG_ENDE / (UEBERGANG_ENDE - g) * (monat - g) : monat;
             rv = Math.min(basis, so.bbgRv()) * so.rv() / 200;
         } else {
@@ -113,7 +113,7 @@ public final class NettoRechnung {
             } else {
                 double zusatz = s.zusatzbeitrag() == null ? so.zusatz() : s.zusatzbeitrag();
                 kv = basisKv * (so.kv() + zusatz) / 200;
-                // Runde 10: in Sachsen trägt der Arbeitnehmer 0,5 Prozentpunkte mehr (SteuerWerte.PV_SACHSEN_ZUSATZ)
+                // In Sachsen trägt der Arbeitnehmer 0,5 Prozentpunkte mehr (SteuerWerte.PV_SACHSEN_ZUSATZ)
                 double sachsen = s.bundesland() == Stammdaten.Bundesland.SACHSEN ? so.pvSachsenZusatz() : 0;
                 pv = basisKv * (so.pv() / 2 + sachsen + (kinderlos ? so.pvKinderlos() : 0)) / 100;
             }

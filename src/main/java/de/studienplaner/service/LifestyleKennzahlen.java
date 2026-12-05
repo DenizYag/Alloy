@@ -53,7 +53,7 @@ public final class LifestyleKennzahlen {
         }
     }
 
-    /** Runde 8: Wohin soll das Gewicht gehen, wenn kein Zielgewicht eingetragen ist? */
+    /** Wohin soll das Gewicht gehen, wenn kein Zielgewicht eingetragen ist? */
     public enum Richtung {
         ABNEHMEN(Sprache.t("Abnehmen", "Lose weight")), HALTEN(Sprache.t("Halten", "Maintain")), ZUNEHMEN(Sprache.t("Zunehmen", "Gain weight"));
 
@@ -70,7 +70,7 @@ public final class LifestyleKennzahlen {
     }
 
     /**
-     * Runde 8: Was für den Nutzer gut ist (Zahnrad „Auf einen Blick“): Schlaf von bis (Stunden), Schritte am Tag, Richtung des Gewichts,
+     * Was für den Nutzer gut ist (Zahnrad „Auf einen Blick“): Schlaf von bis (Stunden), Schritte am Tag, Richtung des Gewichts,
      * Trainingstage je Woche, Sparquote in Prozent. Gespeichert als Text unter DATEN_ (bleibt beim Zurücksetzen).
      */
     public record Grenzen(double schlafAb, double schlafBis, int schritteZiel, Richtung gewicht, int trainingstage, int sparquote) {
@@ -211,7 +211,7 @@ public final class LifestyleKennzahlen {
         }
         double vorher = g.get(g.size() - 2).kg();
         double diff = LebenRechnung.runden(jetzt - vorher, 1);
-        // ohne Zielgewicht entscheidet die Richtung aus dem Zahnrad (Runde 8)
+        // ohne Zielgewicht entscheidet die Richtung aus dem Zahnrad
         Tendenz t = e.zielKg() != null ? naeher(Math.abs(jetzt - e.zielKg()), Math.abs(vorher - e.zielKg()))
                 : switch (e.grenzen().gewicht()) {
                     case ABNEHMEN -> tendenz(diff, false);
@@ -370,7 +370,7 @@ public final class LifestyleKennzahlen {
         }
         energiebilanz(e).ifPresent(t -> h.add(new Hinweis(t.contains("im Ziel") || t.contains("on target") ? Art.GUT : Art.INFO, T_ERNAEHRUNG, t, Navigationsziel.ERNAEHRUNG)));
         Grenzen g = e.grenzen();
-        // Runde 8: ein Muster für alle Sätze: „Ø Wert Einheit Zeitraum, im Ziel.“ oder „…, Ziel …“ (Grenzen aus dem Zahnrad)
+        // Ein Muster für alle Sätze: „Ø Wert Einheit Zeitraum, im Ziel.“ oder „…, Ziel …“ (Grenzen aus dem Zahnrad)
         LebenRechnung.schlafSchnitt(e.schlaf(), e.heute(), 7).ifPresent(m -> {
             String wert = Sprache.t("Ø " + LebenRechnung.stunden(m) + " je Nacht", "Ø " + LebenRechnung.stunden(m) + " per night");
             if (m < g.schlafAb() * 60) {
@@ -414,7 +414,7 @@ public final class LifestyleKennzahlen {
             h.add(new Hinweis(lauf.sekJeWoche() < 0 ? Art.GUT : lauf.sekJeWoche() > 0 ? Art.ACHTUNG : Art.INFO, Sprache.t("Laufen", "Running"), LaufRechnung.entwicklungKurz(lauf),
                     Navigationsziel.FITNESS));
         } else {
-            // Runde 8: auch ohne Vergleich steht Laufen in der Übersicht (keine leeren Plätze)
+            // Auch ohne Vergleich steht Laufen in der Übersicht (keine leeren Plätze)
             e.laeufe().stream().max(java.util.Comparator.comparing(LaufRechnung.Lauf::datum)).ifPresent(l -> h.add(new Hinweis(Art.INFO, Sprache.t("Laufen", "Running"),
                     Satz.ende(Sprache.t("Letzter Lauf " + LebenRechnung.zahl(l.km(), 1) + " km am " + TAG.format(l.datum()),
                             "Last run " + LebenRechnung.zahl(l.km(), 1) + " km on " + TAG.format(l.datum()))), Navigationsziel.FITNESS)));
@@ -526,7 +526,7 @@ public final class LifestyleKennzahlen {
         return Optional.of(Math.abs(abstand) < 150 ? imZiel(wert) : ziel(wert, e.kcalZiel() + " kcal"));
     }
 
-    /** Das eine Muster der Sätze (Runde 8): „Wert, im Ziel.“ */
+    /** Das eine Muster der Sätze: „Wert, im Ziel.“ */
     static String imZiel(String wert) {
         return wert + Sprache.t(", im Ziel.", ", on target.");
     }

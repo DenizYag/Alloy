@@ -5,7 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-/** Runde 9: Preisverlauf der Wishlist. */
+/** Preisverlauf der Wishlist. */
 public interface WunschPreisRepository extends JpaRepository<WunschPreis, Long>, ProfilDaten {
 
     List<WunschPreis> findByWunschId(Long wunschId);

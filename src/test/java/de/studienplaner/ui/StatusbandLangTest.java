@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 8: Eine lange Meldung (etwa die Start-Warnung mit Profil und Modulen) ist in der Blase ganz lesbar, nie abgeschnitten. */
+/** Eine lange Meldung (etwa die Start-Warnung mit Profil und Modulen) ist in der Blase ganz lesbar, nie abgeschnitten. */
 @Tag("ui")
 class StatusbandLangTest {
 

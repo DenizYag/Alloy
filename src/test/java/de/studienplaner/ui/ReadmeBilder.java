@@ -49,7 +49,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Runde 17: erzeugt die animierten GIFs des README ({@code docs/media/*.gif}) aus dem Beispielprofil, Datenbank nur im @TempDir.
+ * Erzeugt die animierten GIFs des README ({@code docs/media/*.gif}) aus dem Beispielprofil, Datenbank nur im @TempDir.
  * Kein normaler Test (Name endet nicht auf Test): Aufruf siehe {@code docs/media/README.md}. Baut das echte Hauptfenster
  * ({@link StudienplanerFx#start}) auf, wechselt Seiten über {@link NavigationsSteuerung#geheZu} und nimmt die Szene per Snapshot auf.
  */

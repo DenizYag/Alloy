@@ -9,7 +9,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 15 (10, 11): Heatmap-Stufen und beste Lernzeiten. */
+/** Heatmap-Stufen und beste Lernzeiten. */
 class LernzeitauswertungTest {
 
     private static final LocalDate VON = LocalDate.of(2026, 10, 1); // ein Donnerstag

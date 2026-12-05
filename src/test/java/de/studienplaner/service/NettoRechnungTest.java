@@ -7,7 +7,7 @@ import java.time.LocalDate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
-/** Runde 9: Mindestlohn und Minijob-Grenze je Jahr, Netto-Schätzung je Beschäftigung (erfundene Personen und Beträge). */
+/** Mindestlohn und Minijob-Grenze je Jahr, Netto-Schätzung je Beschäftigung (erfundene Personen und Beträge). */
 class NettoRechnungTest {
 
     private static final LocalDate HEUTE = LocalDate.of(2026, 11, 21);
@@ -47,7 +47,7 @@ class NettoRechnungTest {
     @Test
     void werkstudentNurRenteUndLohnsteuer() {
         NettoRechnung.Netto n = NettoRechnung.jahr(14_400, person(Stammdaten.Beschaeftigung.WERKSTUDENT, 1), 2026, HEUTE);
-        // Runde 10 (Anforderung geändert, fachliche Korrektur): auch Werkstudenten haben in der Rente den Übergangsbereich bis 2.000 €
+        // (Anforderung geändert, fachliche Korrektur): auch Werkstudenten haben in der Rente den Übergangsbereich bis 2.000 €
         double rv = 2000.0 / (2000 - 603) * (1200 - 603) * 0.093 * 12;
         assertThat(n.rv()).isCloseTo(rv, within(0.05));
         assertThat(n.kv() + n.pv() + n.av()).isZero();
@@ -83,7 +83,7 @@ class NettoRechnungTest {
         return new SteuerRechnung.Zuordnung(b, SteuerRechnung.vorschlag(text).orElseThrow(), false);
     }
 
-    /** G1: Handy und Internet 20 % (höchstens 240 € im Jahr); Bus und Bahn nur, soweit sie die Entfernungspauschale übersteigen. */
+    /** Handy und Internet 20 % (höchstens 240 € im Jahr); Bus und Bahn nur, soweit sie die Entfernungspauschale übersteigen. */
     @Test
     void neuePostenRechnenNachIhrerRegel() {
         Stammdaten s = new Stammdaten(LocalDate.of(1996, 5, 1), Stammdaten.Familienstand.LEDIG, 0, Stammdaten.Bundesland.HAMBURG, false, 1,

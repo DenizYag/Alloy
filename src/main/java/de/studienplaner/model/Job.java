@@ -65,7 +65,7 @@ public class Job {
     @Column(precision = 10, scale = 2)
     private BigDecimal monatsgehalt;
 
-    // Nur bei GEHALT: true = Monatsbetrag aus den Ist-Stunden des Monats (Runde 12); null = festes Monatsgehalt. Bleibt
+    // Nur bei GEHALT: true = Monatsbetrag aus den Ist-Stunden des Monats; null = festes Monatsgehalt. Bleibt
     // für diesen Wert erhalten, damit bestehende Profile unverändert sind.
     @Column(name = "gehalt_nach_stunden")
     private Boolean gehaltNachStunden;

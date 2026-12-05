@@ -9,7 +9,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runde 9 (A3): Im Vermögensaufbau liegen die Punkte wie bei den Krediten auf den Strichen der x-Achse, dazu Start und Ende. */
+/** Im Vermögensaufbau liegen die Punkte wie bei den Krediten auf den Strichen der x-Achse, dazu Start und Ende. */
 class VermoegenPunkteTest {
 
     @Test

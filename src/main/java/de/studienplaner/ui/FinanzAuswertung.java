@@ -30,13 +30,13 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Reiter „Auswertung“ (Lifestyle › Finanzen), seit Runde 6 in fünf Blöcken, Antwort zuerst: Kacheln (Bilanz, Schnitt, Prognose), das Diagramm der
+ * Reiter „Auswertung“ (Lifestyle › Finanzen), inzwischen in fünf Blöcken, Antwort zuerst: Kacheln (Bilanz, Schnitt, Prognose), das Diagramm der
  * Bilanz über Monate mit Prognose, rechts die wiederkehrenden Zahlungen (Empfänger | Rhythmus | Betrag Ø) und die größten Ausgaben. Erkannt wird
  * nach Empfänger und Verwendungszweck ({@link FinanzMuster}); die Seite rechnet nichts selbst.
  */
 final class FinanzAuswertung extends BorderPane {
 
-    /** Runde 10 (2.1): Bündel-Zeilen hellen beim Hovern auf (Token -buendel-hover). */
+    /** Bündel-Zeilen hellen beim Hovern auf (Token -buendel-hover). */
     private static final javafx.css.PseudoClass BUENDEL_ZEILE = javafx.css.PseudoClass.getPseudoClass("buendel");
 
     static final int MONATE = 12;
@@ -50,9 +50,9 @@ final class FinanzAuswertung extends BorderPane {
     private final LebenService dienst;
     private final Long profilId;
     private final TableView<FinanzMuster.Wiederkehrend> wiederkehrend = new TableView<>();
-    /** Runde 8: Zeitraum der ganzen Seite: letzte 3/6/12 Monate, ein Jahr oder ein Monat (nur mit Buchungen); alle Werte folgen ihm. */
+    /** Zeitraum der ganzen Seite: letzte 3/6/12 Monate, ein Jahr oder ein Monat (nur mit Buchungen); alle Werte folgen ihm. */
     private final ComboBox<String> zeitraum = new ComboBox<>();
-    /** Zeilen der Tabelle, die Bündel sind, mit ihrem Inhalt (Runde 8: Blase beim Hovern statt Fenster beim Klick). */
+    /** Zeilen der Tabelle, die Bündel sind, mit ihrem Inhalt (Blase beim Hovern statt Fenster beim Klick). */
     private final Map<FinanzMuster.Wiederkehrend, de.studienplaner.service.FinanzFix.Buendel> buendel = new java.util.HashMap<>();
     private final Map<FinanzMuster.Wiederkehrend, String> buendelHover = new java.util.HashMap<>();
     private String zeitraumText = LETZTE_12;
@@ -77,7 +77,7 @@ final class FinanzAuswertung extends BorderPane {
             }
         });
         neuLaden();
-        // Runde 13b: beim ersten Zeigen im Fenster die zugeordneten Lohneingänge abgleichen (Gehalt still, Lohn mit Dialog nacheinander)
+        // Beim ersten Zeigen im Fenster die zugeordneten Lohneingänge abgleichen (Gehalt still, Lohn mit Dialog nacheinander)
         sceneProperty().addListener((o, alt, neu) -> {
             if (neu != null && neu.getWindow() != null && !lohnGefragt
                     && de.studienplaner.service.AppBereiche.sichtbar(de.studienplaner.service.Navigationsziel.ARBEIT_EINSAETZE)) {
@@ -113,16 +113,16 @@ final class FinanzAuswertung extends BorderPane {
         zeitraum.getItems().setAll(texte);
         zeitraum.setValue(texte.contains(vorher) ? vorher : texte.contains(LETZTE_12) ? LETZTE_12 : texte.get(0));
         laedt = false;
-        // Runde 8: EIN Zeitraum für alles (Kacheln, Diagramm, Tabelle, größte Ausgaben)
+        // EIN Zeitraum für alles (Kacheln, Diagramm, Tabelle, größte Ausgaben)
         de.studienplaner.service.Zeitraeume.Zeitraum z = wahl.get(texte.indexOf(zeitraum.getValue()));
         zeitraumText = z.text();
-        FinanzMuster.Ausschnitt a = FinanzMuster.ausschnitt(alle, z, stand); // P6: die Rechnung steht im Dienst
+        FinanzMuster.Ausschnitt a = FinanzMuster.ausschnitt(alle, z, stand); // Die Rechnung steht im Dienst
         LocalDate ende = a.ende();
         boolean aktuell = a.aktuell();
         FinanzMuster.Bilanz bilanz = FinanzMuster.bilanz(alle, a.bis(), a.monate(), aktuell ? PROGNOSE : 0);
         List<LebenRechnung.Buchung> drin = a.drin();
         List<LebenRechnung.Buchung> bisEnde = a.bisEnde();
-        // Runde 7: oben die Bündel aus dem Fenster „Fixkosten“ („Katzenfutter (2)“), dann die erkannten Zahlungen
+        // Oben die Bündel aus dem Fenster „Fixkosten“ („Katzenfutter (2)“), dann die erkannten Zahlungen
         buendel.clear();
         buendelHover.clear();
         List<FinanzMuster.Wiederkehrend> fix = new ArrayList<>();
@@ -159,7 +159,7 @@ final class FinanzAuswertung extends BorderPane {
         }
         if (aktuell && !bilanz.prognose().isEmpty()) {
             FinanzMuster.Bilanzpunkt ende = bilanz.prognose().get(bilanz.prognose().size() - 1);
-            // Runde 7: wie genau sie bisher war (nachgerechnet), kurz in der Zeile; der Rechenweg im Tooltip
+            // Wie genau sie bisher war (nachgerechnet), kurz in der Zeile; der Rechenweg im Tooltip
             java.util.Optional<FinanzMuster.Genauigkeit> genau = FinanzMuster.genauigkeit(dienst.buchungen(profilId), YearMonth.from(stand), 6);
             VBox prognose = LebenBausteine.kachel(Sprache.t("Prognose", "Forecast"), LebenRechnung.euro(ende.summe(), true), Sprache.t("im ", "in ") + MONAT_KURZ.format(ende.monat())
                     + genau.map(g -> Sprache.t(" · meist ± ", " · usually ± ") + LebenRechnung.euro(g.abweichung(), false) + Sprache.t("/Monat", "/month")).orElse(""), null, klasse(ende.summe()));
@@ -239,12 +239,12 @@ final class FinanzAuswertung extends BorderPane {
         Formularbausteine.rechts(betrag);
         rhythmus.setPrefWidth(110);
         betrag.setPrefWidth(110);
-        // Runde 9: der Name (mit Bündel-Marke) bekommt den freien Platz, damit er nie abgeschnitten wird
+        // Der Name (mit Bündel-Marke) bekommt den freien Platz, damit er nie abgeschnitten wird
         name.setPrefWidth(260);
         wiederkehrend.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         wiederkehrend.setPlaceholder(Formularbausteine.grauerText(Sprache.t("Noch nichts erkannt. Monatlich ab drei Zahlungen, seltener ab zwei.",
                 "Nothing detected yet. Monthly from three payments, less often from two.")));
-        // Runde 9: ein Bündel zeigt Zeichen, Name und Marke „Bündel · 2 Posten“; das Hovern über die Zeile zeigt, was drin steckt (kein Fenster)
+        // Ein Bündel zeigt Zeichen, Name und Marke „Bündel · 2 Posten“; das Hovern über die Zeile zeigt, was drin steckt (kein Fenster)
         name.setCellFactory(s -> new javafx.scene.control.TableCell<>() {
             @Override
             protected void updateItem(String text, boolean leer) {
@@ -276,7 +276,7 @@ final class FinanzAuswertung extends BorderPane {
                 : "Zusammen im Monat: +" + LebenRechnung.euro(FinanzMuster.jeMonat(fix, true),
                 false) + " rein, −" + LebenRechnung.euro(FinanzMuster.jeMonat(fix, false), false) + " raus.");
         zusammen.setWrapText(true);
-        // 5. wohin im Zeitraum das meiste Geld ging (Namen wie „Wer“ in der Liste); Runde 8: umbenennen ✎ und entfernen ✕ direkt hier
+        // 5. wohin im Zeitraum das meiste Geld ging (Namen wie „Wer“ in der Liste); umbenennen ✎ und entfernen ✕ direkt hier
         VBox liste = new VBox(4);
         Map<String, String> namen = dienst.ausgabenNamen(profilId);
         for (FinanzMuster.Empfaenger e : groesste) {
@@ -301,7 +301,7 @@ final class FinanzAuswertung extends BorderPane {
         HBox.setHgrow(kopfZeile.getChildren().get(0), Priority.ALWAYS);
         kopfZeile.setAlignment(Pos.BOTTOM_LEFT);
         VBox box = new VBox(8, kopfZeile, wiederkehrend, zusammen);
-        box.getChildren().addAll(vertraege()); // Runde 15 (12)
+        box.getChildren().addAll(vertraege());
         box.getChildren().addAll(Formularbausteine.abschnittskopf(Sprache.t("Größte Ausgaben (", "Largest expenses (") + zeitraumText + ")"), liste);
         box.setPrefWidth(400);
         box.setMinWidth(400);
@@ -309,7 +309,7 @@ final class FinanzAuswertung extends BorderPane {
     }
 
     /**
-     * Runde 15 (12): die Verträge (monatliche Buchungen mit Laufzeit, im Formular unter Einnahmen und Ausgaben markiert): Name, „kündbar bis
+     * Die Verträge (monatliche Buchungen mit Laufzeit, im Formular unter Einnahmen und Ausgaben markiert): Name, „kündbar bis
      * TT.MM.“ und ⚠, wenn die Frist in höchstens 30 Tagen endet. Ohne Verträge nichts.
      */
     List<Node> vertraege() {
@@ -338,7 +338,7 @@ final class FinanzAuswertung extends BorderPane {
     }
 
     /**
-     * Eine Zeile der größten Ausgaben: Name, Betrag und ✕ (entfernen, der nächstgrößte rückt nach). Runde 9 (D4): ein Klick auf den Namen
+     * Eine Zeile der größten Ausgaben: Name, Betrag und ✕ (entfernen, der nächstgrößte rückt nach). Ein Klick auf den Namen
      * benennt um ({@link UmbenennEtikett}: Enter oder Klick woanders speichert, Esc bricht ab, leer = ursprünglicher Name). Beides bleibt gespeichert.
      */
     private HBox ausgabeZeile(FinanzMuster.Empfaenger e, String neuerName) {

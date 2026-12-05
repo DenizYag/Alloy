@@ -20,7 +20,7 @@ import java.util.Locale;
 import java.util.function.Predicate;
 
 /**
- * Runde 15: die Erfolge als Sammelalbum auf der Profilseite. Oben der Filter (Alle, Erreicht, Offen) und die Zahl der erreichten, darunter
+ * Die Erfolge als Sammelalbum auf der Profilseite. Oben der Filter (Alle, Erreicht, Offen) und die Zahl der erreichten, darunter
  * je Seite ein Raster aus 4 × 2 gleich großen Karten, unten ‹ Seite x von y ›. Jede Karte zeigt einen Pokal in der Farbe der Stufe (offen:
  * grau), darin die Zahl, wie oft der Erfolg erreicht ist (einmalige: ✓), dazu Titel, Stufe und Datum oder was noch fehlt.
  */

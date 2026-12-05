@@ -16,7 +16,7 @@ import java.time.LocalDate;
  * Nur lokal, nie in Logs. Die Profil-Nummer ist keine Verknüpfung; die Zeilen gehen mit dem Profil ({@code ProfilDaten}).
  */
 @Entity
-@Table(name = "essen_eintrag", indexes = @Index(name = "ix_essen_eintrag_profil", columnList = "studiengang_id")) // P5: jede Seite liest nach Profil
+@Table(name = "essen_eintrag", indexes = @Index(name = "ix_essen_eintrag_profil", columnList = "studiengang_id")) // Jede Seite liest nach Profil
 public class EssenEintrag {
 
     @Id

@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Erfundene ICS-Dateien in der STRUKTUR der echten Exporte (Block C2, Fakten vom Nutzer geprüft); alle Titel, Orte, Namen und UIDs sind erfunden.
+ * Erfundene ICS-Dateien in der STRUKTUR der echten Exporte; alle Titel, Orte, Namen und UIDs sind erfunden.
  * <ul>
  *   <li>Stine (CampusNet): PRODID Datenlotsen, CRLF, Leerzeilen zwischen den Blöcken, VTIMEZONE "CampusNetZeit" mit STANDARD/DAYLIGHT (DTSTART 1601,
  *       RRULE der Zeitzone), Einzeltermine mit eigener UID aus Ziffern, SEQUENCE, DTSTAMP, leeres CATEGORIES, keine RRULE an Terminen.</li>
@@ -51,7 +51,7 @@ final class IcsBeispiele {
     }
 
     /**
-     * Die Serien der Stine-Datei November 2026 (P2 a): 33 Termine, davon 16 vor dem 14.11. Ab heute entstehen 9 Zeilen mit 2, 3, 2, 2, 2, 2, 1, 2, 1 Terminen
+     * Die Serien der Stine-Datei November 2026 (a): 33 Termine, davon 16 vor dem 14.11. Ab heute entstehen 9 Zeilen mit 2, 3, 2, 2, 2, 2, 1, 2, 1 Terminen
      * (sortiert nach erstem Tag und Uhrzeit). Die Titel folgen den Mustern der echten Datei.
      */
     static final List<Serie> NOVEMBER = List.of(
@@ -77,7 +77,7 @@ final class IcsBeispiele {
         return stineDatei(termine);
     }
 
-    /** P2 (a): die Stine-artige Datei November 2026 (33 Einzeltermine, 9 bis 10 KB). */
+    /** Die Stine-artige Datei November 2026 (33 Einzeltermine, 9 bis 10 KB). */
     static String stineNovember() {
         return stine(2026, 11, NOVEMBER, 487707455860100L);
     }
@@ -103,7 +103,7 @@ final class IcsBeispiele {
     }
 
     /**
-     * P2 (c): 11 Fristen im November 2026, 5 davon vor dem 14.11.; jede künftige Frist ist eine eigene Zeile (6). 22:59Z im Winter = 23:59 Berlin,
+     * 11 Fristen im November 2026, 5 davon vor dem 14.11.; jede künftige Frist ist eine eigene Zeile (6). 22:59Z im Winter = 23:59 Berlin,
      * 19:00Z = 20:00 Berlin. Kurse: Kurscode "ABC2627" und Text "SE1 WS 26/27".
      */
     static String moodleNovember() {

@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
 public final class KontoauszugLeser {
 
     /**
-     * Eine Buchung: Betrag mit Vorzeichen (negativ = Ausgabe), Text = Name und Verwendungszweck. Runde 9: {@code ibanTeil} = erste und letzte 4
+     * Eine Buchung: Betrag mit Vorzeichen (negativ = Ausgabe), Text = Name und Verwendungszweck. {@code ibanTeil} = erste und letzte 4
      * Zeichen der IBAN der Gegenseite ({@link Umbuchungen#teil}), nur zum Vergleich beim Import, nie gespeichert; null = keine.
      */
     public record Buchung(LocalDate datum, BigDecimal betrag, String text, String ibanTeil) {
@@ -34,7 +34,7 @@ public final class KontoauszugLeser {
     }
 
     /**
-     * Runde 12 (R10-8): {@code eigenerIbanTeil} = die 8 Zeichen der IBAN des eigenen Kontos aus dem Vorspann (vor den Buchungen); null = keine.
+     * {@code eigenerIbanTeil} = die 8 Zeichen der IBAN des eigenen Kontos aus dem Vorspann (vor den Buchungen); null = keine.
      */
     public record Ergebnis(List<Buchung> buchungen, int uebersprungen, String eigenerIbanTeil) {
         public Ergebnis(List<Buchung> buchungen, int uebersprungen) {
@@ -50,14 +50,14 @@ public final class KontoauszugLeser {
     private static final List<String> ZWECK = List.of("verwendungszweck", "buchungstext", "beschreibung", "vorgang", "description", "reference");
     private static final List<String> NAME = List.of("beguenstigter/zahlungspflichtiger", "begünstigter/zahlungspflichtiger", "name zahlungsbeteiligter",
             "zahlungsempfänger", "empfänger", "auftraggeber", "name", "payee", "gegenkonto name", "auftraggeber / begünstigter");
-    // Runde 9: die IBAN der Gegenseite (nur verglichen, nie gespeichert)
+    // Die IBAN der Gegenseite (nur verglichen, nie gespeichert)
     private static final List<String> IBAN = List.of("iban", "kontonummer/iban", "iban zahlungsbeteiligter", "iban auftraggeber/empfänger",
             "gegenkonto iban", "gegenkonto");
     private static final Pattern ZAHL = Pattern.compile("^[+-]?[0-9.,' ]+$");
 
     /** Wörter im Text → Kategorie, in dieser Reihenfolge (die erste passende gewinnt: „Nettolohn“ ist Job, nicht der Supermarkt). */
     public static final List<Map.Entry<String, String>> REGELN = List.of(
-            // Runde 9: zuerst Sparen und Umbuchung (zählen nirgends mit), sonst landet „Sparplan … Gehalt“ bei Job
+            // Zuerst Sparen und Umbuchung (zählen nirgends mit), sonst landet „Sparplan … Gehalt“ bei Job
             Map.entry("sparplan", FinanzKategorien.SPAREN), Map.entry("wertpapier", FinanzKategorien.SPAREN), Map.entry("depot", FinanzKategorien.SPAREN),
             Map.entry("umbuchung", FinanzKategorien.UMBUCHUNG), Map.entry("übertrag", FinanzKategorien.UMBUCHUNG),
             Map.entry("gehalt", "Job"), Map.entry("lohn", "Job"), Map.entry("miete", "Miete"), Map.entry("wohnung", "Miete"),

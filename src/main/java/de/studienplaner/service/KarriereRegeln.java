@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Runde 15 (Karriere): die Regeln der Bewerbungen (rein, ohne JavaFX und Spring, „heute“ als Parameter): Statistik im Seitenkopf,
+ * Die Regeln der Bewerbungen (rein, ohne JavaFX und Spring, „heute“ als Parameter): Statistik im Seitenkopf,
  * nächster Status, dringende Frist für den nächsten Schritt und die Termine, die der Kalender aus den Bewerbungen ableitet.
  */
 public final class KarriereRegeln {

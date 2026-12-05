@@ -14,7 +14,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Der Semester-Planer (Block F): Module und Übungsgruppen für ein Semester. Pläne sind Entwürfe (Art SEMESTERPLAN); ein Plan je Semester kann aktiv
+ * Der Semester-Planer: Module und Übungsgruppen für ein Semester. Pläne sind Entwürfe (Art SEMESTERPLAN); ein Plan je Semester kann aktiv
  * sein. Aktivieren trägt die Termine der gewählten Gruppen und Vorlesungen als Serien in den Kalender ein und legt auf Wunsch je Modul einen
  * geplanten Prüfungsversuch an (über {@link ModulService#einplanen}, also mit allen Regeln für Versuche). Deaktivieren entfernt nur die Serien.
  * Rechnen tun {@link SemesterplanVerteiler} und {@link SemesterplanBewertung}.
@@ -113,7 +113,7 @@ public class SemesterplanService {
             if (t.start() == null || t.ende() == null || !t.ende().isAfter(t.start())) {
                 continue;
             }
-            // P7: eine Nachtschicht belegt den Starttag bis 24:00 und den Folgetag ab 0:00
+            // Eine Nachtschicht belegt den Starttag bis 24:00 und den Folgetag ab 0:00
             for (ArbeitRechnung.Tagesstueck s : ArbeitRechnung.tagesstuecke(t.start(), t.ende())) {
                 liste.add(new Lehrzeit(s.tag().getDayOfWeek(), s.von(), s.bis(), s.tag(), s.tag(), 1));
             }
@@ -124,7 +124,7 @@ public class SemesterplanService {
     // ---------- Schritt 3
 
     public SemesterplanVerteiler.Ergebnis planen(Long profilId, SemesterplanDaten d, long startwert, Set<String> vermeiden) {
-        SemesterplanVerteiler.Zeitraum z = zeitraum(profilId, d.semester); // P5: einmal je Aufruf
+        SemesterplanVerteiler.Zeitraum z = zeitraum(profilId, d.semester); // Einmal je Aufruf
         return SemesterplanVerteiler.planen(kandidaten(profilId, d.semester), d, jobZeiten(profilId, z), z, startwert, vermeiden);
     }
 
@@ -297,7 +297,7 @@ public class SemesterplanService {
         int versuche = 0;
         int nicht = 0;
         List<Long> gewaehlt = new ArrayList<>();
-        List<ModulZeile> alleModule = null; // P5: erst bei Bedarf und dann einmal für alle Module geladen
+        List<ModulZeile> alleModule = null; // Erst bei Bedarf und dann einmal für alle Module geladen
         for (ModulPlan mp : d.module) {
             if (!mp.gewaehlt) {
                 continue;

@@ -15,13 +15,13 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Runde 6, Bug 2: „Zuletzt importiert“ muss einen Neustart überstehen. Wie in der App: Datei-Datenbank (hier in @TempDir), Beispielprofil,
+ * Bug 2: „Zuletzt importiert“ muss einen Neustart überstehen. Wie in der App: Datei-Datenbank (hier in @TempDir), Beispielprofil,
  * Importe, Spring schließen, neu starten (mit allen Reparaturen beim Start), dann lesen. Nur erfundene Werte.
  */
 class ImportProtokollNeustartTest {
 
     /**
-     * Startet Spring auf einer Datenbank NUR im @TempDir. Runde 7: Die URL muss ein Startargument sein; über {@code properties(...)} war sie
+     * Startet Spring auf einer Datenbank NUR im @TempDir. Die URL muss ein Startargument sein; über {@code properties(...)} war sie
      * nur ein Standardwert, application.properties gewann, und der Test lief auf der echten Datenbank. Deshalb prüft er die echte URL
      * der Verbindung, bevor er irgendetwas tut, und bricht sonst sofort ab.
      */

@@ -175,7 +175,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
                         () -> versucheOeffnen(z), materialOeffner == null ? null : () -> materialOeffner.accept(z),
                         planerOeffner == null ? null : () -> planerOeffner.accept(z), notenbedarf.apply(z.id()).orElse(null),
                         notizOeffner == null ? 0 : notizAnzahl.apply(z.id()), notizOeffner == null ? null : () -> notizOeffner.accept(z)));
-        steuerung.beiAuswahlBearbeiten(this::modulBearbeiten); // Runde 13c: Master-Detail
+        steuerung.beiAuswahlBearbeiten(this::modulBearbeiten); // Master-Detail
         formular = formularBauen();
         VBox.setVgrow(tabelle, Priority.ALWAYS);
         HBox.setHgrow(tabelle, Priority.ALWAYS);
@@ -184,7 +184,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
 
         setSpacing(10);
         setPadding(new Insets(15));
-        // Runde 13 (P4): Filter „Nur dieses Semester“ rechts im Kopf (wie in der Klausurübersicht); welche Module passen, sagt der Service.
+        // Filter „Nur dieses Semester“ rechts im Kopf (wie in der Klausurübersicht); welche Module passen, sagt der Service.
         nurDiesesSemester.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> tabelleAktualisieren());
         Tooltip.install(nurDiesesSemester, TooltipFabrik.geteilt(de.studienplaner.service.SemesterBoxText.FILTER_TIPP));
         javafx.scene.layout.Region abstand = new javafx.scene.layout.Region();
@@ -285,7 +285,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
 
     private java.util.function.Consumer<ModulZeile> planerOeffner;
 
-    /** Runde 15: „Notizen (n) ›“ im Modul-Panel; {@code anzahl} liefert n je Modul-Nummer, {@code oeffner} zeigt die Notizen dieses Moduls. */
+    /** „Notizen (n) ›“ im Modul-Panel; {@code anzahl} liefert n je Modul-Nummer, {@code oeffner} zeigt die Notizen dieses Moduls. */
     void notizenOeffnerSetzen(java.util.function.Function<Long, Integer> anzahl, java.util.function.Consumer<ModulZeile> oeffner) {
         this.notizAnzahl = anzahl;
         this.notizOeffner = oeffner;
@@ -295,7 +295,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     private java.util.function.Function<Long, Integer> notizAnzahl = id -> 0;
     private java.util.function.Consumer<ModulZeile> notizOeffner;
 
-    /** Runde 14 (B8): Notenbedarf je Modul aus der Prognose (Modul-Nummer → Satz); ohne Setter keiner. */
+    /** Notenbedarf je Modul aus der Prognose (Modul-Nummer → Satz); ohne Setter keiner. */
     private java.util.function.Function<Long, java.util.Optional<String>> notenbedarf = id -> java.util.Optional.empty();
 
     void notenbedarfSetzen(java.util.function.Function<Long, java.util.Optional<String>> quelle) {
@@ -347,7 +347,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     private void tabelleAktualisieren() {
         kuerzelNamen = modulService.anzeigeNamen(studiengang.getId()); // vor dem Laden: die Zellen lesen es beim Zeichnen
         List<ModulZeile> alle = modulService.modulListe(studiengang.getId());
-        // Runde 13 (P4): gefiltert nur, wenn der Schalter an ist; „Alle Semester“ in der Spalte Semester rechnet weiter mit allen Modulen
+        // Gefiltert nur, wenn der Schalter an ist; „Alle Semester“ in der Spalte Semester rechnet weiter mit allen Modulen
         List<ModulZeile> zeilen = nurDiesesSemester.isSelected() ? modulService.modulListe(studiengang.getId(), true) : alle;
         letztesSemester = de.studienplaner.service.SemesterListeText.letztes(studiengang.getRegelstudienzeit(), studiengang.getAktuellesSemester(), alle);
         tabelle.setPlaceholder(new Label(nurDiesesSemester.isSelected() ? de.studienplaner.service.SemesterBoxText.FILTER_LEER : KEINE_MODULE));
@@ -357,7 +357,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
 
     private static final String KEINE_MODULE = Sprache.t("Noch keine Module angelegt. Klicke rechts auf 'Modul hinzufügen'.",
             "No modules created yet. Click 'Add module' on the right.");
-    // Runde 13 (P4): Filter „Nur dieses Semester“ (Module mit Versuch im aktuellen Semester)
+    // Filter „Nur dieses Semester“ (Module mit Versuch im aktuellen Semester)
     private final SchalterZelle nurDiesesSemester = new SchalterZelle(de.studienplaner.service.SemesterBoxText.FILTER);
 
     // Breiten der festen Spalten (Köpfe vollständig, gemessen bei 1280 x 820); "Modul" ist die einzige bewegliche Spalte.
@@ -636,7 +636,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         int laenge = kommentar.getText() == null ? 0 : kommentar.getText().length();
         zaehler.setText(laenge + " / " + Versuch.MAX_KOMMENTAR_LAENGE);
         // Rot als Hinweis; abgelehnt wird ein zu langer Kommentar trotzdem erst vom Service.
-        zaehler.setTextFill(laenge > Versuch.MAX_KOMMENTAR_LAENGE ? Tokenfarbe.von("-token-fehler") : Tokenfarbe.von("-token-text-grau")); // Runde 10: lesbar auf dunkel
+        zaehler.setTextFill(laenge > Versuch.MAX_KOMMENTAR_LAENGE ? Tokenfarbe.von("-token-fehler") : Tokenfarbe.von("-token-text-grau")); // Lesbar auf dunkel
     }
 
     /** "Neues Modul": leeres Formular im Modus "Neu". */
@@ -753,7 +753,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
      * @throws IllegalArgumentException wenn der Service das Löschen verweigert
      */
     private boolean modulLoeschenMitRueckfrage(ModulZeile zeile) {
-        // Runde 13c: Frage zuerst, darunter nur Zahlen (eingeplante Versuche, offene Lerneinheiten) und die Voraussetzung.
+        // Frage zuerst, darunter nur Zahlen (eingeplante Versuche, offene Lerneinheiten) und die Voraussetzung.
         String abhaengig = VoraussetzungText.loeschenHinweis(modulService.voraussetzungFuer(zeile.id()));
         boolean bestaetigt = Formularbausteine.loeschen(de.studienplaner.service.RueckfrageText.modulLoeschen(zeile.name(),
                 zeile.geplanteSemester().size(), modulService.offeneLerneinheitenAnzahl(zeile.id()), abhaengig));
@@ -904,7 +904,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         return steuerung.formularOffen();
     }
 
-    /** Runde 13c (für Tests): die Id des Moduls im Formular (null = keins oder Neu). */
+    /** Die Id des Moduls im Formular (null = keins oder Neu). */
     Long bearbeitetFuerTest() {
         return steuerung.bearbeiteteId();
     }

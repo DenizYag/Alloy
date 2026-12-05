@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
-/** Runde 10 (4.2): Ausschnitt des Profilbilds, ohne JavaFX. */
+/** Ausschnitt des Profilbilds, ohne JavaFX. */
 class BildZuschnittTest {
 
     private static final double KREIS = 200;

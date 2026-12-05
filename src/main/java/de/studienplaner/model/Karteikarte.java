@@ -11,7 +11,7 @@ import jakarta.persistence.Table;
 import java.time.LocalDate;
 
 /**
- * Runde 15 (9): eine Karteikarte (Lern-Planer, Reiter Karteikarten): Vorder- und Rückseite, Modul, Leitner-Fach und nächste Fälligkeit.
+ * Eine Karteikarte (Lern-Planer, Reiter Karteikarten): Vorder- und Rückseite, Modul, Leitner-Fach und nächste Fälligkeit.
  * Profil- und Modul-Nummer sind keine Verknüpfungen; die Zeilen gehen mit dem Profil (ProfilDaten). Ein gelöschtes Modul lässt die Karte
  * stehen, sie zählt dann als „ohne Modul“.
  */

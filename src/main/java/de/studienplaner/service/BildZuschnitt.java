@@ -1,7 +1,7 @@
 package de.studienplaner.service;
 
 /**
- * Runde 10 (4.2): der Ausschnitt eines Profilbilds (rein, ohne JavaFX). Das Bild liegt (gedreht) hinter einem Kreis mit dem Durchmesser
+ * Der Ausschnitt eines Profilbilds (rein, ohne JavaFX). Das Bild liegt (gedreht) hinter einem Kreis mit dem Durchmesser
  * {@code kreis}; Zoom 1 heißt: die kürzere Seite füllt den Kreis gerade. Der Versatz (Mitte des Bildes gegenüber der Mitte des Kreises, in
  * Pixeln der Anzeige) wird so begrenzt, dass der Kreis immer ganz gefüllt ist.
  *

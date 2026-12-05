@@ -11,12 +11,12 @@ import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** B7: die neue Tipp-Liste (60 bis 80 Tipps, höchstens 110 Zeichen, je ein Link zur Stelle, feste IDs, Handlung und Abdeckung der Funktionen). */
+/** Die neue Tipp-Liste (60 bis 80 Tipps, höchstens 110 Zeichen, je ein Link zur Stelle, feste IDs, Handlung und Abdeckung der Funktionen). */
 class TippListeTest {
 
     @Test
     void esGibtZwischenSechzigUndAchtzigTippsOhneDuplikate() {
-        // Block F, G, H: acht neue Seiten mit je mindestens drei Tipps (TippTextTest) heben die Obergrenze; Runde 15: Karriere, Ziele, Dein Jahr
+        // Acht neue Seiten mit je mindestens drei Tipps (TippTextTest) heben die Obergrenze; Karriere, Ziele, Dein Jahr
         assertThat(TippText.ALLE.size()).isBetween(60, 130);
         assertThat(new HashSet<>(TippText.ALLE.stream().map(Tipp::text).map(t -> t.toLowerCase(Locale.GERMAN)).toList())).hasSameSizeAs(TippText.ALLE);
     }
